@@ -194,7 +194,8 @@ func (r reply) problem(field, code string) bool {
 	list, _ := e["details"].([]any)
 	for _, d := range list {
 		m, _ := d.(map[string]any)
-		if m["field"] == field && m["code"] == code {
+		name, _ := m["field"].(string)
+		if name == field && m["code"] == code {
 			return true
 		}
 	}
@@ -480,6 +481,7 @@ func TestOwnerWrites(t *testing.T) {
 	}
 	before := f.get(t, "/v1/venues/hem-24")
 	venue["tagline"] = "A new corner"
+	time.Sleep(1100 * time.Millisecond) // updated_at is sent to the second
 	put := f.do(t, http.MethodPut, "/v1/venues/"+id, venue, admin)
 	want(t, put, 200)
 	if put.body["tagline"] != "A new corner" || put.body["updated_at"].(string) <= created.body["updated_at"].(string) {
@@ -700,9 +702,8 @@ func TestAddAllowance(t *testing.T) {
 	if n := f.count(t, "SELECT count(*) FROM orders WHERE source = 'app'"); n != 0 {
 		t.Fatalf("%d lines stored from a refused cart", n)
 	}
-	for i := range 19 {
+	for range 19 {
 		want(t, f.do(t, http.MethodPost, "/v1/orders", cart("Khanh", 1)), 201)
-		_ = i
 	}
 	want(t, f.do(t, http.MethodPost, "/v1/orders", cart("Khanh", 3)), 201) // the 20th add request, three lines
 	over := f.do(t, http.MethodPost, "/v1/orders", cart("Khanh", 1))
@@ -784,12 +785,12 @@ func TestUpload(t *testing.T) {
 	}
 	ok := send(pic.Bytes(), admin)
 	want(t, ok, 201)
-	url, _ := ok.body["url"].(string)
-	if !strings.HasPrefix(url, "/api/v1/files/") || !strings.HasSuffix(url, ".webp") {
-		t.Fatalf("url %q", url)
+	loc, _ := ok.body["url"].(string)
+	if !strings.HasPrefix(loc, "/api/v1/files/") || !strings.HasSuffix(loc, ".webp") {
+		t.Fatalf("url %q", loc)
 	}
 	served := httptest.NewRecorder()
-	f.h.ServeHTTP(served, httptest.NewRequest(http.MethodGet, strings.TrimPrefix(url, "/api"), nil))
+	f.h.ServeHTTP(served, httptest.NewRequest(http.MethodGet, strings.TrimPrefix(loc, "/api"), nil))
 	if served.Code != 200 || served.Header().Get("Content-Type") != "image/webp" || served.Body.Len() == 0 {
 		t.Errorf("the url answers %d %s", served.Code, served.Header().Get("Content-Type"))
 	}
