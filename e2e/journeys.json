@@ -1,0 +1,53 @@
+{
+  "journeys": [
+    {
+      "name": "Guarded page sends a signed-out visitor to sign-in",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/habits"
+        },
+        {
+          "action": "wait",
+          "ms": 800
+        },
+        {
+          "action": "expect",
+          "path": "/sign-in",
+          "text": "Sign in to your meetups"
+        }
+      ],
+      "story": "Organizer sign-up and sign-in"
+    },
+    {
+      "name": "The venues list shows the seeded venues",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/venues"
+        },
+        {
+          "action": "expect",
+          "path": "/venues",
+          "text": "Hẻm 24"
+        }
+      ],
+      "story": "Site data from the database"
+    },
+    {
+      "name": "An unknown venue shows the page's not-found text",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/venues/nope"
+        },
+        {
+          "action": "expect",
+          "path": "/venues/nope",
+          "text": "We could not find this venue"
+        }
+      ],
+      "story": "Site data from the database"
+    }
+  ]
+}
