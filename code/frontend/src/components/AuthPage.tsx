@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { T, useContent } from "../editable";
-import { checkCredentials, createAccount, type AuthFailure } from "../lib/mock/organizer-sign-up-and-sign-in";
+import { checkCredentials, createAccount, type AuthFailure } from "../lib/organizer-sign-up-and-sign-in";
 import { signIn } from "../lib/session";
 import { btnPrimary, field, fieldLabel, h1, panel, wrap } from "../lib/ui";
 import DrinkGrid from "./DrinkGrid";
