@@ -187,7 +187,7 @@ Behaviour:
 
 Behaviour:
 
-1. When the person has at least one settled meetup, a section with the eyebrow "Meetup history" and the title "Every meetup you were at" shows a table, newest first, with the columns Date, Meetup, Venue, People, Bill and Status as on `/meetups` (a status of "All paid" or "{n} still owe"/"1 still owes").
+1. When the person has at least one settled meetup, a section with the eyebrow "Meetup history" and the title "Every meetup you were at" shows a table, newest first, with the columns Date, Meetup, Venue, People, Bill and Status as on `/meetups` (a status of "All paid" or "{n} still owe"/"1 still owes"). A meetup becomes settled only when every person other than the payer is marked paid (BILL-003 pt 4), so a settled row reads "All paid"; "{n} still owe" can show only on a settled row whose status the admin changed in the management list while shares stay unticked. Debts still open on meetups not yet settled are in HAB-005, not in this table.
 2. With none the section is not shown.
 3. Dates are Vietnam time (medium date format); the bill in VND.
 
