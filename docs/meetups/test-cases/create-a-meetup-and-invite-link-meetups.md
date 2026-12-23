@@ -235,9 +235,9 @@ Check: fetch_url
 **Scenario**: A scheduled meetup's card shows the Time and venue step filled and Survey ticked
 **Given**: Organizer A has one meetup "Friday drinks" in status `scheduled` with `final_slot` `2026-12-26T15:00:00+07:00` and `venue` `hem-24` (arranged with `set_db_state`)
 **When**: A opens `/meetups`
-**Then**: The card's four steps read "Survey", "Time and venue", "Drinks", "Settle up"; the step labelled "Survey" has a filled background (not transparent) and the step labelled "Time and venue" is the one with the filled state; the "Time and venue" step is the current one, and the "Survey" step is ticked
+**Then**: The card's four steps read "Survey", "Time and venue", "Drinks", "Settle up" (render_url text); the step labelled "Time and venue" has a filled background (computed background-color not transparent) and the steps labelled "Drinks" and "Settle up" have none; the step labelled "Survey" is ticked (its check mark is shown)
 Traces: SC-26 (MTG-003 AC-2)
-Check: measure_styles
+Check: measure_styles (selector: the card's step elements, named by their labels)
 
 **Scenario**: A card shows the answered count, the progress bar and its fill
 **Given**: Organizer A has one open meetup "Friday drinks" with 5 people (A plus four names) and 3 survey answers from guests (created through `POST /v1/responses` for the case)
