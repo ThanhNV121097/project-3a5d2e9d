@@ -863,3 +863,287 @@ Dependency rule: #4–#6 carry timestamps later than the `data` migrations (`202
 
 **Rollback of the story as a whole.** Revert the code, then run #6, #5, #4 downs in that order (a data-loss step for #4). No other story's table is altered.
 
+
+<!-- story 4: Admin sign-in and overview figures dashboard -->
+# ERD extension — Admin sign-in and overview figures dashboard (module `admin`)
+
+Story: `docs/admin/stories/admin-sign-in-and-overview-figures-dashboard.md` · Requirements: ADM-001, ADM-002, ADM-003 · Engine: PostgreSQL 16
+
+This file **extends** the project ERD. The story reads and writes only tables that already exist (`accounts`, `sessions` from the `auth` migration #4; `meetups`, `meetup_slots`, `meetup_people`, `responses`, `orders`, `menu_items`, `venues` from the `data` migration #2). They are fully specified in the merged ERD and are **not restated**.
+
+The mock (`src/lib/mock/admin-sign-in-and-overview-figures-dashboard.ts`, PR #21) was read and judged. It holds no stored fields: its sign-in keeps nothing and its figures are worked out in the browser from the design's records, so it maps onto no column. **This story adds no table, no column, no constraint and no index, and ships no migration file.** What it adds is rows (the admin account at boot), a reading rule for the figures, and the proof that the existing indexes serve them.
+
+## 1. Decisions and conflicts
+
+| # | Question | Decision | Rejected alternative and its cost |
+|---|---|---|---|
+| E1 | Is a new table for the figures (a counters table, a materialised view) needed? | **No.** Every figure is an aggregate over the live tables, computed per request in one read-only snapshot (see §3). The merged ERD (access pattern 11) already says: if 800 ms is missed, add a materialised view, not more indexes | A counters table or view now: a second copy of the truth that drifts when the management lists edit rows by hand (an admin can set a meetup to `settled` without ticks), and a refresh to schedule, for a table of ≤ 10,000 meetups |
+| E2 | How many admin accounts exist? | The pair `ADMIN_EMAIL` / `ADMIN_PASSWORD` is the **only** source of admin accounts. At boot the `accounts` rows with `role = 'admin'` become exactly that one (see §2). The `accounts.role` CHECK already allows `admin`; sign-up never creates one (it always writes `organizer`) | Leaving older admin rows in place when `ADMIN_EMAIL` changes: the old address and its old password keep opening the management area, and nothing in the product shows that it exists |
+| E3 | Does an admin account own anything that `RESTRICT` could trip over when it is removed (E2)? | No. `meetups.account_id` is `RESTRICT`, but an admin session is refused by every organizer route, so no meetup is ever created with an admin's id; meetups an admin adds by hand have `account_id` NULL. `sessions` rows go with the account by the merged `ON DELETE CASCADE` | Soft-deleting or demoting the old row: a role change would break the composite FK `(account_id, kind) → accounts(id, role)` for its sessions, and a "disabled" flag is a column nothing else needs |
+| E4 | Where is the admin sign-in failure counter kept? | In memory, in the shared `ratelimit.Failures` of the `auth` design (10 failures / 15 min per lower-cased email, **one instance for both sign-ins**); no table (merged ERD §1) | A table of attempts: a write on every failed guess, a purge job, and a per-replica limiter that restarts empty anyway |
+| E5 | Which instant puts a meetup in a month and a week? | **One** instant for both: `COALESCE(meetups.final_slot, the meetup_slots row with position = 1)`, taken on the Vietnam calendar (SRS ADM-003 pt 2 and AC-10). A meetup with neither (no slot rows, only possible through hand edits) is left out of the two charts and still counted everywhere else | `created_at` for the week (what the mock does): AC-10 says a slot of `2026-12-31T23:30+07:00` lands in the week of Monday 2026-12-28, which `created_at` cannot reproduce. The label changes with it (services file D2 and F7) |
+
+## 2. Rows written by this story
+
+Only `accounts` (admin row, at boot) and `sessions` (kind `admin`, at sign-in). Both tables are specified in the merged ERD §4.1/§4.2; nothing about them changes.
+
+### 2.1 Boot-time admin row (application code, never a `.sql` file)
+
+`admin.Seed(ctx, pool)` runs after `db.Migrate` and before the listener opens. A password hash must not be committed to the repository, so this is code, like `auth.Seed`.
+
+| Step | Rule |
+|---|---|
+| 0 | `ADMIN_EMAIL` or `ADMIN_PASSWORD` empty → skip everything, **including the removal in step 4** (an unset variable must never delete the admin) |
+| 1 | Email trimmed and lower-cased; it must satisfy the same rule as `ck_accounts_email_normal` (3–120 characters, `net/mail` address equal to the input). Password: 1–72 **bytes** (bcrypt's limit; the 8–60 sign-up rule is for visitors and does not apply to an operator-chosen secret). Either fails → log `admin_seed_invalid` (no value) and skip; the site still starts |
+| 2 | No row with that email → `INSERT (email, name = 'Admin', password_hash = password.Hash(pw), role = 'admin') ON CONFLICT (email) DO NOTHING` |
+| 3 | A row exists with `role = 'admin'`: `password.Check(hash, pw)`; if it fails, `UPDATE password_hash, updated_at = bizclock.Now()` (a rotated secret takes effect on the next boot; every existing admin session stays valid, as sessions do not hold the password). A row exists with `role = 'organizer'`: log `admin_seed_email_is_organizer` and change nothing — a role is never changed by a seed (the composite FK would forbid it for rows with sessions) |
+| 4 | `DELETE FROM accounts WHERE role = 'admin' AND email <> $1` — the stale admins of E2; their sessions cascade. Runs only after step 2 or 3 succeeded |
+
+`name` is the constant `Admin` (`ck_accounts_name_len` holds), so this module does not depend on `auth`'s name-derivation function. The password is never logged; the log line carries only the event name.
+
+## 3. Access patterns this story runs
+
+Time zone: every day, week and month is `ts AT TIME ZONE $z` where `$z` is the business zone name from `bizclock` (`Asia/Ho_Chi_Minh`) passed as a bound parameter, never the session's `TimeZone` setting. `date_trunc('week', local_timestamp)` starts on Monday, which is the Vietnam week of the SRS. `now()` is used in no query; the session cutoff is passed in from `bizclock.Now()`.
+
+| # | Query | Index / cost |
+|---|---|---|
+| 1 | Sign-in: `SELECT id, password_hash, role FROM accounts WHERE email = $1` | `uq_accounts_email` |
+| 2 | Session create: `INSERT INTO sessions (account_id, kind, token_hash, last_used_at, created_at)` with `kind = 'admin'` | PK; composite FK checked through `uq_accounts_id_role` |
+| 3 | Every guarded request: session by `token_hash`, `kind = 'admin'`, `last_used_at > $cutoff`, joined to `accounts` for `email`, `name` | `uq_sessions_token_hash` (one row) |
+| 4 | Sliding bump: `UPDATE sessions SET last_used_at = $now WHERE token_hash = $1 AND last_used_at < $now - interval '1 minute'` | `uq_sessions_token_hash` |
+| 5 | Sign-out: `DELETE FROM sessions WHERE token_hash = $1 AND kind = 'admin'` | `uq_sessions_token_hash` |
+| 6 | Idle purge, run inside each admin sign-in's transaction: `DELETE FROM sessions WHERE kind = 'admin' AND last_used_at < $cutoff` (30 days). `auth.StartPurge` deletes `kind = 'organizer'` only, so without this the admin rows would never be reclaimed; at one or two admins a ticker is not worth a goroutine | `idx_sessions_last_used_at` |
+| 7 | Overview, run in **one** `REPEATABLE READ, READ ONLY` transaction so the cards, the status chart and the RSVP chart describe the same instant: the 10 aggregates of the services file §4.3 | See below |
+
+Overview aggregates and what each reads (10,000 meetups, 100,000 orders, ~60,000 people, ~30,000 responses; every one is a scan or a hash join of at most one big table, so the 800 ms target holds without a new index; the merged ERD pattern 11 says the same):
+
+| Figure | Reads | Notes |
+|---|---|---|
+| meetups total / settled / distinct organizers | `meetups` | `count(*)`, `count(*) FILTER (WHERE status = 'settled')`, `count(DISTINCT account_id)` (NULL is not counted: sample and hand-added meetups have no organizer account — services file D1) |
+| by status | `meetups` | `GROUP BY status`; the four statuses are filled in code, a missing one is 0 |
+| by month, per week | `meetups` + `meetup_slots` | the E5 instant: `COALESCE(m.final_slot, (SELECT s.starts_at FROM meetup_slots s WHERE s.meetup_id = m.id AND s.position = 1))` — the correlated lookup uses the `UNIQUE (meetup_id, position)` of `meetup_slots` |
+| cups and orders | `orders` | `COALESCE(sum(qty), 0)`, `count(*)` (an "order" is one order row, as the management list counts them) |
+| cups by kind | `orders` ⨝ `menu_items` | `WHERE menu_items.kind <> ''`; joined on the PK of `menu_items` |
+| by venue | `meetups` ⨝ `venues` | `idx_meetups_venue_id`; a meetup with no locked venue is not counted |
+| answers and RSVP | `responses` | `count(*)` and three `FILTER` counts |
+| bills fully paid | `meetups` + `meetup_people` | `NOT EXISTS (SELECT 1 FROM meetup_people p WHERE p.meetup_id = m.id AND NOT p.has_paid AND p.name_key <> lower(btrim(m.payer)))`, served by `uq_meetup_people_meetup_id_name_key` |
+| outstanding VND | `meetup_people` ⨝ `meetups` | `sum(p.share_amount)` where `m.bill_total > 0 AND NOT p.has_paid AND p.name_key <> lower(btrim(m.payer))` |
+
+The payer is the person whose `name_key` equals `lower(btrim(meetups.payer))`; an empty `payer` matches nobody, so every person then counts as a non-payer.
+
+**Privacy.** The aggregates select no `name`, `dietary`, bank column, token hash or email of anyone but the signed-in admin (the sign-in answer). The venue's public name is the only text from a row in the overview.
+
+## 4. Migration plan
+
+| Item | Forward | Backward | Safe on a populated table? |
+|---|---|---|---|
+| Schema | **None.** No `.up.sql` / `.down.sql` is added by this story | none | n/a: nothing is altered, so nothing can lock or rewrite a table |
+| Boot rows (§2.1) | `Seed` runs each boot; it is idempotent (step 2 `ON CONFLICT DO NOTHING`; step 3 writes only on a changed secret; step 4 deletes only admin rows other than the configured one) | Remove the admin row by hand (`DELETE FROM accounts WHERE role = 'admin'`); sessions cascade; the next boot recreates it from the variables | Yes. The only destructive step is the removal of stale **admin** rows, which own no meetups (E3) and whose sessions are disposable |
+| Rollback of the story | Revert the code. The admin row and any `kind = 'admin'` sessions stay in place and are harmless (no route reads them) | — | Yes |
+
+Dependency rule: this story needs the `accounts` / `sessions` tables of `auth` migration #4 and the six collection tables of `data` migration #2; both have earlier timestamps (`20260102…`, `20260103…`) than any file this story could add, and it adds none.
+
+
+<!-- story 5: Create a meetup and invite link: meetups -->
+# ERD extension — Create a meetup and invite link: meetups (module `meetups`)
+
+Story: `docs/meetups/stories/create-a-meetup-and-invite-link-meetups.md` · Requirements: MTG-001, MTG-002, MTG-003 · Engine: PostgreSQL 16
+
+This file **extends** the project ERD. `meetups`, `meetup_slots`, `meetup_candidate_venues`, `meetup_people` and `responses` are already fully specified (columns, CHECKs, foreign keys with `ON DELETE`, indexes and the query each serves) in the merged ERD §4.6–4.10 and in `site-data-from-the-database.md` (the `data` migration creates `meetups.account_id`; `auth` migration #5/#6 adds its FK and `idx_meetups_account_id_status`). They are **not restated**. This story adds **no table and no column**. It records the one constraint it adds, how the create writes the existing tables, the queries the organizer list runs, and the migration plan.
+
+The mock (`src/lib/mock/create-a-meetup-and-invite-link-meetups.ts`) was read and judged. It stores a meetup as one JSON record (`slots`, `candidate_venues`, `people` lists, `organizer`, `payer`, `reminder_channel: "email"`). Every field of it maps to the merged tables (merged ERD §1 mapping), so nothing in the schema changes to suit it. What the mock got wrong or left out is in the `services` file §1.
+
+## 1. Conflicts found and how they are resolved
+
+| # | Question | Decision | Rejected alternative and its cost |
+|---|---|---|---|
+| E1 | The code must be "immutable after creation" (MTG-002 AC-7, SC-22). The merged ERD makes it `readonly` only in the API layer; any other writer of `meetups` (a later story's SQL, a hand-run statement) could still change a code that people already hold as a link | **A `BEFORE UPDATE OF code` trigger refuses any change of `code`** with SQLSTATE `23514`, which `apikit.Classify` already maps to `422` (§3). The API layer still never writes the column; the trigger is the second line, like every other CHECK in the schema | Application-only: the invariant would hold only while every future writer remembers it. A column-level `REVOKE UPDATE (code)`: the app connects as one role that owns the table, so it protects nothing |
+| E2 | The mock tests "a colliding code is retried" with an in-memory `Set`. Real collisions are found by the database | **The unique index `uq_meetups_code` is the only collision check.** The create runs the whole write in one transaction, and on `23505` naming `uq_meetups_code` rolls back and tries again with a new random suffix (at most 5 attempts). A pre-check `SELECT` would be racy and would cost a query on every create | Check-then-insert: two simultaneous creates of "Friday drinks" can pick the same suffix and one fails after the check passed |
+| E3 | The organizer's list needs `answered_count` and `people_count` per card. The merged ERD has `idx_responses_meetup_id`, but no stored counter | **No counter column.** Counts are computed for the page's meetups in one batched `GROUP BY` (§4). A stored counter would be a second copy to keep in step with every guest write by three other stories | A `meetups.answered_count` column: written by `responses` and by admin edits, read by one screen |
+
+## 2. How the create writes the existing tables
+
+One transaction per attempt, written by module `meetups` (the owner of these rows, merged services §1.1).
+
+| Table | Rows written | Values |
+|---|---|---|
+| `meetups` | 1 | `id` `gen_random_uuid()::text`; `code` (§5); `account_id` = the session's account; `title`, `description` trimmed; `organizer` = `payer` = the account's `name`; `status` `'polling'`; `final_slot`, `venue_id` NULL; `bill_total`, `ship`, `discount`, `tip` `0`; `split_mode` `'orders'`; `reminder_channel` = the account's `reminder_channel`; `source` `'app'`; `position` = `COALESCE(MAX(position), -1) + 1` computed in the INSERT (data design C4); `created_at` = `updated_at` = `bizclock.Now()` |
+| `meetup_slots` | 1–10 | `starts_at` = the sent instant **truncated to whole seconds**; `position` 1..n in the order sent |
+| `meetup_candidate_venues` | 0–3 | `venue_id`; `position` 1..n in the order sent |
+| `meetup_people` | 1 | `name` = the account's `name` (1–60, the same bound), `position` 1, `edit_token_hash` NULL, `has_paid` false, `custom_share` 0, `share_amount` 0 |
+
+- The deferred FK `(id, final_slot) → meetup_slots` does not engage: `final_slot` is NULL (MATCH SIMPLE).
+- The organizer's person row has **no edit token** (merged guest rule): the organizer acts through the session, and the first write under that name as a guest issues one (`meetups` guest story).
+- `reminder_channel` is read from `accounts` once, inside the same transaction, so a profile change racing the create is either fully before or fully after it.
+- A venue deleted between the existence check and the insert fails the FK with `23503` → `422 UNKNOWN_REFERENCE` (data's mapping), never a 500.
+
+## 3. The one constraint added
+
+| Object | Definition | Why |
+|---|---|---|
+| function `chot_meetups_code_immutable()` | `RETURNS trigger`, plpgsql: `IF NEW.code IS DISTINCT FROM OLD.code THEN RAISE EXCEPTION 'meetups.code is immutable' USING ERRCODE = '23514', CONSTRAINT = 'trg_meetups_code_immutable'; END IF; RETURN NEW;` | A changed code breaks every link already sent |
+| trigger `trg_meetups_code_immutable` | `BEFORE UPDATE OF code ON meetups FOR EACH ROW EXECUTE FUNCTION chot_meetups_code_immutable()` | Fires only when a statement lists `code` in its SET clause, so every other update (status, bill, `updated_at`) pays nothing |
+
+An `UPDATE` that sets `code` to its current value is allowed (`IS DISTINCT FROM`); `INSERT` and the seed are untouched. Deleting the meetup is unaffected.
+
+## 4. Queries this story runs, and the index each uses
+
+| # | Query | Serves | Index / plan |
+|---|---|---|---|
+| Q1 | `INSERT INTO meetups …` | create | `uq_meetups_code` checked on insert (the collision answer, E2) |
+| Q2 | `SELECT id FROM venues WHERE id = ANY($1)` | existence of the ≤ 3 candidate venues in one round | PK |
+| Q3 | `SELECT name, reminder_channel FROM accounts WHERE id = $1` | organizer name and channel | PK |
+| Q4 | the page: `SELECT m.*, COALESCE(m.final_slot, fs.starts_at) AS sort_at FROM meetups m LEFT JOIN LATERAL (SELECT starts_at FROM meetup_slots WHERE meetup_id = m.id ORDER BY position LIMIT 1) fs ON true WHERE m.account_id = $1 AND m.status <> 'settled' ORDER BY sort_at, m.id LIMIT $2 OFFSET $3` (the `settled` list uses `m.status = 'settled'` and `ORDER BY sort_at DESC, m.id`) | `GET /v1/my-meetups` | `idx_meetups_account_id_status` narrows to the organizer's rows; the lateral read uses `uq_meetup_slots_meetup_id_position`. The sort is on a computed instant and is done on the narrowed set (one organizer's meetups: tens, at most a few hundred), so **no index on the expression**: it would serve one screen and be written on every lock |
+| Q5 | `SELECT count(*) …` with the Q4 `WHERE` | `total` | same index |
+| Q6 | `SELECT meetup_id, count(*) FROM responses WHERE meetup_id = ANY($1) GROUP BY meetup_id` | `answered_count` for the page (≤ 100 ids) | `idx_responses_meetup_id` |
+| Q7 | child lists of the page: slots, candidate venues, people (names), paid names, one query each with `meetup_id = ANY($1)` | the Meetup — full shape | PKs / `uq_meetup_people_meetup_id_name_key` — the same batched loader the generic list uses |
+
+`people_count` is `len(people)` from Q7, so it costs no query. Statement count per list call is fixed (Q4, Q5, Q6, Q7×4 = 7), not per row.
+
+`idx_meetups_account_id_status` ships in `auth` migration #6 (`CREATE INDEX CONCURRENTLY`). Until it is applied the same queries run as a sequential scan of `meetups`, which is correct and, at the project's scale (tens of meetups), faster than the index; nothing in this story needs to wait for it.
+
+## 5. Invite code (the rule the database enforces and the app makes)
+
+- **Database:** `code text NOT NULL UNIQUE` with `ck_meetups_code_format` (`^[a-z0-9-]{1,20}$`) — unchanged.
+- **App (one function, in package `data`, shared with the admin's generic POST — `data` design: "the same function the `meetups` story calls"; this story calls it and does not write a second):** fold the trimmed title to lower case; decompose accents and drop the combining marks; map `đ`/`Đ` to `d`; replace every run of characters outside `a-z0-9` with one `-`; trim `-` from both ends; cut to 12 characters; trim a trailing `-` again; if nothing is left use `meetup`; append `-` and four characters from `[a-z0-9]` read from `crypto/rand`. Result matches `^[a-z0-9-]{1,12}-[a-z0-9]{4}$`, at most 17 characters, inside the 20 of the CHECK. `Hạnh's birthday!!` → `hanh-s-birth-…`; `☕☕` → `meetup-….`
+- Immutable thereafter (E1).
+
+## 6. Migration plan
+
+One new file; no table is created or altered, no data is touched.
+
+| # | File | Forward | Backward (`.down.sql`) | Safe on a populated table? |
+|---|---|---|---|---|
+| 7 | `20260104000100_meetups_code_immutable` | `CREATE FUNCTION chot_meetups_code_immutable() …; CREATE TRIGGER trg_meetups_code_immutable BEFORE UPDATE OF code ON meetups …` (§3) | `DROP TRIGGER IF EXISTS trg_meetups_code_immutable ON meetups; DROP FUNCTION IF EXISTS chot_meetups_code_immutable();` | Yes. No row is read or rewritten; `CREATE TRIGGER` takes a brief `SHARE ROW EXCLUSIVE` lock on `meetups` (blocks writers for milliseconds, not readers) and the table is small. Existing rows are not checked: only future updates of `code` are refused. The seed and every merged sample code are unaffected (inserts only). The backward step removes the guard and loses nothing |
+
+Numbering: after the `auth` files #4–#6 (`20260103…`) so it applies after the `meetups` table exists; it depends only on #2 (`20260102000100_collections`). The migration is independent of `auth` #5/#6, so either order of those two stories merging is safe.
+
+**Backward safety summary.** Rolling back #7 alone is safe at any time and reversible by running it forward again. Nothing else in this story has DDL.
+
+## 7. Requirement coverage
+
+| Story criteria | Where |
+|---|---|
+| SC-7, SC-13 (status, organizer, people, `+07:00` slots, channel, split mode) | §2 |
+| SC-14, SC-16 (code shape, symbols-only title) | §5 |
+| SC-15 (collision retried, no duplicates) | E2, `uq_meetups_code` |
+| SC-22 (an edit that sends `code` changes nothing) | E1 and `services` §1 D6 |
+| SC-23, SC-25–SC-33, SC-36–SC-38 (organizer scoping, order, counts) | §4 Q4–Q7 and the visibility rule of `site-data-from-the-database.md` |
+
+
+<!-- story 6: Invite page: survey answers, RSVP, add to calendar: responses -->
+# ERD extension — Invite page: survey answers, RSVP, add to calendar: responses (module `meetups`)
+
+Story: `docs/meetups/stories/invite-page-survey-answers-rsvp-add-to-calendar-re.md` · Requirements: MTG-004, MTG-005, MTG-006, MTG-007, MTG-009 pt 2 · Engine: PostgreSQL 16
+
+This file **extends** the project ERD. `meetup_people`, `responses`, `response_free_slots`, `meetup_slots` and `meetups` are already fully specified (columns, CHECKs, foreign keys with `ON DELETE`, indexes and the queries they serve) in the merged ERD §4.6–4.11 and in `site-data-from-the-database.md`. They are **not restated**. This story adds **no table and no column**. It adds **one index**, fixes how the guest endpoints write the existing tables (rows, order of locks, concurrency), and records the queries it runs.
+
+There is no mock module of server data. The frontend's "mock" for this story is the in-memory store behind `saveRecord`/`useCollection` plus `src/lib/mock/guest.ts` (a per-invite `localStorage` record `{name, contact}`). Both were read and judged; what the schema takes from them, and what it refuses, is in §1.
+
+## 1. Conflicts found and how they are resolved
+
+| # | Question | Decision | Rejected alternative and its cost |
+|---|---|---|---|
+| E1 | Every guest read and write resolves the caller's token by `WHERE edit_token_hash = sha256($1)` (`data` `Caller.PersonIDs`, merged services §2.2). The merged ERD indexes `meetup_people` by `(meetup_id, name_key)`, `(meetup_id, position)` and `name_key`, and **none by `edit_token_hash`**: the lookup is a sequential scan of the table that grows with every guest of every meetup, on the busiest read of the product | **Add a partial unique index** `uq_meetup_people_edit_token_hash ON meetup_people (edit_token_hash) WHERE edit_token_hash IS NOT NULL` (§3). Unique because a token is 32 random bytes issued to exactly one person: the index also states the invariant `Caller.PersonIDs` relies on ("zero or one") and makes a bug that issued one token twice fail loudly instead of giving one device two identities | A plain index: same speed, no invariant. No index: seq scan per guest request, and `GET /v1/responses?meetup=` is called on every `/join/:code` load |
+| E2 | A guest write must not slip in after the organizer locks the time (`SURVEY_CLOSED`) and an RSVP must not slip in after the meetup is settled (`MEETUP_SETTLED`). The status lives on `meetups`; the guest row is elsewhere | **Each guest write opens a transaction whose first statement is `SELECT status … FROM meetups WHERE id = $1 FOR SHARE`.** Many guests answer at once (shared locks do not block each other); the lock endpoint's `UPDATE meetups` (and billing's `SetStatus`) wait for in-flight guest writes and later guest writes see the new status. This is the same idea as the orders story's `FOR UPDATE`, one notch weaker on purpose: two answers never need to wait for each other | `FOR UPDATE`: serialises every answer of a popular meetup behind one another for no gain. No lock: an answer committed one millisecond after the lock leaves a row the organizer's tally never saw |
+| E3 | "Two devices claiming the same free name at once: the first write wins, the second gets 409" (SC-20) | **The unique index is the arbiter, not a pre-check.** The person row is inserted with `INSERT … ON CONFLICT (meetup_id, name_key) DO NOTHING RETURNING id`. No row returned = someone else holds the name; the transaction then reads that person and decides `NAME_TAKEN` (token does not own it) or "continue as the owner" (token owns it, §2.2). The response row is protected a second time by `uq_responses_person_id` (a `23505` there is also `NAME_TAKEN`) | Select-then-insert: two simultaneous requests both see "free" and one fails with a raw `23505` after the check passed |
+| E4 | A guest who presses an RSVP option before ever answering (SC-29), and a guest who ordered first, need a `responses` row with no survey content | **Legal and already representable:** `area ''`, `budget ''`, `favourite ''`, `dietary ''`, `rsvp` the pressed value, no `response_free_slots` rows. `source = 'app'`. No column becomes nullable and no "draft" flag is added: an empty answer and a name-only answer are the same row, and the organizer's tally already counts a response with no ticks as "answered" (merged services `results`) | A nullable `answered_at` to tell "answered the survey" from "only pressed RSVP": a second state for every reader, and nothing in the SRS shows the two differently |
+| E5 | Nothing bounds the number of people on a meetup. A real meetup id plus its code is public, and each new name is a `meetup_people` row (the limiter is per address, so many addresses add many rows) | **At most 60 people per meetup**, the same bound the contract already puts on custom shares (merged services §2.8). A new name past it is `422 TOO_MANY` on `name`. Counted inside the E2 transaction; two concurrent last-slot inserts may reach 61, which no reader breaks on (60 is a size guard, not a data invariant), so **no CHECK and no trigger** | A trigger counting rows on every insert: a cross-row lock for a soft bound |
+| E6 | The guest edit token must exist on the device, not only on the server, and the server never stores it raw | Unchanged from the merged ERD (§4.9, §9): 32 bytes from `crypto/rand`, sent as 43-character unpadded base64url, **only `sha256` (32 bytes, `bytea`) stored**. Comparison in Go with `subtle.ConstantTimeCompare` on the two digests. A header that is not 43 base64url characters is treated as no token (never a `400`) | Storing the token: a database leak would hand out every guest's identity |
+
+## 2. How the guest endpoints write the existing tables
+
+Written by module `meetups`, the only writer of these rows (merged services §1.1). Every statement below runs in one transaction under the request context and the 5 s statement timeout. `now` is `bizclock.Now()`; `now()` appears in no SQL.
+
+### 2.1 First answer — `POST /v1/responses`
+
+| Step | Statement / rule |
+|---|---|
+| 1 | `SELECT status FROM meetups WHERE id = $1 FOR SHARE` (E2). No row → `422 UNKNOWN_REFERENCE` on `meetup` |
+| 2 | `free_slots`: `SELECT starts_at FROM meetup_slots WHERE meetup_id = $1 AND starts_at = ANY($2)`; a requested instant that is missing → `422 NOT_IN_MEETUP` on `free_slots[i]` (the composite FK of `response_free_slots` would refuse it too; the explicit check names the field) |
+| 3 | `status <> 'polling'` → `409 SURVEY_CLOSED` |
+| 4 | Person: `INSERT INTO meetup_people (meetup_id, name, position, edit_token_hash, created_at) VALUES ($1, $2, (SELECT COALESCE(MAX(position), 0) + 1 FROM meetup_people WHERE meetup_id = $1), $3, $4) ON CONFLICT (meetup_id, name_key) DO NOTHING RETURNING id` — `name` = the trimmed text as typed (inner spaces and case kept for display), `edit_token_hash` = sha256 of a freshly made token. Count of people ≥ 60 before the insert → `422 TOO_MANY` (E5) |
+| 5 | Nothing returned (the name exists): `SELECT id, edit_token_hash FROM meetup_people WHERE meetup_id = $1 AND name_key = lower(btrim($2))`. The caller **owns** it when the request's token hashes to `edit_token_hash`, or when the caller is the meetup's organizer and the person is the organizer's own row (`position = 1` of a meetup whose `account_id` is the session's) and `edit_token_hash IS NULL`. Owner and **no response yet** → continue to step 6 (a token is issued only in the organizer case, §2.2). Not owner, or already has a response → `409 NAME_TAKEN` |
+| 6 | `INSERT INTO responses (id, meetup_id, person_id, area, budget, favourite, dietary, rsvp, source, position, created_at, updated_at)` with `rsvp 'pending'`, `source 'app'`, `position = COALESCE(MAX(position), -1) + 1` (data C4); `23505` on `uq_responses_person_id` → `409 NAME_TAKEN` |
+| 7 | `INSERT INTO response_free_slots (response_id, meetup_id, starts_at)` for each distinct requested instant |
+| 8 | Commit. A `23505` on `uq_meetup_people_edit_token_hash` (a 2⁻²⁵⁶ event) is a `500 INTERNAL` |
+
+### 2.2 When a token is issued
+
+| Case | Token |
+|---|---|
+| New person created by the guest (steps 4) | **Issued**: the raw token is in the response body, once |
+| Person exists, the caller's token owns it | Not issued (the device already has it) |
+| Person is the organizer's own row, `edit_token_hash IS NULL`, caller has the organizer session | **Issued** and stored on that row: from then on the organizer answers and orders as a guest on the same footing (merged §3.5 credential rule) |
+| Admin writes | Never issued, never limited; the person is created with `edit_token_hash NULL` |
+
+### 2.3 Change one's own answer — `PUT /v1/meetups/{id}/answers/{name}`
+
+E2 lock, then: resolve the person by `(meetup_id, lower(btrim($name)))` (none, or no response → `404`); check ownership (token hash, or admin; the organizer session has **no** power over a guest's name → `403`); `status <> 'polling'` → `409 SURVEY_CLOSED`; `UPDATE responses SET area, budget, favourite, dietary, updated_at WHERE id = $1`; `DELETE FROM response_free_slots WHERE response_id = $1` then insert the new set (ticks are replaced wholesale, merged ERD §4.11). `rsvp`, the person's `name`, `position` and `edit_token_hash` are never touched. **The person row is not renamed** and no row is inserted into `meetup_people`, so `people` holds the name once however many times the answer is edited (SC-8).
+
+### 2.4 RSVP — `PUT /v1/meetups/{id}/rsvps/{name}`
+
+E2 lock; person by `name_key`. Four outcomes:
+
+| Person | Response | Caller | Result |
+|---|---|---|---|
+| exists | exists | owns it | `UPDATE responses SET rsvp = $1, updated_at = now`; 200 |
+| exists | none | owns it | `INSERT INTO responses` (name-only, E4) with the pressed `rsvp`; 201; **one add** |
+| none | — | anyone (no token) | `INSERT INTO meetup_people` (E5 cap, token issued) then the name-only response; 201 with `edit_token`; **one add** |
+| exists | any | does not own it | 403, nothing written |
+
+Status gate before any write: `polling` → `409 NOT_LOCKED_YET`; `settled` → `409 MEETUP_SETTLED`; `scheduled` and `orders-locked` accept.
+
+## 3. Deltas to the merged tables
+
+| Table | Change | Query it serves |
+|---|---|---|
+| `meetup_people` | `CREATE UNIQUE INDEX uq_meetup_people_edit_token_hash ON meetup_people (edit_token_hash) WHERE edit_token_hash IS NOT NULL` | `Caller.PersonIDs`: `SELECT id FROM meetup_people WHERE edit_token_hash = $1` on every request that carries `X-Edit-Token` (guest reads of `responses`/`orders`, every guest write) — one index probe instead of a scan. The partial predicate keeps the index to guest rows only: the organizer's, seeded and admin-added people have `NULL` and are not in it |
+
+No column is added, removed or retyped; no constraint is loosened.
+
+## 4. Queries this story runs, and the index each uses
+
+| # | Query | Serves | Index / plan |
+|---|---|---|---|
+| Q1 | `SELECT id FROM meetup_people WHERE edit_token_hash = $1` | token → person on every guest request | `uq_meetup_people_edit_token_hash` (new) |
+| Q2 | `SELECT status FROM meetups WHERE id = $1 FOR SHARE` | E2 gate | PK |
+| Q3 | `SELECT id, name, edit_token_hash FROM meetup_people WHERE meetup_id = $1 AND name_key = lower(btrim($2))` | resolve a name | `uq_meetup_people_meetup_id_name_key` |
+| Q4 | `SELECT count(*) FROM meetup_people WHERE meetup_id = $1` | E5 cap, only when a new person would be inserted | same unique index (index-only on `meetup_id` prefix) |
+| Q5 | `SELECT starts_at FROM meetup_slots WHERE meetup_id = $1 AND starts_at = ANY($2)` | `NOT_IN_MEETUP` | PK `(meetup_id, starts_at)` |
+| Q6 | `SELECT id FROM responses WHERE person_id = $1` | has this person answered | `uq_responses_person_id` |
+| Q7 | `DELETE FROM response_free_slots WHERE response_id = $1`, then one multi-row `INSERT` | replace ticks | PK `(response_id, starts_at)` |
+| Q8 | Guest read of own answer: the generic list of `data` (`responses` where `meetup_id = $1 AND person_id = ANY($2)`) with its batched `response_free_slots` read | `GET /v1/responses?meetup=` on page load and after each write | `idx_responses_meetup_id`, `uq_responses_person_id`, PK of the ticks |
+| Q9 | Public meetup by code: the generic list of `data` (`WHERE code = ANY($1)`) and its four batched child reads | `GET /v1/meetups?code=` | `uq_meetups_code`; children by PK / `meetup_id` |
+
+Statements per guest write are fixed (Q1–Q7, at most nine round trips), independent of the number of people or ticks. There is no per-row query anywhere.
+
+## 5. Privacy of `dietary` at the data layer (MTG-009 pt 2)
+
+`responses.dietary` is read by exactly three callers: the author (Q1 gives `person_id`), the meetup's organizer and the admin. The rule is one predicate in `internal/data` (merged `data` §3) and this story adds **no second reader**: the endpoints below return the `Response` record through the same serialiser, which omits the key unless the caller is one of the three. A guest's own `PUT` answers with their own `dietary`; no guest-reachable response ever carries another person's. The value never appears in a log line or an error `message`.
+
+## 6. Migration plan
+
+One new file; one index; no table touched.
+
+| # | File | Forward | Backward (`.down.sql`) | Safe on a populated table? |
+|---|---|---|---|---|
+| 8 | `20260105000000_meetup_people_edit_token_idx` | `CREATE UNIQUE INDEX IF NOT EXISTS uq_meetup_people_edit_token_hash ON meetup_people (edit_token_hash) WHERE edit_token_hash IS NOT NULL;` | `DROP INDEX IF EXISTS uq_meetup_people_edit_token_hash;` | Yes. Plain (not `CONCURRENTLY`) on purpose: the table holds at most tens of thousands of rows (≤ 60 people per meetup), the build takes milliseconds and blocks writers only for that time, and a plain build inside the migration transaction cannot leave an `INVALID` index behind after a failure. Existing rows cannot violate uniqueness: a token is 32 random bytes, so two stored hashes are never equal, and `NULL`s (the organizer's, seeded and admin-added people) are outside the partial predicate. The backward step drops only the index; nothing else depends on it, and queries fall back to a scan |
+
+Numbering: after #7 (`20260104000100_meetups_code_immutable`); it depends only on #2 (`20260102000100_collections`), where `meetup_people` is created, so it is independent of the order in which `auth`, `orders` and `billing` merge. If a later story's migration reuses the `20260105…` prefix, the file name is the tie-break and nothing here depends on its place among them.
+
+**Backward safety summary.** Rolling back #8 is safe at any time and loses nothing; running it forward again rebuilds the index from the stored hashes.
+
+## 7. Requirement coverage
+
+| Story criteria | Where |
+|---|---|
+| SC-2, SC-3, SC-8 (answer stored, replaced, person once) | §2.1, §2.3 |
+| SC-6 (`free_slots` not a slot) | §2.1 step 2 |
+| SC-10 (locked → 409) | E2, §2.1 step 3, §2.3 |
+| SC-13, SC-14, SC-19 (own token only) | E6, §2.3, §2.4 table row 4 |
+| SC-15, SC-20 (name taken, first write wins) | E3, §2.1 steps 4–6 |
+| SC-16, SC-17, SC-21 (own answer only, `dietary` private) | Q1, Q8, §5 |
+| SC-23, SC-24, SC-29, SC-30 (RSVP, name-only response, settled) | E4, §2.4 |
+| SC-9 (limit), SC-5 (lengths) | services file §3 |
+
