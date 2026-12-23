@@ -54,8 +54,8 @@ Check: fetch_url
 **Scenario**: Changing the answer shows the form filled with the saved values and replaces the answer
 **Given**: F1, and Khanh's answer created by `POST /v1/responses` with `free_slots` `["2026-12-26T10:00:00+07:00"]`, `area` "District 1", `budget` "40-60", `favourite` "Cold brew", `dietary` "" (the device holds that token)
 **When**: the visitor presses "Change my answers", checks the form, changes "Which area suits you?" to "Anywhere" and presses "Send my answers"
-**Then**: Before the change, the form shows "Your name" = "Khanh", the first time toggle ticked, the chip "District 1" pressed, the chip "40.000 ₫ – 60.000 ₫" pressed and "What do you usually drink?" = "Cold brew". After the change the confirmation "Thanks, Khanh" shows, and the chip "Anywhere" was the one saved.
-Traces: SC-3 (MTG-004 AC-3)
+**Then**: Before the change, the form shows "Your name" = "Khanh", the first time toggle ticked, the chip "District 1" pressed, the chip "40.000 ₫ – 60.000 ₫" pressed and "What do you usually drink?" = "Cold brew". After the change the confirmation "Thanks, Khanh" shows, and after a reload "Change my answers" shows the chip "Anywhere" pressed (the saved change).
+Traces: SC-3 (MTG-004 AC-3), SC-13 (MTG-005 AC-1, the device's own change as the visitor sees it)
 Check: interact_page
 
 **Scenario**: Saving again replaces the answer in place
