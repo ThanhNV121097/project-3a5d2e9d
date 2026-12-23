@@ -122,11 +122,14 @@ async function refresh(): Promise<void> {
   lastProbe = Date.now();
   let next = store.session;
   try {
-    next = await whoAmI("/v1/sessions/current");
-    // Only the management area has an admin to look for: asking on every public
-    // page would be a request nobody there needs.
-    if (!next && (window.location.pathname.startsWith("/admin") || store.session?.role === "admin")) {
+    // The two doors have two cookies. In the management area only the admin's
+    // is asked about, so a browser that also holds an organizer's is still the
+    // admin there; everywhere else the organizer's is asked first.
+    if (window.location.pathname.startsWith("/admin")) {
       next = await whoAmI("/v1/admin/sessions/current");
+    } else {
+      next = await whoAmI("/v1/sessions/current");
+      if (!next && store.session?.role === "admin") next = await whoAmI("/v1/admin/sessions/current");
     }
   } catch {
     // The server could not be asked: what was known stays.
