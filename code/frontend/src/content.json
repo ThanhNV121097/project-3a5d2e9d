@@ -40,6 +40,46 @@
     ],
     "text": "Your friends need no account. They open the link, tick the times they can make, pick a drink, and afterwards scan a QR code to pay their share."
   },
+  "admin": {
+    "charts": {
+      "kind": "Cups by kind of drink",
+      "month": "Meetups by month",
+      "none": "Nothing yet",
+      "venue": "Meetups by venue"
+    },
+    "nav": {
+      "drinks": "Featured drinks",
+      "groupCatalogue": "Catalogue",
+      "groupMeetups": "Meetups",
+      "meetups": "Meetups",
+      "menu": "Menu items",
+      "orders": "Drink orders",
+      "overview": "Overview",
+      "responses": "Survey answers",
+      "venues": "Venues"
+    },
+    "pages": {
+      "drinks": "Featured drinks",
+      "meetups": "Meetups",
+      "menu": "Menu items",
+      "orders": "Drink orders",
+      "overview": "Overview",
+      "responses": "Survey answers",
+      "venues": "Venues"
+    },
+    "signInText": "For the people who run Chốt. Organizers and guests do not sign in here.",
+    "signInTitle": "Admin sign in",
+    "stats": {
+      "cups": "Cups ordered",
+      "cupsNote": "across {n} orders",
+      "meetups": "Meetups",
+      "meetupsNote": "{n} in progress",
+      "organizers": "Organizers",
+      "paid": "Bills fully paid",
+      "paidNote": "of {n} settled"
+    },
+    "title": "Chốt admin"
+  },
   "band": {
     "best": "Best",
     "cta": {
@@ -213,6 +253,75 @@
     "sugar": "{n}% sugar"
   },
   "pages": {
+    "account": {
+      "bank": {
+        "account": "Account number",
+        "bank": "Bank",
+        "choose": "Choose a bank",
+        "holder": "Account holder",
+        "preview": "Your code, without an amount",
+        "save": "Save bank account",
+        "saved": "Saved",
+        "text": "Typed by you and used only to draw the QR codes on your bills. Codes follow the VietQR standard, so every Vietnamese banking app can scan them.",
+        "title": "Bank account for QR codes"
+      },
+      "description": "Your bank account for transfer QR codes and your reminder choices.",
+      "eyebrow": "Account",
+      "lede": "Save the bank account that receives the money once. Every transfer QR code uses it.",
+      "reminders": {
+        "channel": "Send by",
+        "channels": {
+          "email": "Email",
+          "zalo": "Zalo"
+        },
+        "dayBefore": "1 day before",
+        "hourBefore": "1 hour before",
+        "save": "Save reminders",
+        "saved": "Saved",
+        "text": "How you and your guests are reminded before a meetup.",
+        "title": "Reminders"
+      },
+      "signOut": "Sign out",
+      "signedIn": "Signed in as",
+      "title": "Your account"
+    },
+    "habits": {
+      "description": "Your usual free times, drinks, venues and who owes whom.",
+      "drinks": {
+        "none": "No orders yet.",
+        "title": "What you order most",
+        "unit": "cups"
+      },
+      "eyebrow": "Habits",
+      "figures": {
+        "attended": "Meetups",
+        "owed": "Owed to you",
+        "owes": "You owe",
+        "paidBill": "Times you paid"
+      },
+      "free": {
+        "lede": "Darker means more often.",
+        "title": "When you are usually free"
+      },
+      "history": {
+        "eyebrow": "Meetup history",
+        "title": "Every meetup you were at"
+      },
+      "lede": "When you are free, what you drink, where you go and who owes whom, read from your meetup history.",
+      "money": {
+        "none": "Nobody owes anything.",
+        "owed": "Owed to you",
+        "owes": "You owe",
+        "title": "Who owes whom"
+      },
+      "title": "Your pattern",
+      "venues": {
+        "none": "No venues yet.",
+        "title": "Where you go",
+        "visits": "visits"
+      },
+      "viewing": "Showing"
+    },
     "join": {
       "description": "Answer a few questions so the group can pick a time.",
       "eyebrow": "You are invited",
@@ -565,6 +674,108 @@
       "plan": "Plan a meetup here",
       "seats": "Seats",
       "title": "Where should we meet?"
+    }
+  },
+  "policies": {
+    "delivery": {
+      "description": "How delivery fees and times work in a meetup.",
+      "sections": [
+        {
+          "body": "Venues make the drinks. If your group has them delivered to an office, the delivery fee is simply part of the bill.",
+          "heading": "Chốt does not deliver anything"
+        },
+        {
+          "body": "The organizer types the delivery fee next to the bill. It is shared the same way as the rest: by what each person ordered, equally, or by amounts the organizer sets.",
+          "heading": "Delivery fees in the split"
+        },
+        {
+          "body": "Every time on the site is shown on the clock in Vietnam (UTC+7), whatever your phone says, so a guest abroad reads the same hour as everybody else.",
+          "heading": "Times are Vietnam time"
+        },
+        {
+          "body": "Locking a time and a venue tells your group where to be. It does not book a table. Ask the venue if your group is large.",
+          "heading": "Tables are not reserved"
+        }
+      ],
+      "title": "Delivery",
+      "updated": "2026-12-23"
+    },
+    "privacy": {
+      "description": "What Chốt keeps about you and who can see it.",
+      "sections": [
+        {
+          "body": "The name you give, an email or phone number if you choose to leave one, your free times, area, budget, usual drink, allergies, your drink orders and whether you are going.",
+          "heading": "What we keep"
+        },
+        {
+          "body": "To find a time that works, to send the right order to the venue, to remind you, and to remember your usual drink and free times at the next meetup.",
+          "heading": "Why"
+        },
+        {
+          "body": "The organizer sees the group's answers. A guest sees only the plan and their own answers, and only they can change them. Allergies are shown to the organizer so nobody is served what they cannot eat.",
+          "heading": "Who sees what"
+        },
+        {
+          "body": "An organizer's account number is typed by them and used only to draw the QR codes on their bills. It is never shown as text to guests.",
+          "heading": "Bank details"
+        },
+        {
+          "body": "Ask the organizer who invited you, or write to the owner of the site, and your answers, orders and name are removed from every meetup.",
+          "heading": "Deleting your data"
+        }
+      ],
+      "title": "Privacy",
+      "updated": "2026-12-23"
+    },
+    "returns": {
+      "description": "What happens when an amount or a transfer is wrong.",
+      "sections": [
+        {
+          "body": "Nothing. Chốt does not take payments, so it has no refunds to give. Every transfer goes straight from one friend to another through their own banks.",
+          "heading": "What Chốt takes money for"
+        },
+        {
+          "body": "Tell the organizer. They can change the bill, the delivery fee, the discount, the tip or the way it is split, and every share updates at once.",
+          "heading": "An amount that looks wrong"
+        },
+        {
+          "body": "Ask the person who received it to send it back. Chốt cannot reverse a bank transfer. If you cannot reach them, your bank can help you open a case.",
+          "heading": "A transfer sent by mistake"
+        },
+        {
+          "body": "Drinks are made and sold by the venue. Ask the venue to fix it, and if it is already on the bill, tell the organizer before the bill is split.",
+          "heading": "A drink that is wrong"
+        }
+      ],
+      "title": "Refunds and mix-ups",
+      "updated": "2026-12-23"
+    },
+    "terms": {
+      "description": "The rules for organizers and guests.",
+      "sections": [
+        {
+          "body": "Chốt helps a group agree a time and a venue, order drinks and share a bill. It is free to use for the groups it was made for.",
+          "heading": "Using Chốt"
+        },
+        {
+          "body": "Organizers create the meetup, lock the time and the venue, lock the orders and mark who has paid. Guests join with a link, and each guest can change only their own answers and order.",
+          "heading": "Organizers and guests"
+        },
+        {
+          "body": "Chốt does the arithmetic from the numbers the organizer types. The organizer is responsible for those numbers and for confirming that a transfer arrived.",
+          "heading": "The bill"
+        },
+        {
+          "body": "Once the organizer locks the orders, guests can no longer change their drinks. Once a time is locked, the survey is closed.",
+          "heading": "Locked means locked"
+        },
+        {
+          "body": "We may change these terms as the site grows. The date at the top says when they last changed.",
+          "heading": "Changes"
+        }
+      ],
+      "title": "Terms",
+      "updated": "2026-12-23"
     }
   },
   "qr": {
