@@ -50,7 +50,7 @@ export default function AuthPage({ page }: { page: "signin" | "signup" }) {
               <label htmlFor="auth-password" className={fieldLabel}><T k={`pages.${page}.password`} /></label>
               <input id="auth-password" type="password" maxLength={60} autoComplete={page === "signin" ? "current-password" : "new-password"} value={password} onChange={(e) => setPassword(e.target.value)} className={field} />
             </div>
-            <button type="submit" data-testid="auth-submit" className={btnPrimary}><T k={`pages.${page}.submit`} /></button>
+            <button type="submit" data-testid="auth-submit" className={btnPrimary}><Icon name="login" size={16} /><T k={`pages.${page}.submit`} /></button>
             <p className="text-sm text-ink-soft"><T k={`pages.${page}.switchText`} /> <Link to={switchHref} className="font-semibold text-accent underline-offset-4 hover:underline"><T k={`pages.${page}.switchLink`} /></Link></p>
           </form>
         </div>
