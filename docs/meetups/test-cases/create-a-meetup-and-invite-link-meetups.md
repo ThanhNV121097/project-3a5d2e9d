@@ -445,6 +445,6 @@ Contract cases with no SC number: `POST /v1/my-meetups` unknown field → 400; w
 ## Summary
 
 - Criteria SC-1 to SC-38: 38 of 38 covered, each with at least one case.
-- Cases: 52. Automated by fetch_url, render_url, interact_page or measure_styles; one manual (SC-15 retry, with a reason above).
+- Cases: 54. Every case is automated (fetch_url, render_url, interact_page or measure_styles); the SC-15 retry half is listed under Not checked here with its reason.
 - Roles: organizer (allowed and denied: another organizer, visitor), admin (SC-22 generic route), visitor (signed out).
 - Ambiguities in the requirements, reported not resolved: the drawn lede "Add two or more." conflicts with a one-time meetup being valid (SRS open question 6); the device-zone part of SC-29 cannot be varied by the instruments.
