@@ -13,8 +13,16 @@ export default function PageHead({ page, children, tiles = false }: { page: stri
         <T k={`pages.${page}.title`} as="h1" className={`mt-6 break-words ${h1}`} />
         <T k={`pages.${page}.lede`} as="p" className="mt-4 max-w-[56ch] text-ink-soft" />
       </div>
-      {children && <div className="flex flex-wrap items-center gap-3">{children}</div>}
-      {!children && tiles && <TileCluster className="lg:self-center" />}
+      {tiles && children ? (
+        <div className="flex flex-col gap-6 sm:items-end">
+          <TileCluster />
+          <div className="flex flex-wrap items-center gap-3">{children}</div>
+        </div>
+      ) : children ? (
+        <div className="flex flex-wrap items-center gap-3">{children}</div>
+      ) : tiles ? (
+        <TileCluster className="lg:self-center" />
+      ) : null}
     </div>
   );
 }
