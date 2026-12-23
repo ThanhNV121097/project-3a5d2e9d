@@ -6,6 +6,7 @@ import { btnOutline, btnSmall, chip, chipOn, panel } from "../lib/ui";
 import type { Meetup } from "../lib/types";
 import AfterLaunch from "./AfterLaunch";
 import Icon from "./Icon";
+import SocialIcon from "./SocialIcon";
 
 const CHANNELS = ["email", "zalo"] as const;
 
@@ -28,7 +29,7 @@ export default function ReminderPanel({ meetup }: { meetup: Meetup }) {
       <div role="radiogroup" className="flex gap-2">
         {CHANNELS.map((c) => (
           <button key={c} type="button" role="radio" aria-checked={meetup.reminder_channel === c} data-testid={`channel-${c}`} onClick={() => set(c)}
-            className={`${chip} ${meetup.reminder_channel === c ? chipOn : ""}`}>{channelWords[c]}</button>
+            className={`${chip} ${meetup.reminder_channel === c ? chipOn : ""}`}>{c === "zalo" ? <SocialIcon network="zalo" size={14} /> : <Icon name="mail" size={14} />}{channelWords[c]}</button>
         ))}
       </div>
       <AfterLaunch className="mt-6">
