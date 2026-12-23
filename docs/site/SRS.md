@@ -29,7 +29,7 @@ Chốt is a web app that takes a group of friends or colleagues from "when can w
 - Sign-up, sign-in, account — belongs to the `auth` module.
 - Creating a meetup, the invite page, survey, lock — belongs to the `meetups` module.
 - Cart, drink ordering — belongs to the `orders` module. The header's cart icon link and its badge are specified there (ORD-003); no cart drawer is built (the scaffold's `CartDrawer` is unused).
-- The quick bill splitter at `/split` and the split-and-pay pages — belong to the `billing` module (BILL-007 specifies `/split`).
+- The quick bill splitter at `/split` and the split-and-pay pages — belong to the `billing` module (BILL-006 specifies `/split`).
 - Admin screens — belong to the `admin` module.
 - A contact form on any page — deliberately not built: the brief gives no phone, address or form requirement and the design mounts no contact form. The scaffold's `ContactDock` is part of the shell (SITE-001) and shows only when a number is in `content.json`.
 - Google Calendar connection — AFTER LAUNCH; drawn in its place by the `meetups` module.
