@@ -41,12 +41,23 @@ func scanProfile(row pgx.Row) (AccountProfile, error) {
 	return p, err
 }
 
+// RowQuerier is what a pool and a transaction both offer.
+type RowQuerier interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
+// ProfileOn reads one organizer's details through q, so a caller inside a
+// transaction sees the profile as of that transaction.
+func ProfileOn(ctx context.Context, q RowQuerier, accountID string) (AccountProfile, error) {
+	return scanProfile(q.QueryRow(ctx, selectProfile, accountID))
+}
+
 // Profile reads one organizer's details. The id comes from a session, never
 // from a URL or a body.
 func Profile(ctx context.Context, pool *pgxpool.Pool, accountID string) (AccountProfile, error) {
 	ctx, cancel := context.WithTimeout(ctx, dbTimeout)
 	defer cancel()
-	return scanProfile(pool.QueryRow(ctx, selectProfile, accountID))
+	return ProfileOn(ctx, pool, accountID)
 }
 
 // signedIn answers 401 and says false when r has no organizer session.
