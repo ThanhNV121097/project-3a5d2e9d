@@ -13,7 +13,7 @@ export default function SlotFields({ slots, onChange }: { slots: SlotDraft[]; on
   return (
     <div className="flex flex-col gap-4">
       {slots.map((s, i) => (
-        <div key={i} className="grid grid-cols-[minmax(0,1fr)_9rem_2.5rem] items-end gap-3">
+        <div key={i} className="grid grid-cols-[minmax(0,1fr)_8.5rem_2.5rem] items-end gap-3">
           <div className="min-w-0">
             <label htmlFor={`slot-day-${i}`} className={fieldLabel}><T k="pages.newmeetup.fields.date" /></label>
             <input id={`slot-day-${i}`} type="date" required value={s.day} onChange={(e) => set(i, { day: e.target.value })} className={`${field} !px-3`} />
