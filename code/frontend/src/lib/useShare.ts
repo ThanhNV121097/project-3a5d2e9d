@@ -9,7 +9,7 @@ export function useShare(meetup: Meetup, orders: Order[], name: string) {
   const profile = useProfile();
   const me = meetup.people.find((p) => p === name) ?? "";
   const by = totalsByPerson(orders);
-  const seed = meetup.people.map((p) => ({ name: p, ordered: by.find((r) => r.person === p)?.total ?? 0 }));
+  const seed = meetup.people.map((p) => ({ name: p, ordered: by.find((r) => r.person === p)?.total ?? 0, custom: 0 }));
   const entered = meetup.bill_total > 0;
   const bill = entered ? meetup.bill_total : totalOf(orders);
   const result = computeSplit(seed, { bill, ship: meetup.ship, discount: meetup.discount, tip: meetup.tip }, meetup.split_mode, { payer: meetup.payer });
