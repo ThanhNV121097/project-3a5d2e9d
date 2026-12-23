@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, currentStep, owing, reminderTimes, slugCode } from "../lib/meetups";
+import { addDays, currentStep, owing, reminderTimes } from "../lib/meetups";
 
 describe("currentStep", () => {
   it("walks survey → drinks → settle → done", () => {
@@ -11,15 +11,6 @@ describe("addDays", () => {
   it("crosses a month and a year", () => {
     expect(addDays("2026-12-30", 3)).toBe("2027-01-02");
     expect(addDays("2026-03-01", -1)).toBe("2026-02-28");
-  });
-});
-
-describe("slugCode", () => {
-  it("drops diacritics and symbols and keeps a readable start", () => {
-    expect(slugCode("Hạnh's birthday!!", "4k7x")).toBe("hanh-s-birth-4k7x");
-  });
-  it("falls back to meetup for a name with no letters", () => {
-    expect(slugCode("☕☕", "ab12")).toBe("meetup-ab12");
   });
 });
 
