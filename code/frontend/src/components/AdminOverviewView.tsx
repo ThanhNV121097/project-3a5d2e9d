@@ -25,6 +25,7 @@ export default function AdminOverviewView({ overview: o, pending = false }: { ov
 
   const chart = (rows: [string, number][] | undefined): ReactNode =>
     rows && rows.some((r) => r[1] > 0) ? <BarList rows={rows} /> : <p className="text-ink-soft">{c.none}</p>;
+  const pair = (label: string, n: number): [string, number] => [label, n];
   const figure = (n: number | undefined) => (o ? n : c.none);
   const note = (template: string, n: number) => (o ? fill(template, { n }) : undefined);
 
@@ -49,14 +50,14 @@ export default function AdminOverviewView({ overview: o, pending = false }: { ov
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title={x.status}>
-          {chart(o?.byStatus.map(([s, n]) => [status[s], n]))}
+          {chart(o?.byStatus.map(([s, n]) => pair(status[s], n)))}
         </Panel>
         <Panel title={x.rsvp}>
-          {chart(o && [[x.going, o.going], [x.notGoing, o.notGoing], [x.noAnswer, o.noAnswer]])}
+          {chart(o && [pair(x.going, o.going), pair(x.notGoing, o.notGoing), pair(x.noAnswer, o.noAnswer)])}
         </Panel>
       </div>
       <Panel title={x.week}>
-        {chart(o?.perWeek.map(([day, n]) => [fill(x.weekOf, { date: formatDate(day, "medium") }), n]))}
+        {chart(o?.perWeek.map(([day, n]) => pair(fill(x.weekOf, { date: formatDate(day, "medium") }), n)))}
       </Panel>
     </OverviewPage>
   );
