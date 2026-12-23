@@ -12,7 +12,7 @@ function Part({ label, value, reason }: { label: string; value: string | null; r
     <div className="min-w-0 rounded bg-ground p-5">
       <h3 className="text-xs font-medium text-ink-soft">{label}</h3>
       {value && <p className="mt-2 break-words text-xl font-semibold">{value}</p>}
-      <p className={`text-sm text-ink-soft ${value ? "mt-2" : "mt-2 text-base text-ink"}`}>{reason}</p>
+      <p className={`mt-2 ${value ? "text-sm text-ink-soft" : "text-base text-ink"}`}>{reason}</p>
     </div>
   );
 }
