@@ -202,6 +202,13 @@ Check: interact_page
 Traces: SC-13 (MTG-005 AC-1)
 Check: fetch_url
 
+**Scenario**: A refused change shows the form's values kept and a message on the page
+**Given**: F1; Khanh's answer created on device 1 with `area` "District 1" (device 1 holds `T_K`); device 2 holds no token for Khanh; the next write is arranged to answer `403` `PERMISSION_DENIED`
+**When**: device 2 opens `/join/sat-4k7x`, types "Khanh" into "Your name", ticks the first time and presses "Send my answers"
+**Then**: No confirmation shows; the page shows a message that the answer could not be saved because this device cannot change it; the name field still holds "Khanh" and the first time toggle is still ticked.
+Traces: SC-14 (MTG-005 AC-2)
+Check: interact_page
+
 **Scenario**: A change without the token or with a wrong token is refused with 403 and changes nothing
 **Given**: Khanh's answer created with `area` "District 1" (token `T_K`)
 **When**: `PUT /v1/meetups/m-sat/answers/Khanh` is sent first with no token and then with `X-Edit-Token` set to a different 43-character value, each with `area` "Anywhere"
