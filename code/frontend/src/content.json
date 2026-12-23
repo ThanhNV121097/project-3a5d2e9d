@@ -735,6 +735,7 @@
   "policies": {
     "delivery": {
       "description": "How delivery fees and times work in a meetup.",
+      "eyebrow": "Policy · Fees and times",
       "sections": [
         {
           "body": "Venues make the drinks. If your group has them delivered to an office, the delivery fee is simply part of the bill.",
@@ -758,6 +759,7 @@
     },
     "privacy": {
       "description": "What Chốt keeps about you and who can see it.",
+      "eyebrow": "Policy · Your data",
       "sections": [
         {
           "body": "The name you give, an email or phone number if you choose to leave one, your free times, area, budget, usual drink, allergies, your drink orders and whether you are going.",
@@ -785,6 +787,7 @@
     },
     "returns": {
       "description": "What happens when an amount or a transfer is wrong.",
+      "eyebrow": "Policy · Payments",
       "sections": [
         {
           "body": "Nothing. Chốt does not take payments, so it has no refunds to give. Every transfer goes straight from one friend to another through their own banks.",
@@ -808,6 +811,7 @@
     },
     "terms": {
       "description": "The rules for organizers and guests.",
+      "eyebrow": "Policy · The rules",
       "sections": [
         {
           "body": "Chốt helps a group agree a time and a venue, order drinks and share a bill. It is free to use for the groups it was made for.",
@@ -832,7 +836,8 @@
       ],
       "title": "Terms",
       "updated": "2026-12-23"
-    }
+    },
+    "updatedLabel": "Last updated"
   },
   "qr": {
     "add": "Add a bank account",
