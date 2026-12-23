@@ -1,0 +1,9 @@
+.env
+.env.deploy
+node_modules/
+dist/
+build-output/
+*.log
+.DS_Store
+.idea/
+.vscode/
