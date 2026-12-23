@@ -73,28 +73,26 @@ export default function Habits() {
             <Figure k="pages.habits.figures.owes">{formatPrice(sum(h.owes))}</Figure>
             <Figure k="pages.habits.figures.owed">{formatPrice(sum(h.owed))}</Figure>
           </div>
-          <div className="mt-8 grid grid-cols-[minmax(0,1fr)] items-stretch gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-            <div className={`${panel} p-4 sm:p-8 lg:order-2`}>
+          <div className="mt-8 grid grid-cols-[minmax(0,1fr)] items-stretch gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <div className={`${panel} p-4 sm:p-8`}>
               <T k="pages.habits.free.title" as="h2" className="text-xl font-semibold" />
               <T k="pages.habits.free.lede" as="p" className="mb-6 mt-2 text-sm text-ink-soft" />
               <HeatGrid grid={h.grid} />
             </div>
-            <div className={`${panel} flex flex-col gap-8 p-6 sm:p-8 lg:order-1`}>
-              <div>
-                <T k="pages.habits.drinks.title" as="h2" className="mb-5 text-xl font-semibold" />
-                {h.drinks.length ? <BarList rows={h.drinks} /> : <T k="pages.habits.drinks.none" as="p" className="text-ink-soft" />}
-              </div>
-              <div>
-                <T k="pages.habits.venues.title" as="h2" className="mb-5 text-xl font-semibold" />
-                {h.venues.length ? <BarList rows={h.venues.map(([id, n]) => [venueName(id), n])} /> : <T k="pages.habits.venues.none" as="p" className="text-ink-soft" />}
-              </div>
-            </div>
-          </div>
-          <div className={`${panel} mt-8 p-6 sm:p-8`}>
-            <T k="pages.habits.money.title" as="h2" className="mb-6 text-xl font-semibold" />
-            <div className="grid gap-8 md:grid-cols-2">
+            <div className={`${panel} flex flex-col gap-8 p-6 sm:p-8`}>
+              <T k="pages.habits.money.title" as="h2" className="text-xl font-semibold" />
               <Debts k="pages.habits.money.owes" rows={h.owes} other="to" />
               <Debts k="pages.habits.money.owed" rows={h.owed} other="person" />
+            </div>
+          </div>
+          <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-2">
+            <div className={`${panel} p-6 sm:p-8`}>
+              <T k="pages.habits.drinks.title" as="h2" className="mb-5 text-xl font-semibold" />
+              {h.drinks.length ? <BarList rows={h.drinks} /> : <T k="pages.habits.drinks.none" as="p" className="text-ink-soft" />}
+            </div>
+            <div className={`${panel} p-6 sm:p-8`}>
+              <T k="pages.habits.venues.title" as="h2" className="mb-5 text-xl font-semibold" />
+              {h.venues.length ? <BarList rows={h.venues.map(([id, n]) => [venueName(id), n])} /> : <T k="pages.habits.venues.none" as="p" className="text-ink-soft" />}
             </div>
           </div>
         </div>
