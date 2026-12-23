@@ -14,7 +14,7 @@ export default function Splitter() {
   return (
     <section className="pb-16 pt-10 lg:pb-24">
       <div className={wrap}>
-        <PageHead page="split" />
+        <PageHead page="split" tiles />
         <div className="mt-12 min-h-[28rem]">
           {!loading && <SplitTool seed={seed} payer={seed[0]?.name ?? ""} extras={{ bill: totalOf(items) }} editable />}
         </div>
