@@ -482,7 +482,7 @@ Check: fetch_url
 | SC-39 | Test reminder inert |
 | SC-40 | sms 422; other organizer 404; failed save keeps Email |
 
-Every criterion SC-1 to SC-40 has at least one case except SC-27's simultaneity half, which is listed above.
+Every criterion SC-1 to SC-40 has at least one case. SC-27's simultaneity clause is the one part with no case, and it is listed under Not checked here.
 
 ## Summary
 
