@@ -398,13 +398,13 @@ Check: fetch_url
 
 | Criteria | Cases |
 |---|---|
-| SC-1 … SC-6 (HAB-001) | 1 page, 2 selector, 3 API 403, 4 page redirect, 5 API 401, 6 "lan " matching, 7 two organizers |
-| SC-7 … SC-11 (HAB-002) | 8 meetups and paid, 9 you owe, 10 owed to you, 11 zeros, 12 collecting not counted |
-| SC-12 … SC-17 (HAB-003) | 13 darkest cell, 14 API counts, 15 11:59/12:00, 16 17:00, 17 23:30 UTC device, 18 Friday 19:00, 19 empty grid |
-| SC-18 … SC-22 (HAB-004) | 20 five bars, 21 sizes add, 22 venues, 23 no orders, 24 no venues |
-| SC-23 … SC-28 (HAB-005) | 25 you owe row, 26 owed to you row, 27 debt cleared after tick, 28 dashes, 29 no bill, 30 payer and saved-bill rule |
-| SC-29 … SC-34 (HAB-006) | 31 two rows newest first, 32 columns, 33 section absent, 34 late 26 Dec, 35 All paid, 36 1 still owes |
-| SC-35 (NFR Security) | 37 API answer, 38 page text |
+| SC-1 … SC-6 (HAB-001) | page header, selector options, API 403, sign-in redirect, API 401, "lan " matching, two organizers |
+| SC-7 … SC-11 (HAB-002) | meetups and paid cards, you owe, owed to you, zeros, collecting not counted |
+| SC-12 … SC-17 (HAB-003) | darkest cell, API counts, 11:59/12:00, 17:00, 23:30 on a UTC device, Friday 19:00, empty grid |
+| SC-18 … SC-22 (HAB-004) | five bars, sizes add up, venues ranking, no orders, no venues |
+| SC-23 … SC-28 (HAB-005) | you owe row, owed to you row, debt cleared after tick, dashes, no bill saved, payer and saved-bill rule |
+| SC-29 … SC-34 (HAB-006) | two rows newest first, columns, section absent, late 26 December, All paid, 1 still owes |
+| SC-35 (NFR Security) | API answer, page text |
 | Contract | success shape, person omitted, person by name key, undefined parameter 422, 61-character 422, 60-character 403, guest token 403, 503 refused database, 500 failed query |
 
 Criteria with no case: none. Roles covered: organizer (allowed), organizer asking for another person (denied), signed-out visitor (denied), guest with a token but no account (denied). Negative, boundary and recovery cases are included for the 60- and 61-character limit, the refused database and the failed query.
