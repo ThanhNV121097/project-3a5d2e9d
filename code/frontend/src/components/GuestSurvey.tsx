@@ -17,7 +17,9 @@ function Chips({ options, value, onPick }: { options: { value: string; label: st
 }
 
 /** The few short questions: when, where, how much, what to drink, what to avoid. One person, their own answers. */
-export default function GuestSurvey({ meetup, guest, mine, onDone }: { meetup: Meetup; guest: Guest; mine?: Response; onDone: () => void }) {
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+export default function GuestSurvey({ meetup, guest, mine, answers = [], onDone }: { meetup: Meetup; guest: Guest; mine?: Response; answers?: Response[]; onDone: () => void }) {
   const days = useContent<string[]>("time.days");
   const [name, setName] = useState(guest.name);
   const [contact, setContact] = useState(guest.contact);
@@ -26,14 +28,24 @@ export default function GuestSurvey({ meetup, guest, mine, onDone }: { meetup: M
   const [budget, setBudget] = useState(mine?.budget ?? "");
   const [favourite, setFavourite] = useState(mine?.favourite ?? "");
   const [dietary, setDietary] = useState(mine?.dietary ?? "");
+  const [failed, setFailed] = useState(false);
+  // Another device's answer under this name: the write would be refused, so say so before it is tried.
+  const taken = Boolean(name.trim()) && !same(name, guest.name) && answers.some((r) => same(r.name, name));
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (taken) return;
     const who = name.trim();
+    setFailed(false);
+    try {
+      await saveRecord("responses", { id: mine?.id ?? "", meetup: meetup.id, name: who, free_slots: free, area, budget, favourite: favourite.trim(), dietary: dietary.trim(), rsvp: mine?.rsvp ?? "pending", _source: "owner" } as Row);
+      if (!meetup.people.includes(who)) await saveRecord("meetups", { ...(meetup as unknown as Row), people: [...meetup.people, who] });
+    } catch {
+      setFailed(true);
+      return;
+    }
     saveGuest(meetup.code, { name: who, contact: contact.trim() });
     setActiveCode(meetup.code);
-    await saveRecord("responses", { id: mine?.id ?? "", meetup: meetup.id, name: who, free_slots: free, area, budget, favourite: favourite.trim(), dietary: dietary.trim(), rsvp: mine?.rsvp ?? "pending", _source: "owner" } as Row);
-    if (!meetup.people.includes(who)) await saveRecord("meetups", { ...(meetup as unknown as Row), people: [...meetup.people, who] });
     onDone();
   };
   const toggle = (slot: string) => setFree((f) => (f.includes(slot) ? f.filter((s) => s !== slot) : [...f, slot]));
@@ -43,7 +55,8 @@ export default function GuestSurvey({ meetup, guest, mine, onDone }: { meetup: M
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
           <label htmlFor="guest-name" className={fieldLabel}><T k="pages.join.form.name" /></label>
-          <input id="guest-name" required maxLength={30} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={field} />
+          <input id="guest-name" required maxLength={30} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} aria-invalid={taken} aria-describedby={taken ? "guest-name-taken" : undefined} className={field} />
+          {taken && <T k="pages.join.form.taken" as="p" id="guest-name-taken" role="alert" className="mt-2 text-sm text-danger" />}
         </div>
         <div>
           <label htmlFor="guest-contact" className={fieldLabel}><T k="pages.join.form.contact" /></label>
@@ -82,7 +95,8 @@ export default function GuestSurvey({ meetup, guest, mine, onDone }: { meetup: M
           <input id="guest-dietary" maxLength={120} value={dietary} onChange={(e) => setDietary(e.target.value)} className={field} />
         </div>
       </div>
-      <button type="submit" data-testid="submit-survey" className={`${btnPrimary} self-start`}><T k="pages.join.form.submit" /></button>
+      {failed && <T k="pages.join.form.failed" as="p" role="alert" className="text-sm text-danger" />}
+      <button type="submit" data-testid="submit-survey" disabled={taken} className={`${btnPrimary} self-start`}><T k="pages.join.form.submit" /></button>
     </form>
   );
 }
