@@ -239,7 +239,7 @@ Behaviour:
 | Case | Condition | Expected behaviour |
 |---|---|---|
 | Not found | The id matches no venue | The not-found text and link above; no blank screen |
-| Boundary | A venue with no menu items | "Drinks from" shows "—"-equivalent zero is never shown as a price; the menu band shows no tables. Open question 1 |
+| Boundary | A venue with no menu items | "Drinks from" shows "—" instead of a price and the menu band shows no tables (open question 1) |
 
 **Data touched** — reads one venue and its menu items.
 
