@@ -323,6 +323,8 @@ Behaviour:
 |---|---|---|
 | 1. Are the sample meetups, responses and orders kept in the first release? | Yes, so the home band and the guest pages have something to show; the owner can delete them in the management area | Stakeholder |
 | 2. Deleting a venue or menu item that other records reference | Refuse with 409 | TL |
+| 3. How the server tells a sample record from a real one for reads (DATA-003 pt 4) | The `source` field: `assumed` for seeded records, `app` for records the app makes; TL may use another marker if the observable behaviour is the same | TL |
+| 4. How a meetup knows the account that created it, as the schema has only the organizer's name | TL adds the creating account to the stored meetup; the organizer's name stays what the pages show | TL |
 
 ## 8. Traceability
 
