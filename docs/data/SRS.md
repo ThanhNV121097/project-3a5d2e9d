@@ -193,6 +193,7 @@ Behaviour:
 | Case | Condition | Expected behaviour |
 |---|---|---|
 | Not permitted | No session | 401, no change |
+| Not permitted | An organizer's session on a generic route | 403, no change |
 | Not found | PUT or DELETE of an unknown id | 404 |
 | Conflict | Two owners edit the same record | Last write wins |
 | Referenced record | A venue referenced by a menu item is deleted | 409 with a message naming the referencing collection (open question 2) |
