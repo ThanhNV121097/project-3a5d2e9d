@@ -42,6 +42,7 @@
     "text": "Your friends need no account. They open the link, tick the times they can make, pick a drink, and afterwards scan a QR code to pay their share."
   },
   "admin": {
+    "backToSite": "Back to the site",
     "charts": {
       "kind": "Cups by kind of drink",
       "month": "Meetups by month",
