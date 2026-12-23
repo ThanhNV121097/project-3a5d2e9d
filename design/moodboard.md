@@ -8,7 +8,7 @@ The look is the owner's chosen template, **Violet Monster**: deep violet starfie
 
 | Template device | What carries it here | Built by |
 |---|---|---|
-| TILE GRID (3×3, 14px radius, lighter violet) | Nine drinks a group actually orders (cà phê sữa đá, trà sữa, matcha…), one photograph per tile. The brief has no collectibles, so the monsters become the things the group collects into an order. | `components/DrinkGrid.tsx` (hero), `data/drinks.json` |
+| TILE GRID (3×3, 14px radius, lighter violet) | Nine drinks a group actually orders (cà phê sữa đá, trà sữa, matcha…), one photograph per tile. The brief has no collectibles, so the monsters become the things the group collects into an order. | `components/DrinkFeature.tsx` (hero: one large square photograph of the lead drink with four tiles under it), `components/DrinkGrid.tsx` (the full 3×3, on the sign-in and sign-up pages), `data/drinks.json` |
 | ORANGE RULE (2×18) | The small label above every page heading | `components/Eyebrow.tsx` |
 | OUTLINED PILL | "Start a meetup" in the header, 1px orange outline | `components/SiteHeader.tsx` |
 | STAR GLOW | Four-point star flares and bokeh on the violet ground, still | `components/Backdrop.tsx` |
