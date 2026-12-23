@@ -22,12 +22,14 @@ export interface SplitProps {
   aside?: (share: { name: string; amount: number } | undefined) => ReactNode;
   /** What sits under the total: how much has been collected so far. */
   summary?: (result: SplitResult) => ReactNode;
+  /** The page's heading, set in the left column so the results can start at the top of the page. */
+  head?: ReactNode;
 }
 
 const MODES: SplitMode[] = ["orders", "equal", "custom"];
 
 /** One tool for both the free splitter and a meetup's bill: the money in on the left, what each person owes on the right. */
-export default function SplitTool({ seed, payer, extras, mode: startMode = "orders", editable = false, paid, onPaid, onExtras, aside, summary }: SplitProps) {
+export default function SplitTool({ seed, payer, extras, mode: startMode = "orders", editable = false, paid, onPaid, onExtras, aside, summary, head }: SplitProps) {
   const [people, setPeople] = useState<SplitPerson[]>(() => seed.map((s) => ({ ...s, custom: 0 })));
   const [e, setE] = useState<Extras>({ bill: extras?.bill ?? 0, ship: extras?.ship ?? 0, discount: extras?.discount ?? 0, tip: extras?.tip ?? 0 });
   const [mode, setMode] = useState<SplitMode>(startMode);
@@ -47,6 +49,8 @@ export default function SplitTool({ seed, payer, extras, mode: startMode = "orde
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)]">
+      <div className="flex min-w-0 flex-col gap-10">
+      {head}
       <div className={`${panel} p-6`}>
         <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-x-4 gap-y-5">
           <MoneyInput id="bill-total" k="split.bill" value={e.bill} onChange={(n) => change({ bill: n })} />
@@ -61,7 +65,8 @@ export default function SplitTool({ seed, payer, extras, mode: startMode = "orde
               className={`${chip} ${mode === m ? chipOn : ""}`}>{modeLabels[m]}</button>
           ))}
         </div>
-        <p className="mt-3 text-xs text-ink-soft">{modeHints[mode]}</p>
+        <p className="mt-3 text-sm text-ink-soft">{modeHints[mode]}</p>
+      </div>
       </div>
 
       <div className="flex flex-col gap-6">
@@ -76,7 +81,7 @@ export default function SplitTool({ seed, payer, extras, mode: startMode = "orde
             <span data-testid="share-total" className="text-3xl font-semibold tabular-nums">{formatPrice(result.assigned)}</span>
           </div>
           {summary?.(result)}
-          {result.gap !== 0 && <p role="status" className="mt-2 text-right text-xs text-accent">{fill(gapText, { n: formatPrice(Math.abs(result.gap)), side: result.gap > 0 ? "short" : "over" })}</p>}
+          {result.gap !== 0 && <p role="status" className="mt-2 text-right text-sm">{fill(gapText, { n: formatPrice(Math.abs(result.gap)), side: result.gap > 0 ? "short" : "over" })}</p>}
         </div>
         {aside?.(share)}
       </div>
