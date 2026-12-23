@@ -23,7 +23,8 @@ export default function Join() {
   const days = useContent<string[]>("time.days");
   const invited = useContent<string>("pages.join.invited");
   const savedTitle = useContent<string>("pages.join.saved.title");
-  useRecordMeta(meetup ? { name: meetup.title, description: meetup.description } : null, "pages.join.description");
+  const tab = useContent<string>("pages.join.tab");
+  useRecordMeta(meetup ? { name: fill(tab, { title: meetup.title }), description: meetup.description } : null, "pages.join.description");
   useEffect(() => { if (code) setActiveCode(code); }, [code]);
 
   if (loading) return <section className="min-h-[60vh]" />;
