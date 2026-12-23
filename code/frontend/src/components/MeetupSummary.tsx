@@ -21,6 +21,7 @@ export default function MeetupSummary({ meetup: m, venue, answered }: { meetup: 
         </div>
         <Link to={`/meetups/${m.id}`} className={`${btnPrimary} ${btnSmall}`}><T k="pages.meetups.open_btn" /></Link>
       </div>
+      <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
       <ol className="flex flex-wrap gap-2">
         {steps.map((s, i) => (
           <li key={s} aria-current={i === step ? "step" : undefined}
@@ -29,11 +30,12 @@ export default function MeetupSummary({ meetup: m, venue, answered }: { meetup: 
           </li>
         ))}
       </ol>
-      <p className="flex items-baseline gap-2 tabular-nums">
+      <p className="flex shrink-0 items-baseline gap-2 tabular-nums">
         <span data-count="" className="text-3xl font-semibold">{answered}</span>
         <span className="text-xl text-ink-soft">/ {m.people.length}</span>
         <T k="pages.meetups.answeredLabel" className="text-sm text-ink-soft" />
       </p>
+      </div>
     </article>
   );
 }
