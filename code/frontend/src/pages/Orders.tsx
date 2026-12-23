@@ -15,20 +15,36 @@ import OrderSheet from "../components/OrderSheet";
 /** The organizer's view of the drinks: totals by person and by drink, and the button that locks them. */
 export default function Orders() {
   const { id } = useParams();
-  const { item: m } = useRecord<Meetup>("meetups", id);
+  const { item: m, loading } = useRecord<Meetup>("meetups", id);
   const orders = useCollection<Order>("orders", { where: { meetup: id ?? "" }, pageSize: 200 });
   const items = useCollection<MenuItem>("menu_items", { pageSize: 100 });
   const [view, setView] = useState<"person" | "item">("person");
   const [asking, setAsking] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
   const views = useContent<Record<"person" | "item", string>>("pages.orders.views");
   const tab = useContent<string>("pages.orders.tab");
   useRecordMeta(m ? { name: fill(tab, { title: m.title }) } : null, "pages.orders.description");
+  if (!m && loading) return <section className={`${wrap} py-24`} aria-busy="true" />;
   if (!m) return <section className={`${wrap} py-24`}><T k="pages.orders.missing" as="h1" className={h1} /></section>;
 
   const locked = ordersLocked(m.status);
   const open = m.status === "scheduled";
   const waiting = m.people.filter((p) => !orders.items.some((o) => o.person === p));
-  const lock = () => { void saveRecord("meetups", { ...(m as unknown as Row), status: "orders-locked" }); setAsking(false); };
+  // The banner follows the saved status, so a failed request leaves the question open to retry.
+  const lock = async () => {
+    setSaving(true);
+    setFailed(false);
+    try {
+      await saveRecord("meetups", { ...(m as unknown as Row), status: "orders-locked" });
+      setAsking(false);
+    } catch {
+      setFailed(true);
+    } finally {
+      setSaving(false);
+    }
+  };
+  const close = () => { setAsking(false); setFailed(false); };
   return (
     <section className="pb-16 pt-10 lg:pb-24">
       <div className={wrap}>
@@ -52,13 +68,14 @@ export default function Orders() {
           ) : (
             <p className="flex items-center gap-3"><Icon name="info" size={18} className="text-accent" /><T k="pages.orders.lock.needTime" /></p>
           )}
-          {open && !asking && <button type="button" data-testid="lock-orders" onClick={() => setAsking(true)} className={btnPrimary}><Icon name="lock" size={16} /><T k="pages.orders.lock.button" /></button>}
+          {open && !asking && <button type="button" data-testid="lock-orders" onClick={() => { setFailed(false); setAsking(true); }} className={btnPrimary}><Icon name="lock" size={16} /><T k="pages.orders.lock.button" /></button>}
           {open && asking && (
             <div className="flex flex-col gap-3 sm:items-end">
               <p className="max-w-[40ch] text-sm text-ink-soft sm:text-right"><span className="font-semibold text-ink"><T k="pages.orders.lock.ask" /></span> <T k="pages.orders.lock.text" /></p>
-              <div className="flex gap-3">
-                <button type="button" data-testid="confirm-lock" onClick={lock} className={btnPrimary}><T k="pages.orders.lock.confirm" /></button>
-                <button type="button" onClick={() => setAsking(false)} className={btnSoft}><T k="pages.orders.lock.cancel" /></button>
+              {failed && <p role="alert" className="max-w-[40ch] text-sm text-danger sm:text-right"><T k="pages.orders.lock.failed" /></p>}
+              <div className="flex flex-wrap gap-3">
+                <button type="button" data-testid="confirm-lock" disabled={saving} onClick={() => void lock()} className={btnPrimary}><T k="pages.orders.lock.confirm" /></button>
+                <button type="button" onClick={close} className={btnSoft}><T k="pages.orders.lock.cancel" /></button>
               </div>
             </div>
           )}
