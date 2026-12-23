@@ -1,7 +1,10 @@
 import { Route, Routes } from "react-router-dom";
 import { Motion } from "./motion";
+import RequireSignIn from "./components/RequireSignIn";
 import SiteLayout from "./components/SiteLayout";
 import Home from "./pages/Home";
+import Meetups from "./pages/Meetups";
+import NewMeetup from "./pages/NewMeetup";
 import NotFound from "./pages/NotFound";
 import SignIn from "./pages/SignIn";
 import SignUp from "./pages/SignUp";
@@ -27,6 +30,8 @@ export default function App() {
           <Route path="/split" element={<Splitter />} />
           <Route path="/sign-in" element={<SignIn />} />
           <Route path="/sign-up" element={<SignUp />} />
+          <Route path="/meetups" element={<RequireSignIn><Meetups /></RequireSignIn>} />
+          <Route path="/meetups/new" element={<RequireSignIn><NewMeetup /></RequireSignIn>} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
