@@ -145,8 +145,10 @@ Behaviour:
 | AC-7 | A has one settled meetup | `/meetups` loads | "History" / "Past meetups" and a table row for it show |
 | AC-8 | A has no settled meetup | `/meetups` loads | No history section shows |
 | AC-9 | B's meetup id | A opens `/meetups/<that id>` | "We could not find this meetup" and a "Back to my meetups" button show |
-| AC-10 | B's meetup id | A calls the API for it | 404 |
+| AC-10 | B's meetup id (a real meetup, not a sample) | A's session calls `GET /v1/meetups/<that id>` | 404 (DATA-003 pt 4); only a request that also carries B's invite code gets the public fields |
 | AC-11 | A card | "Open" is pressed | The route becomes `/meetups/<id>` |
+| AC-12 | Organizers A and B each have a meetup | A's session calls `GET /v1/meetups` | The list holds A's meetup and no meetup of B's |
+| AC-13 | A settled meetup with every non-payer share ticked | The history table renders | Its Status reads "All paid" |
 
 **Failure, boundary and permission behaviour**
 
