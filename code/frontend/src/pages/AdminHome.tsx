@@ -1,4 +1,4 @@
-import { useAdminOverview } from "../lib/mock/admin-sign-in-and-overview-figures-dashboard";
+import { useAdminOverview } from "../lib/admin-sign-in-and-overview-figures-dashboard";
 import AdminGate from "../components/AdminGate";
 import AdminOverviewView from "../components/AdminOverviewView";
 
