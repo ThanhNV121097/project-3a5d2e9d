@@ -1,0 +1,37 @@
+# Secrets a pull request must never add (CI's Security job, "No secret in the
+# files this pull request changes").
+#
+# gitleaks' own rules, with the paths below set aside. Every path here was
+# measured: run over the whole history of three repositories this product
+# built, the default rules reported 16 findings and all 16 were false — the
+# site key in code/frontend/src/site.json (written by the orchestrator, public
+# by design: the browser sends it with every contact message), made-up tokens
+# in tests, and example request bodies in docs/architecture. With these paths
+# set aside the same three repositories report nothing, and a Stripe live key,
+# an AWS access key and a GitHub token planted in ordinary source are all still
+# found.
+#
+# Agents cannot write this file, nor a .gitleaksignore beside it
+# (internal/security/path.go), and CI refuses a changed file carrying the
+# inline `gitleaks:allow` marker: an exception to this rule is the owner's to
+# make, not the author's.
+
+title = "Secrets this project must never commit"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Public on purpose, or examples that are nobody's credentials"
+paths = [
+  '''(^|/)code/frontend/src/site\.json$''',
+  '''(^|/)[^/]+_test\.go$''',
+  '''(^|/)[^/]+\.(test|spec)\.[cm]?[jt]sx?$''',
+  '''(^|/)code/frontend/src/test/''',
+  '''(^|/)e2e/''',
+  '''(^|/)docs/''',
+  '''(^|/)design/''',
+  '''(^|/)\.env\.example$''',
+  '''(^|/)package-lock\.json$''',
+  '''(^|/)go\.sum$''',
+]

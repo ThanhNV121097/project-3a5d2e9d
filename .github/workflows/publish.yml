@@ -1,0 +1,145 @@
+name: Publish images
+
+# Builds every service in docker-compose.yml and pushes it to GHCR, tagged with
+# the commit SHA.
+#
+# Building here rather than on the deployment host is what makes the two the
+# same thing: the image a deploy runs is byte-identical to the one this workflow
+# tested. It also means a Dockerfile that does not build produces no image at
+# all, so a broken artifact cannot reach a server — the failure lands on the pull
+# request instead.
+#
+# `buildx bake` reads docker-compose.yml directly, so this workflow does not
+# care how many services the project has or what shape it is.
+
+on:
+  push:
+    branches: [main]
+
+# ONE RUN PER REF, AND THE NEWEST WINS.
+#
+# Measured on project 065a17ca (2026-11-02): creating a project pushed the
+# scaffold (56 files) and then src/site.json as a SECOND commit in the same
+# second, and each commit started CI, Container and Publish — six runs, 189
+# seconds of machine time, for one file of JSON. Worse than the bill: the
+# first run was still building a tree that the second commit had already
+# replaced, so its green tick described a repository state nobody would ever
+# deploy.
+#
+# cancel-in-progress is safe here because nothing reads these runs for the
+# main branch: the pipeline gates on CI of the DESIGN pull request
+# (internal/pipeline/design_ci.go), and a superseded run's verdict is about
+# a tree that no longer exists.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  # Is there anything to build yet?
+  #
+  # These files land on main before any code does: the orchestrator commits the
+  # container and CI setup at repo-creation time, deliberately, so the team
+  # inherits them rather than writing them by hand. For the hours between that
+  # commit and the first merged story, the Dockerfiles reference a go.mod and a
+  # package.json that do not exist, and every push to main failed — measured at
+  # 21 red runs on one project before a single line of application code was
+  # written.
+  #
+  # Red CI that means "not yet" is worse than no CI. It burns Actions minutes,
+  # it trains everyone to ignore the badge, and the orchestrator reads the same
+  # signal before deploying — a project that arrived at its deploy step early
+  # would be told its images failed to publish when nothing had been asked to
+  # build.
+  #
+  # A skipped job concludes as success, which is the honest answer to "did this
+  # commit break the build".
+  guard:
+    name: Source present?
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Look for a service manifest
+        id: check
+        run: |
+          # The compose file (what bake builds from) arrives after the owner
+          # approves the design; the design merged to main has none yet.
+          if [ ! -f docker-compose.yml ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No docker-compose.yml yet (the design comes first) — nothing to publish, skipping."
+          elif [ -f code/backend/go.mod ] || [ -f code/frontend/package.json ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No code/backend/go.mod and no code/frontend/package.json — nothing to build yet, skipping."
+          fi
+
+  publish:
+    name: Build and push
+    needs: guard
+    if: needs.guard.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # arm64 is emulated here. If that gets slow enough to hurt, split this into
+      # a matrix of native runners (ubuntu-24.04-arm is free for public repos)
+      # and join them with `docker buildx imagetools create`.
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # GHCR rejects an uppercase path, and an organisation slug is free to
+      # contain one.
+      - name: Resolve image repository
+        run: echo "IMAGE_REPO=ghcr.io/$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_ENV"
+
+      # The frontend's image is built with code/frontend as its whole context,
+      # where design/pages.json cannot be read, and the sitemap needs it to
+      # give every record its address (vite.config.ts).
+      - name: Hand the page list to the frontend's build
+        run: if [ -f design/pages.json ] && [ -d code/frontend ]; then cp design/pages.json code/frontend/design-pages.json; fi
+
+      # The records live in the backend's seed migrations once the data story
+      # has moved them out of src/data; the sitemap reads them from here.
+      - name: Hand the seed records to the frontend's build
+        run: if ls code/backend/migrations/*.up.sql >/dev/null 2>&1 && [ -d code/frontend ]; then cat code/backend/migrations/*.up.sql > code/frontend/seed-records.sql; fi
+
+      - name: Build and push
+        env:
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          docker buildx bake \
+            --file docker-compose.yml \
+            --set '*.platform=linux/amd64,linux/arm64' \
+            --push
+
+      - name: Summary
+        env:
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          {
+            echo "### Images published"
+            echo
+            echo "Repository: \`$IMAGE_REPO\`"
+            echo "Tag: \`$IMAGE_TAG\`"
+            echo
+            echo "Deployments pin this SHA. There is no \`latest\`."
+          } >> "$GITHUB_STEP_SUMMARY"
