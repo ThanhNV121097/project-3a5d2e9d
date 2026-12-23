@@ -130,7 +130,7 @@ Check: interact_page
 **Given**: `m-reunion` (people Mai, Khanh, Lan, An; payer Mai); no order lines needed for this mode.
 **When**: `PUT …/m-reunion/split` is sent with `bill_total` 850000, `ship` 0, `discount` 0, `tip` 0, `split_mode` `equal`, `custom_shares` `[]`.
 **Then**: The response is `200`; the shares are Khanh 213000, Lan 213000, An 213000 and the payer Mai 211000; their sum is `850000`; `to_pay` is 850000.
-Traces: SC-13 (BILL-002 AC-1), SC-19 (payer = to pay − others)
+Traces: SC-13 (BILL-002 AC-1, AC-4: payer = to pay − others)
 Check: fetch_url
 
 **Scenario**: M-2 — By orders splits by what each person ordered
