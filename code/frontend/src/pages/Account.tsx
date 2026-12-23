@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { T, useContent } from "../editable";
 import { usePageMeta } from "../seo";
-import { saveProfile, useProfile } from "../lib/mock/profile";
+import { saveAccountProfile } from "../lib/mock/organizer-sign-up-and-sign-in";
+import { useProfile, type Profile } from "../lib/mock/profile";
 import { signOut, useSession } from "../lib/session";
 import { BANKS, vietQrPayload } from "../lib/vietqr";
 import { btnOutline, btnPrimary, chip, chipOn, field, fieldLabel, panel, wrap } from "../lib/ui";
@@ -13,6 +14,15 @@ import QrCard from "../components/QrCard";
 import Select from "../components/Select";
 
 const CHANNELS = ["email", "zalo"] as const;
+
+/** "Saved" after a save that went through; the failure line, announced at once, after one that did not. */
+function SaveNote({ ok, saved }: { ok: boolean; saved: string }) {
+  return ok ? (
+    <span role="status" className="flex items-center gap-2 text-sm"><Icon name="check" size={16} className="text-accent" /><T k={saved} /></span>
+  ) : (
+    <span role="alert" className="flex items-center gap-2 text-sm text-danger"><Icon name="alert" size={16} className="shrink-0" /><T k="pages.account.failed" /></span>
+  );
+}
 
 /** Where the money goes (typed once by the organizer, never made up) and how reminders are sent. */
 export default function Account() {
@@ -26,14 +36,17 @@ export default function Account() {
   const [channel, setChannel] = useState(profile.channel);
   const [day, setDay] = useState(profile.dayBefore);
   const [hour, setHour] = useState(profile.hourBefore);
-  const [saved, setSaved] = useState<"" | "bank" | "reminders">("");
+  const [status, setStatus] = useState<{ panel: "bank" | "reminders"; ok: boolean } | null>(null);
   const choose = useContent<string>("pages.account.bank.choose");
   const channels = useContent<Record<(typeof CHANNELS)[number], string>>("pages.account.reminders.channels");
   const picked = BANKS.find((b) => b.code === bank);
   const payload = picked && account ? vietQrPayload({ bin: picked.bin, account }) : null;
 
-  const saveBank = () => { saveProfile({ ...profile, bank, account, holder: holder.trim() }); setSaved("bank"); };
-  const saveReminders = () => { saveProfile({ ...profile, channel, dayBefore: day, hourBefore: hour }); setSaved("reminders"); };
+  const save = async (panel: "bank" | "reminders", next: Profile) => {
+    setStatus({ panel, ok: await saveAccountProfile(next) });
+  };
+  const saveBank = () => save("bank", { ...profile, bank, account, holder: holder.trim() });
+  const saveReminders = () => save("reminders", { ...profile, channel, dayBefore: day, hourBefore: hour });
 
   return (
     <section className="pb-16 pt-10 lg:pb-24">
@@ -62,7 +75,7 @@ export default function Account() {
                 </div>
                 <div className="flex items-center gap-4">
                   <button type="button" data-testid="save-bank" onClick={saveBank} className={btnPrimary}><T k="pages.account.bank.save" /></button>
-                  {saved === "bank" && <span role="status" className="flex items-center gap-2 text-sm"><Icon name="check" size={16} className="text-accent" /><T k="pages.account.bank.saved" /></span>}
+                  {status?.panel === "bank" && <SaveNote ok={status.ok} saved="pages.account.bank.saved" />}
                 </div>
               </div>
               <div className="hidden sm:block"><QrCard payload={payload} name={holder} amount={0} preview testId="bank-preview" /></div>
@@ -81,7 +94,7 @@ export default function Account() {
             </div>
             <div className="mt-auto flex items-center gap-4 pt-8">
               <button type="button" onClick={saveReminders} className={btnPrimary}><T k="pages.account.reminders.save" /></button>
-              {saved === "reminders" && <span role="status" className="flex items-center gap-2 text-sm"><Icon name="check" size={16} className="text-accent" /><T k="pages.account.reminders.saved" /></span>}
+              {status?.panel === "reminders" && <SaveNote ok={status.ok} saved="pages.account.reminders.saved" />}
             </div>
           </div>
         </div>
