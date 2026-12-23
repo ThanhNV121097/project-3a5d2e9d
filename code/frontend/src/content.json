@@ -195,6 +195,97 @@
     "lede": "The address may be mistyped, or the page has moved. Everything else is where it was.",
     "title": "This page is not here"
   },
+  "pages": {
+    "signin": {
+      "description": "Sign in to organize meetups.",
+      "email": "Email",
+      "eyebrow": "Welcome back",
+      "lede": "Organizers sign in. Friends who only answer a survey or order a drink never need an account.",
+      "name": "Your name",
+      "password": "Password",
+      "submit": "Sign in",
+      "switchHref": "/sign-up",
+      "switchLink": "Create one",
+      "switchText": "No account yet?",
+      "tiles": "Drinks groups order most",
+      "title": "Sign in to your meetups"
+    },
+    "signup": {
+      "description": "Create an account to organize meetups.",
+      "email": "Email",
+      "eyebrow": "Start organizing",
+      "lede": "One account for everything you organize. The people you invite do not need one.",
+      "name": "Your name",
+      "password": "Password",
+      "perks": [
+        {
+          "icon": "send",
+          "text": "One invite link for the whole group"
+        },
+        {
+          "icon": "date",
+          "text": "Lock the time and the venue from the survey"
+        },
+        {
+          "icon": "qr",
+          "text": "A transfer QR for every person's share"
+        }
+      ],
+      "submit": "Create account",
+      "switchHref": "/sign-in",
+      "switchLink": "Sign in",
+      "switchText": "Already have an account?",
+      "tiles": "Drinks groups order most",
+      "title": "Make an account to run meetups"
+    },
+    "split": {
+      "description": "Split a café bill between friends: by what each person ordered, equally, or with custom amounts. No account needed.",
+      "eyebrow": "Bill splitter",
+      "lede": "Type the bill, the delivery fee, a discount and a tip. See what each person owes, by what they ordered, equally, or your own way.",
+      "title": "Split the bill in a minute"
+    },
+    "venue": {
+      "back": "All venues",
+      "description": "A venue's menu and prices.",
+      "drink": "Drink",
+      "from": "Drinks from",
+      "goodFor": "Good for",
+      "group": "Largest group",
+      "l": "L",
+      "m": "M",
+      "menu": "Menu",
+      "menuLede": "Prices are for size M; L adds the amount shown. They are sample prices until the venue confirms its own.",
+      "menuTitle": "What the group can order",
+      "missing": "We could not find this venue",
+      "missingLink": "See all venues",
+      "others": "Other venues",
+      "plan": "Plan a meetup here",
+      "seats": "Seats",
+      "title": "Venue"
+    },
+    "venues": {
+      "all": "All",
+      "count": "{n} venues",
+      "count_one": "1 venue",
+      "description": "Cafés, tea houses and street stalls for a group meetup, with their menus and prices.",
+      "eyebrow": "Venues",
+      "filter": "Filter by kind",
+      "from": "Drinks from",
+      "goodFor": "Good for",
+      "group": "Largest group",
+      "lede": "Ready-made venues with their menus. Each shows what a drink costs and how big a group it holds.",
+      "menu": "See the menu",
+      "plan": "Plan a meetup here",
+      "seats": "Seats",
+      "title": "Where should we meet?"
+    }
+  },
+  "qr": {
+    "add": "Add a bank account",
+    "for": "Transfer from",
+    "missing": "The organizer has not added a bank account yet. The code appears here once they do.",
+    "scan": "Open your banking app and scan. The amount and the note are filled in."
+  },
   "site": {
     "description": "Chốt turns a group chat into a plan: one invite link, a survey that finds the time, drink orders, and a bill that splits itself.",
     "locale": "vi-VN",
@@ -202,6 +293,31 @@
     "name": "Chốt",
     "soon": "Coming soon",
     "timeZone": "Asia/Ho_Chi_Minh"
+  },
+  "split": {
+    "add": "Add a person",
+    "amount": "Amount",
+    "bill": "Bill",
+    "discount": "Discount",
+    "gap": "{n} still to assign ({side})",
+    "hints": {
+      "custom": "Type what each person pays. We show what is left.",
+      "equal": "Everyone pays the same.",
+      "orders": "Each person pays for what they ordered, plus a share of delivery and tip."
+    },
+    "how": "Split it",
+    "modes": {
+      "custom": "Custom",
+      "equal": "Equally",
+      "orders": "By orders"
+    },
+    "name": "Name",
+    "ordered": "What they ordered",
+    "paid": "Paid",
+    "remove": "Remove",
+    "ship": "Delivery",
+    "tip": "Tip",
+    "total": "Total to collect"
   },
   "time": {
     "days": [
