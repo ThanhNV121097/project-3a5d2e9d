@@ -234,9 +234,12 @@ Behaviour:
 | AC-1 | The organizer saved a bank and number, Khanh owes 213.000 ₫ | Khanh's page loads | A QR whose payload holds the bank, the number, 213000 and the meetup title shows with "Open your banking app and scan…" |
 | AC-2 | No bank account saved | The page loads | The missing state with its text and "Add a bank account" shows and no QR payload is made |
 | AC-3 | The organizer's page | Another person's row is pressed | The card shows that person's name and amount |
-| AC-4 | A person already marked paid | Their card renders | The missing/not-needed state shows, no scannable code |
-| AC-5 | A share of 0 | The card renders | No scannable code |
-| AC-6 | A guest's page | The text of the page is read | The account number does not appear as text |
+| AC-4 | A person already marked paid, and the organizer has saved a bank account | Their card renders | "Nothing to transfer for {name}.", no scannable code and no "organizer has not added a bank account" text |
+| AC-5 | A share of 0 | The card renders | "Nothing to transfer for {name}." and no scannable code |
+| AC-6 | A guest's page | The text of the page and the API answer for the guest's share are read | The account number does not appear as text, and the answer holds a payload string but no account-number, bank or holder field |
+| AC-8 | The payer's row selected on the organizer's page | The card renders | "Nothing to transfer for {name}." |
+| AC-9 | An unpaid person with an amount above 0 and no bank account saved | The card renders | The missing state with "Add a bank account" |
+| AC-10 | Device 2 asks for Khanh's share without his token | The API answers | 403 and no payload |
 | AC-7 | The card | It renders at 390 px | It is 176 px square, centred, with no horizontal page scroll |
 
 **Failure, boundary and permission behaviour**
