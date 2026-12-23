@@ -1,72 +1,230 @@
 {
-  "site": {
-    "name": "Your business",
-    "logo": "",
-    "description": "One sentence on what the business is, for search results and shared links.",
-    "locale": "vi-VN",
-    "soon": "Coming soon"
-  },
-  "nav": {
-    "links": [
+  "_invented": [
+    "legal.name",
+    "hero.eyebrow",
+    "band.meetup"
+  ],
+  "about": {
+    "alt": "Coffee cups and glasses on a café table, seen from above",
+    "cta": {
+      "href": "/split",
+      "label": "Try the bill splitter"
+    },
+    "eyebrow": "How it works",
+    "figures": {
+      "drinks": "drinks on their menus",
+      "venues": "venues to start from"
+    },
+    "heading": "One link in, one bill out",
+    "steps": [
       {
-        "label": "Home",
-        "href": "/"
+        "icon": "send",
+        "text": "Friends open it on their phone. No app, no sign-up.",
+        "title": "Send one link"
+      },
+      {
+        "icon": "date",
+        "text": "Everyone ticks when they are free. The best slot rises to the top.",
+        "title": "Lock the time"
+      },
+      {
+        "icon": "cart",
+        "text": "Size, sugar, ice and a note, from the café's own menu.",
+        "title": "Order the drinks"
+      },
+      {
+        "icon": "qr",
+        "text": "Each person gets an amount and a transfer QR. You tick who has paid.",
+        "title": "Split and settle"
       }
     ],
+    "text": "Your friends need no account. They open the link, tick the times they can make, pick a drink, and afterwards scan a QR code to pay their share."
+  },
+  "band": {
+    "best": "Best",
     "cta": {
-      "label": "Get in touch",
-      "href": "#contact"
+      "href": "/join/sat-4k7x",
+      "label": "See the guest's view"
     },
-    "menu": {
-      "open": "Open menu",
-      "close": "Close menu"
-    }
-  },
-  "hero": {
-    "eyebrow": "",
-    "headline": "A headline of a few words",
-    "sub": "One line under it, and no more.",
-    "cta": {
-      "label": "Get in touch",
-      "href": "#contact"
-    }
-  },
-  "footer": {
-    "line": "Your business · District 1, Saigon"
-  },
-  "credits": {
-    "label": "Photos"
+    "eyebrow": "Survey results",
+    "free": "{n} of {total} free",
+    "heading": "The best time rises to the top",
+    "meetup": "Saturday catch-up",
+    "text": "Every answer lands on a time slot. You see who is free when, and lock the winner with one press."
   },
   "contact": {
-    "heading": "Get in touch",
-    "phone": "",
-    "zalo": "",
-    "email": "",
     "address": "",
-    "hours": "",
     "dock": {
       "call": "Call us",
       "zalo": "Message us on Zalo"
     },
+    "email": "",
     "form": {
-      "name": "Your name",
-      "reply_to": "Phone or email",
+      "fields": {},
       "message": "Your message",
+      "name": "Your name",
+      "offline": "This form is not connected yet — call or message us instead.",
+      "reply_to": "Phone or email",
       "send": "Send",
       "sending": "Sending…",
-      "sent": "Thank you — we have your message and will answer soon.",
-      "offline": "This form is not connected yet — call or message us instead.",
-      "fields": {}
-    }
+      "sent": "Thank you — we have your message and will answer soon."
+    },
+    "heading": "Get in touch",
+    "hours": "",
+    "phone": "",
+    "zalo": ""
+  },
+  "credits": {
+    "label": "Photos"
+  },
+  "footer": {
+    "admin": "Admin",
+    "groups": [
+      {
+        "links": [
+          {
+            "href": "/meetups/new",
+            "label": "New meetup"
+          },
+          {
+            "href": "/venues",
+            "label": "Venues"
+          },
+          {
+            "href": "/split",
+            "label": "Split tool"
+          }
+        ],
+        "title": "Plan"
+      },
+      {
+        "links": [
+          {
+            "href": "/sign-in",
+            "label": "Sign in"
+          },
+          {
+            "href": "/sign-up",
+            "label": "Create account"
+          },
+          {
+            "href": "/habits",
+            "label": "Habits"
+          }
+        ],
+        "title": "You"
+      },
+      {
+        "links": [
+          {
+            "href": "/policies/privacy",
+            "label": "Privacy"
+          },
+          {
+            "href": "/policies/terms",
+            "label": "Terms"
+          },
+          {
+            "href": "/policies/returns",
+            "label": "Refunds"
+          },
+          {
+            "href": "/policies/delivery",
+            "label": "Delivery"
+          }
+        ],
+        "title": "Small print"
+      }
+    ],
+    "line": "Plan the meetup, order the drinks, split the bill."
+  },
+  "hero": {
+    "cta": {
+      "href": "/meetups/new",
+      "label": "Start a meetup"
+    },
+    "eyebrow": "Meetups for friends and colleagues",
+    "from": "from",
+    "headline": "Plan the meetup. Order the drinks. Split the bill.",
+    "sub": "One invite link for the whole group. Friends answer a few questions, you lock the time and the café, and the bill splits itself.",
+    "tiles": "Drinks groups order most"
   },
   "legal": {
-    "name": "",
+    "name": "Chốt",
     "registration": "",
     "registration_label": "Business registration no."
   },
+  "nav": {
+    "account": "Your account",
+    "cart": "Your drink order",
+    "cta": {
+      "href": "/meetups/new",
+      "label": "Start a meetup"
+    },
+    "links": [
+      {
+        "href": "/",
+        "label": "Home"
+      },
+      {
+        "href": "/venues",
+        "label": "Venues"
+      },
+      {
+        "href": "/meetups",
+        "label": "Meetups"
+      },
+      {
+        "href": "/habits",
+        "label": "Habits"
+      },
+      {
+        "href": "/split",
+        "label": "Split tool"
+      }
+    ],
+    "main": "Main menu",
+    "menu": {
+      "close": "Close menu",
+      "open": "Open menu"
+    },
+    "signin": "Sign in"
+  },
   "notFound": {
-    "title": "This page is not here",
+    "home": "Back to the home page",
     "lede": "The address may be mistyped, or the page has moved. Everything else is where it was.",
-    "home": "Back to the home page"
+    "title": "This page is not here"
+  },
+  "site": {
+    "description": "Chốt turns a group chat into a plan: one invite link, a survey that finds the time, drink orders, and a bill that splits itself.",
+    "locale": "vi-VN",
+    "logo": "",
+    "name": "Chốt",
+    "soon": "Coming soon",
+    "timeZone": "Asia/Ho_Chi_Minh"
+  },
+  "time": {
+    "days": [
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat",
+      "Sun"
+    ],
+    "parts": [
+      "Morning",
+      "Afternoon",
+      "Evening"
+    ]
+  },
+  "venuesRow": {
+    "all": "See all venues",
+    "eyebrow": "Venues",
+    "from": "Drinks from",
+    "heading": "Cafés to start from",
+    "seats": "seats",
+    "text": "Ready-made venues with their full menus. Pick one, or let the group vote."
   }
 }
