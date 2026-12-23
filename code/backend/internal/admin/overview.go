@@ -3,6 +3,7 @@ package admin
 import (
 	"context"
 	"slices"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -11,7 +12,7 @@ import (
 )
 
 // overviewTimeout bounds all ten aggregates together.
-const overviewTimeout = 5 * 1e9
+const overviewTimeout = 5 * time.Second
 
 type meetupCounts struct {
 	Total      int64 `json:"total"`
@@ -24,8 +25,8 @@ type cupCounts struct {
 }
 
 type paidCounts struct {
-	Count    int64 `json:"count"`
-	OfSettle int64 `json:"of_settled"`
+	Count     int64 `json:"count"`
+	OfSettled int64 `json:"of_settled"`
 }
 
 type monthCount struct {
@@ -119,7 +120,7 @@ func readOverview(ctx context.Context, pool *pgxpool.Pool) (*Overview, error) {
 		return nil, err
 	}
 	o.Meetups.InProgress = o.Meetups.Total - settled
-	o.BillsFullyPaid.OfSettle = settled
+	o.BillsFullyPaid.OfSettled = settled
 
 	if err := tx.QueryRow(ctx, `
 		SELECT count(*) FROM meetups m
