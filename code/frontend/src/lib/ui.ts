@@ -14,3 +14,6 @@ export const chip =
   "inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-[var(--radius-pill)] border border-field px-4 text-xs font-medium text-ink transition duration-[var(--duration-fast)] hover:border-accent";
 export const chipOn = "!border-accent bg-accent !text-accent-ink";
 export const rule = "border-t border-line";
+export const wrap = "mx-auto max-w-page px-[var(--gutter)]";
+export const h1 = "text-[length:var(--size-h1)] leading-[1.2]";
+export const h2 = "text-[length:var(--size-h2)] leading-[1.2]";
