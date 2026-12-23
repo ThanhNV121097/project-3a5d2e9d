@@ -3,7 +3,7 @@ import { useCollection } from "../data";
 import { useDemo } from "./demo";
 import { sessionLost } from "./session";
 import { toSlot } from "./slots";
-import type { Meetup, Response, Venue } from "./types";
+import type { Meetup, Response as Answer, Venue } from "./types";
 
 /**
  * The organizer's meetups on the server: POST /v1/my-meetups opens one, GET /v1/my-meetups lists the
@@ -58,7 +58,7 @@ function refusal(field: string, code: string): MeetupFieldError | null {
   }
 }
 
-async function readBody(res: Response | globalThis.Response): Promise<unknown> {
+async function readBody(res: { json(): Promise<unknown> }): Promise<unknown> {
   try {
     return await res.json();
   } catch {
@@ -72,7 +72,7 @@ async function readBody(res: Response | globalThis.Response): Promise<unknown> {
  * a lost answer may hide a meetup that was made, and the organizer finds it in their list.
  */
 export async function createMeetup(input: NewMeetupInput): Promise<{ id: string; code: string }> {
-  let res: globalThis.Response;
+  let res: Awaited<ReturnType<typeof fetch>>;
   try {
     res = await fetch(`${apiBase}/v1/my-meetups`, {
       method: "POST",
@@ -130,7 +130,7 @@ async function readSamples(signal: AbortSignal): Promise<{ open: MyMeetup[]; pas
     if (!res.ok) throw new Error(`The meetups could not be read (${res.status}).`);
     return ((await res.json()) as { items?: T[] }).items ?? [];
   };
-  const [meetups, answers] = await Promise.all([read<Meetup>("/v1/meetups"), read<Response>("/v1/responses")]);
+  const [meetups, answers] = await Promise.all([read<Meetup>("/v1/meetups"), read<Answer>("/v1/responses")]);
   const all = meetups.map((m) => ({ ...m, answered_count: answers.filter((a) => a.meetup === m.id).length, people_count: m.people.length }));
   return { open: all.filter((m) => m.status !== "settled"), past: all.filter((m) => m.status === "settled") };
 }
@@ -139,16 +139,17 @@ const when = (m: Meetup) => new Date(m.final_slot ?? m.slots[0] ?? 0).getTime();
 
 interface Loaded { open: MyMeetup[]; past: MyMeetup[]; error: Error | null; settled: boolean }
 
+const PENDING: Loaded = { open: [], past: [], error: null, settled: false };
+
 /** The signed-in organizer's own meetups: open ones soonest first, settled ones newest first. */
 export function useMyMeetups() {
   const demo = useDemo();
   const venues = useCollection<Venue>("venues", { pageSize: 50 });
   const [attempt, setAttempt] = useState(0);
-  const [loaded, setLoaded] = useState<Loaded>({ open: [], past: [], error: null, settled: false });
+  const [loaded, setLoaded] = useState<Loaded>(PENDING);
 
   useEffect(() => {
     const ctl = new AbortController();
-    setLoaded((p) => (p.settled || p.error ? { open: [], past: [], error: null, settled: false } : p));
     const done = demo
       ? readSamples(ctl.signal)
       : Promise.all([readState("open", ctl.signal), readState("settled", ctl.signal)]).then(([open, past]) => ({ open, past }));
@@ -161,7 +162,10 @@ export function useMyMeetups() {
     return () => ctl.abort();
   }, [demo, attempt]);
 
-  const retry = useCallback(() => setAttempt((n) => n + 1), []);
+  const retry = useCallback(() => {
+    setLoaded(PENDING);
+    setAttempt((n) => n + 1);
+  }, []);
   return {
     open: [...loaded.open].sort((a, b) => when(a) - when(b)),
     past: [...loaded.past].sort((a, b) => when(b) - when(a)),
