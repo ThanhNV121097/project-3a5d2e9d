@@ -314,6 +314,7 @@ Behaviour:
 | 2. Custom amounts per person have no field in the stored meetup | TL adds storage for per-person shares in the technical design | TL |
 | 3. The design draws no failure state for a guest's share | Show the page without an amount and the "Waiting for {payer} to confirm" pill | Stakeholder |
 | 4. A guest's missing-QR card offers "Add a bank account" although the guest is not the organizer | Keep the button as drawn | Stakeholder |
+| 5. The design draws only the ready and missing QR states, not one for the payer, a person already paid or a share of 0 | Show a short text card "Nothing to transfer for {name}." with no code, in the card's own frame | Stakeholder |
 
 ## 8. Traceability
 
