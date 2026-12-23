@@ -74,3 +74,10 @@ Load: the nine tiles pop in one after another (framer-motion, 0.5s each, 60ms ap
 6. Cards and panels are 14px radius with the `0 12px 28px rgba(0,0,0,.3)` shadow; every button, chip and the nav pill is a full pill; inputs are 8px radius.
 7. Motion: tiles pop in one after another on load; the headline's words rise; tiles and venue cards tilt under the pointer; the primary button leans to the pointer; the slot bars fill one after another when scrolled into view; counts count up. Nothing runs by itself; reduced motion stops all of it.
 8. Money is VND through `formatPrice`, right-aligned with tabular figures; times are written on the Vietnam clock.
+9. The TILE GRID comes back small on the inner pages: six drink photographs in 88px, 14px-radius tiles at the right of the heading on `/venues`, `/meetups`, `/split`, `/join/:code/order` and `/join/:code/pay` from 1024px up (`components/TileCluster.tsx`, used by `PageHead` and the two guest pages).
+
+## What changed after the walk
+
+- Hero tiles: `Sinh tố dâu` and `Soda chanh` had white backdrops that read as white boxes on the `#6C4FD8` tiles; both are now photographs on a red studio sweep and a dark bokeh ground, all nine in portrait.
+- Dead corners: the venue row leads with its price set large at the top right; a meetup card carries its answered count at the right; the habits heat grid is larger and sits on the right beside the bars; the share panel splits into amount and drinks; `/meetups/new` shows what happens next under the invite card.
+- `/venues/:id`: the gallery is square so both columns end together.
