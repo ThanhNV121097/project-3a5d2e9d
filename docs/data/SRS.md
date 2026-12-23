@@ -1,0 +1,302 @@
+# SRS — Data (site data from the database)
+
+Module: `data`
+Design: [View the approved design](http://localhost:9402)
+Design system: `design/design-system.md`
+
+> One file per module. Covers only the function "Site data from the database". The error envelope and the exact routes are specified in the service contract (`docs/architecture/services.md`); this document fixes the observable behaviour.
+
+## 1. Purpose
+
+Today the pages read six collections — drinks, venues, menu_items, meetups, responses, orders — from JSON files bundled with the design. This module moves those records into the database, serves them through one paged, searchable API and makes the pages and the management area read and write the same stored records. Without it nothing a visitor or an organizer does survives a reload, and the owner's edits in the management area never reach the public pages.
+
+## 2. Actors
+
+| Actor | Who they are | What they may do in this module |
+|---|---|---|
+| Visitor | Anyone, no session | Read any collection and record; add (POST only) a record to a collection a public page adds to, within the rate limit |
+| Owner | The site's admin, signed in at `/admin/sign-in` | Everything a visitor may, plus add, change and delete any record, and upload a picture, without the rate limit |
+| Frontend data layer | `src/data/index.ts` | Reads through the API, writes with the session cookie |
+
+"The owner's session" in this document is the admin session of the `admin` module. An organizer's account session (`auth` module) does not unlock these generic writes; organizers write through their own module's endpoints.
+
+## 3. Scope
+
+**In scope**
+
+- Site data from the database
+
+**Out of scope**
+
+- Sign-in of the admin and the admin dashboard figures — `admin` module.
+- Organizer-scoped lists, invite-code creation, edit tokens, lock rules, bill computation — each belongs to the module that owns the story (`meetups`, `orders`, `billing`); they sit on top of these tables.
+- Any new collection, field or screen — deliberately not built; the schema is `src/data/schema.json`, unchanged.
+- Components and pages — unchanged ("no component changes"; paging and lazy loading were designed against this contract).
+
+## 4. Functional requirements
+
+### 4.1 Site data from the database
+
+**Requirement DATA-001 — Collections stored, seeded without loss**
+
+*As the* owner, *I want* every record I edited in the Studio to be in the database exactly as it was, *so that* nothing is lost, renamed or re-priced.
+
+Behaviour:
+
+1. Each of the six collections is stored with one column per schema field; the record's id is its key; `_source` is stored as `source`.
+2. Every record has an update time, set again by every write, and a position (its place in the original file; a record added later takes the largest position plus one).
+3. A text field with a maximum length in the schema can never hold a longer value.
+4. The database starts with every record of every JSON file, unchanged — same ids, names, prices, lists and pictures (`/images/...` paths are kept) — except `meetups`, `responses` and `orders`, which are what visitors make: their tables start empty.
+
+   Decision: the sample meetups used by the design (`m-sat`, `m-fri`, `m-reunion`, the invite codes `sat-4k7x`, `fri-9m2p`, `reunion-2q8w`) and their responses and orders are seeded as well, because the home page band, the flows and the screens depend on them; only records created by visitors after launch are not seeded. (Open question 1.)
+
+**Acceptance criteria**
+
+| # | Given | When | Then |
+|---|---|---|---|
+| AC-1 | The seed has run | `GET /v1/venues?limit=100` | `total` equals the number of records in `venues.json` and every record's name, area, kind, tagline, blurb, good_for, group_max, seats, image and image_back equals the file's |
+| AC-2 | The seed has run | `GET /v1/menu_items/<id>` for a seeded id | `price` and `size_up` equal the file's values exactly |
+| AC-3 | The seed has run | `GET /v1/drinks` without sort | The items come in the file's order |
+| AC-4 | A text field with a schema max of 24 (drinks.name) | A 25-character name is written | The write is refused (DATA-004) and the stored value is unchanged |
+| AC-5 | The seed has run | The files under `src/data/` are listed | Only `schema.json` and `index.ts` remain |
+| AC-6 | The seed has run | `GET /v1/meetups/m-sat` | The record exists with `code` `sat-4k7x` |
+
+**Failure, boundary and permission behaviour**
+
+| Case | Condition | Expected behaviour |
+|---|---|---|
+| Re-run | The seed migration runs a second time | Not applicable: migrations run once; no record is duplicated |
+
+**Data touched** — the six collections and fields of `schema.json`, plus `source`, `position`, `updated_at` on every one.
+
+**Requirement DATA-002 — Paged, filtered, searched, sorted list**
+
+*As a* visitor, *I want* lists to answer search, filters and order from the database, *so that* a page of twelve never hides matches that sit on another page.
+
+Behaviour:
+
+1. `GET /v1/<collection>` answers `{"items", "total", "page", "limit"}`; defaults are page 1 and limit 12; a limit above 100 answers 100 items.
+2. `<field>=<value>` keeps records whose field equals the value; repeating the parameter keeps records matching any of the values; an empty value filters nothing.
+3. `<field>_from=` and `<field>_to=` keep records inside an inclusive range (dates, prices, numbers).
+4. `q=<words>` searches, ignoring case and Vietnamese accents ("ca phe" finds "Cà phê"), over the fields named by `search=<field,field>` or, when absent, over every text field.
+5. `sort=<field>` sorts ascending and `sort=-<field>` descending, on any schema field including `updated_at` (then by id). With no sort the order is the design's own (position, then id) — the order the owner arranged.
+6. `total` counts every record matching the filters, not only those on the page.
+7. A filter or sort on a name the schema does not have is refused with 422 naming the parameter.
+
+**Acceptance criteria**
+
+| # | Given | When | Then |
+|---|---|---|---|
+| AC-1 | 15 menu items | `GET /v1/menu_items` | 12 items, `total` 15, `page` 1, `limit` 12 |
+| AC-2 | 15 menu items | `GET /v1/menu_items?page=2` | 3 items |
+| AC-3 | Any collection | `?limit=1000` | `limit` 100 and at most 100 items |
+| AC-4 | Menu items of two venues | `?venue=<id>` | Only that venue's items, `total` counts all of them |
+| AC-5 | Venues of kinds A, B and C | `?kind=A&kind=B` | Venues of kind A or B |
+| AC-6 | A venue kind filter | `?kind=` | All venues, as if no filter |
+| AC-7 | Menu items with prices 30.000, 45.000, 60.000 | `?price_from=40000&price_to=60000` | The 45.000 and 60.000 items (inclusive) |
+| AC-8 | A venue named "Cà Phê Muối" on page 3 | `?q=ca phe muoi` | It is returned although it is not on page 1 |
+| AC-9 | Venues with area and name | `?q=<an area word>&search=name` | Only a match on name counts |
+| AC-10 | Venues | `?sort=-group_max` | Largest `group_max` first |
+| AC-11 | A record was just edited | `?sort=-updated_at` | It is first |
+| AC-12 | No sort given | `GET /v1/venues` | Items follow `position`, not the id or the update time |
+| AC-13 | Any collection | `?nofield=1` | 422 naming `nofield` |
+
+**Failure, boundary and permission behaviour**
+
+| Case | Condition | Expected behaviour |
+|---|---|---|
+| Boundary | `page` beyond the last | `items` is empty, `total` unchanged |
+| Invalid input | `page` or `limit` is not a positive number | 422 naming the parameter |
+| Empty result | No record matches | `items` empty, `total` 0, status 200 |
+
+**Data touched** — reads all fields of a collection.
+
+**Requirement DATA-003 — One record**
+
+*As a* visitor, *I want to* read one record by id, *so that* a detail page can open.
+
+Behaviour:
+
+1. `GET /v1/<collection>/<id>` answers the record with the same field names the JSON used.
+2. An id that does not exist answers 404.
+3. A field the schema marks `private` (responses.dietary) is returned only to the owner and to the organizer of the meetup it belongs to (see MTG-009); every other caller gets the record without it.
+
+**Acceptance criteria**
+
+| # | Given | When | Then |
+|---|---|---|---|
+| AC-1 | Venue `hem-24` | `GET /v1/venues/hem-24` | The record with `name`, `area`, `good_for` (a list) as in the file |
+| AC-2 | No such id | `GET /v1/venues/nope` | 404 |
+| AC-3 | A response with dietary text, no session | `GET /v1/responses/<id>` | The record has no `dietary` field |
+| AC-4 | The same response, the owner's session | `GET` | `dietary` is present |
+
+**Failure, boundary and permission behaviour**
+
+| Case | Condition | Expected behaviour |
+|---|---|---|
+| Not found | Unknown id | 404 with the error envelope of the service contract |
+
+**Data touched** — one record, any collection.
+
+**Requirement DATA-004 — Owner writes**
+
+*As the* owner, *I want to* add, change and delete records from the management area, *so that* the site and the database are one.
+
+Behaviour:
+
+1. `POST /v1/<collection>` adds a record; the server makes its id, `created_at` and `updated_at` and answers it.
+2. `PUT /v1/<collection>/<id>` changes it and sets `updated_at`; `DELETE` removes it.
+3. Every one of these answers 401 without the owner's session — including a PUT or DELETE of an existing record.
+4. A value longer than the schema's `max`, or a field the schema does not name, is refused with 422 naming the field; nothing is stored.
+5. A reference field (`ref:<collection>`) must point to an existing record, else 422 naming the field.
+6. A `readonly` field (`updated_at`, `code`, orders.price) cannot be set by the caller; the server fills it.
+
+**Acceptance criteria**
+
+| # | Given | When | Then |
+|---|---|---|---|
+| AC-1 | The owner's session | `POST /v1/venues` with valid fields | 201 with a server-made id; the venue appears in `GET /v1/venues` |
+| AC-2 | The owner's session | `PUT /v1/venues/<id>` changing `tagline` | The stored tagline changes and `updated_at` is later |
+| AC-3 | The owner's session | `DELETE /v1/venues/<id>` | 204; `GET` of it is 404 |
+| AC-4 | No session | `PUT /v1/venues/<existing id>` | 401 and the record is unchanged |
+| AC-5 | No session | `DELETE /v1/venues/<existing id>` | 401 and the record still exists |
+| AC-6 | The owner's session | A 25-character `drinks.name` | 422 naming `name` |
+| AC-7 | The owner's session | A body with field `colour` | 422 naming `colour` |
+| AC-8 | The owner's session | `POST /v1/menu_items` with `venue` pointing nowhere | 422 naming `venue` |
+
+**Failure, boundary and permission behaviour**
+
+| Case | Condition | Expected behaviour |
+|---|---|---|
+| Not permitted | No session | 401, no change |
+| Not found | PUT or DELETE of an unknown id | 404 |
+| Conflict | Two owners edit the same record | Last write wins |
+| Referenced record | A venue referenced by a menu item is deleted | 409 with a message naming the referencing collection (open question 2) |
+
+**Data touched** — any collection; every field of `schema.json`.
+
+**Requirement DATA-005 — Visitors add to public collections, rate limited**
+
+*As a* guest, *I want to* send my survey answer or my drink order without an account, *so that* I can take part from an invite link.
+
+Behaviour:
+
+1. `responses` and `orders` — the collections public pages add to — accept `POST` without a session, and only POST.
+2. A caller without a session may add at most 20 records an hour across these routes; the 21st is refused with 429 and a message saying to try later.
+3. The owner's session is never limited: the 21st, 100th record an hour is accepted.
+4. The server sets every field a visitor must not choose: id, timestamps, `rsvp` initial value `pending`, and an order's `price` (priced from the menu, ORD-002). A visitor-supplied value for these is ignored.
+5. A visitor cannot PUT or DELETE through this route (401); the edit-token rules of MTG-003 and ORD-004 govern a guest changing their own record.
+
+**Acceptance criteria**
+
+| # | Given | When | Then |
+|---|---|---|---|
+| AC-1 | No session | `POST /v1/responses` with valid fields | 201 |
+| AC-2 | No session, 20 adds this hour | A 21st `POST` | 429 |
+| AC-3 | The owner's session, 25 adds this hour | The 25th `POST` | 201 |
+| AC-4 | No session | `POST /v1/venues` | 401 |
+| AC-5 | No session | `POST /v1/orders` with `price` 1 | 201 and the stored price is the menu price, not 1 |
+| AC-6 | No session | `PUT /v1/responses/<id>` | 401 |
+
+**Failure, boundary and permission behaviour**
+
+| Case | Condition | Expected behaviour |
+|---|---|---|
+| Limit | More than 20 adds an hour | 429; nothing stored |
+| Invalid input | A field over its `max` or unknown | 422 naming the field |
+
+**Data touched** — responses, orders.
+
+**Requirement DATA-006 — Picture upload**
+
+*As the* owner, *I want to* upload a picture for a venue or drink, *so that* an image field stores a usable address.
+
+Behaviour:
+
+1. `POST /v1/uploads` (multipart, field `file`) with the owner's session stores the picture (WebP, resized) and answers `{"url": ...}`; an image field then stores that url.
+2. Without the owner's session the answer is 401; a missing or non-image file is 422.
+3. Files are served under `/v1/files/` when the run has no storage host. Seeded pictures keep their `/images/...` paths, served by the frontend.
+
+**Acceptance criteria**
+
+| # | Given | When | Then |
+|---|---|---|---|
+| AC-1 | The owner's session | A valid PNG is uploaded | `{"url": ...}` and the url answers an image |
+| AC-2 | No session | An upload | 401 |
+| AC-3 | The owner's session | A text file is uploaded | 422 |
+| AC-4 | A seeded venue | Its record is read | `image` still starts with `/images/` |
+
+**Failure, boundary and permission behaviour**
+
+| Case | Condition | Expected behaviour |
+|---|---|---|
+| Not permitted | No session | 401 |
+| Invalid input | No file or not an image | 422 |
+
+**Data touched** — an image url on any image field.
+
+**Requirement DATA-007 — Frontend data layer**
+
+*As a* visitor or the owner, *I want* every page to read the stored records and show a save at once, *so that* the site, the management area and the database agree.
+
+Behaviour:
+
+1. `useCollection` fetches the first page on mount and appends the next on `loadMore`; it reports `loading` while a request runs and an `error` when one fails; it sends its whole query (filters, `q`, `search`, `sort`) to the API and never filters the loaded page in the browser.
+2. `useRecord` fetches one record by id and reports not found as no item.
+3. The API base is `VITE_API_URL`, else `/api`.
+4. `saveRecord`, `deleteRecord` and `uploadPicture` call the writes of DATA-004 with the session cookie, throw an `Error` carrying the server's message on any non-2xx answer, and after a successful write make every `useCollection` and `useRecord` reading that collection fetch again.
+5. Every request a hook makes goes through `track()` so that, on the first load, page content stays hidden until those requests end (at most 1.5 s).
+6. `schema.json` and the exports of `src/data/index.ts` (`useCollection`, `useRecord`, `schema`, the types) and what each returns are kept; no component changes.
+
+**Acceptance criteria**
+
+| # | Given | When | Then |
+|---|---|---|---|
+| AC-1 | 15 venues | A page asks for page size 12 | 12 items show; `loadMore` appends the remaining 3 |
+| AC-2 | A search box bound to `q` | The visitor types a word found only on page 2 | A request carries `q=<word>` and the match shows |
+| AC-3 | The API answers 500 | A list loads | The hook reports `error` and no stale item is shown as fresh |
+| AC-4 | A page showing a venue and the management area open | The owner saves a changed tagline | The page shows the new tagline without a reload |
+| AC-5 | A write the server refuses with 422 "name" | `saveRecord` is called | It throws an Error whose message contains the server's message |
+| AC-6 | First load | The page loads | Content is hidden until the hooks' requests end or 1.5 s pass |
+| AC-7 | The build | `src/data/` is listed | Only `index.ts` and `schema.json` |
+
+**Failure, boundary and permission behaviour**
+
+| Case | Condition | Expected behaviour |
+|---|---|---|
+| Upstream failure | The API is unreachable | The hook's `error` is set, the list is empty; the page's own wording decides what it shows (the design draws no separate error screen) |
+| Not found | `useRecord` of an unknown id | No item; each page shows its own "could not find" text |
+
+**Data touched** — all collections, through the API.
+
+## 5. Screens
+
+| Screen | Section in the design | Functions it serves | States that must exist |
+|---|---|---|---|
+| (none) | This module has no screen of its own; every page and management screen is drawn by another module and is unchanged | DATA-007 | Not applicable |
+
+## 6. Non-functional requirements
+
+| Area | Requirement |
+|---|---|
+| Performance | `GET /v1/venues?limit=12` answers within 300 ms at p95 on a database holding the seed plus 10,000 orders |
+| Performance | `q=` search over 10,000 records answers within 500 ms at p95 |
+| Security | Every write answers 401 without the owner's session; only the 20-per-hour public add exists without one |
+| Privacy | `responses.dietary` is never returned to a caller who is not the owner or the meetup's organizer |
+| Integrity | Existing seeded records are byte-for-byte equal to the JSON (names, prices, lists) after migration |
+
+## 7. Dependencies and assumptions
+
+- **Depends on:** the `admin` module for the owner's session; the scaffold's rate-limit and upload packages.
+- **Assumption:** the six collections in `schema.json` are final for the first release.
+
+| Open question | Proposed default | Who decides |
+|---|---|---|
+| 1. Are the sample meetups, responses and orders seeded? | Yes, so the home band and the guest pages have something to show; the owner can delete them in the management area | Stakeholder |
+| 2. Deleting a venue or menu item that other records reference | Refuse with 409 | TL |
+
+## 8. Traceability
+
+| Plan item | Requirement ids | Test cases |
+|---|---|---|
+| Site data from the database | DATA-001 … DATA-007 | `test-cases/site-data-from-the-database.md` |
