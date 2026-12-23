@@ -22,11 +22,11 @@ function MyDrinks({ mine, items }: { mine: Order[]; items: MenuItem[] }) {
   if (mine.length === 0) return null;
   return (
     <>
-      <p className="mt-8 text-xs font-medium text-ink-soft"><T k="pages.joinpay.drinks" /></p>
+      <p className="mt-8 text-sm font-medium text-ink-soft"><T k="pages.joinpay.drinks" /></p>
       <ul className="mt-3 divide-y divide-line border-y border-line">
         {mine.map((o) => (
           <li key={o.id} className="flex items-start justify-between gap-3 py-3">
-            <span className="min-w-0"><span className="block break-words font-medium">{items.find((i) => i.id === o.item)?.name ?? o.item}</span><span className="block break-words text-xs text-ink-soft">{text(o)}</span></span>
+            <span className="min-w-0"><span className="block break-words font-medium">{items.find((i) => i.id === o.item)?.name ?? o.item}</span><span className="block break-words text-sm text-ink-soft">{text(o)}</span></span>
             <span className="shrink-0 tabular-nums">{formatPrice(o.price * o.qty)}</span>
           </li>
         ))}
@@ -40,11 +40,11 @@ export default function MyShare({ meetup, me, share, paid, entered, mine, items 
   const toText = useContent<string>("pages.joinpay.to");
   return (
     <div className={`${panel} p-6 sm:p-8`} data-testid="my-share">
-      <p className="text-xs font-medium text-ink-soft">{me}</p>
+      <p className="text-sm font-medium text-ink-soft">{me}</p>
       <p className="mt-3 text-6xl font-semibold leading-none tabular-nums">{formatPrice(share)}</p>
       <p className="mt-4 break-words text-ink-soft">{fill(toText, { payer: meetup.payer, title: meetup.title })}</p>
       <Status paid={paid} payer={meetup.payer} />
-      {!entered && <T k="pages.joinpay.estimate" as="p" className="mt-4 text-xs text-ink-soft" />}
+      {!entered && <T k="pages.joinpay.estimate" as="p" className="mt-4 text-sm text-ink-soft" />}
       {me === meetup.payer && <T k="pages.joinpay.youPaid" as="p" className="mt-4 text-sm" />}
       <MyDrinks mine={mine} items={items} />
     </div>
