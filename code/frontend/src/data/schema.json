@@ -15,8 +15,8 @@
     "venues": {
       "label": "Venues",
       "fields": [
-        {"key": "name", "label": "Name", "type": "text", "max": 80, "required": true},
-        {"key": "area", "label": "Area", "type": "text", "max": 80},
+        {"key": "name", "label": "Name", "type": "text", "max": 28, "required": true},
+        {"key": "area", "label": "Area", "type": "text", "max": 40},
         {"key": "kind", "label": "Kind", "type": "text", "options": ["Specialty coffee", "Street stall", "Rooftop", "Tea house", "Work café"]},
         {"key": "tagline", "label": "One line for the list", "type": "text", "max": 80},
         {"key": "blurb", "label": "About", "type": "longtext", "max": 300},
