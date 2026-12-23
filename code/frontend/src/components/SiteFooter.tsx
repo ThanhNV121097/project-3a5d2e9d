@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { T, useContent } from "../editable";
+import Icon, { iconFor, type IconName } from "./Icon";
 import Logo from "./Logo";
 import PhotoCredits from "./PhotoCredits";
 import { LegalLine } from "./PolicyPage";
@@ -22,7 +23,7 @@ export default function SiteFooter() {
               <span aria-hidden="true" className="mt-2 block h-[2px] w-[18px] bg-accent" />
               <ul className="mt-4 flex flex-col gap-2">
                 {g.links.map((l, j) => (
-                  <li key={l.href}><Link to={l.href} className="text-ink-soft transition-colors hover:text-ink"><T k={`footer.groups.${i}.links.${j}.label`} /></Link></li>
+                  <li key={l.href}><Link to={l.href} className="inline-flex items-center gap-2 text-ink-soft transition-colors hover:text-ink">{iconFor(l.label) && <Icon name={iconFor(l.label) as IconName} size={14} />}<T k={`footer.groups.${i}.links.${j}.label`} /></Link></li>
                 ))}
               </ul>
             </nav>
