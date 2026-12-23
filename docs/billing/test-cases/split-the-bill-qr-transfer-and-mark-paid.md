@@ -462,7 +462,7 @@ Traces: SC-42 (BILL-005 AC-4, AC-7)
 Check: interact_page
 
 **Scenario**: Q-8 — The API returns nothing-to-transfer for the payer, a paid person and a zero share
-**Given**: `m-reunion` with bank saved; Khanh ticked; Lan's share forced to 0 by a custom split (custom amount 0 for Lan, the rest exact).
+**Given**: `m-reunion` with bank saved, bill 850000, mode `custom` with amounts Mai 424000, Khanh 213000, Lan 0, An 213000 (gap 0); Khanh ticked as paid.
 **When**: `GET /v1/meetups/m-reunion/split` is requested by Mai's session, and `GET …/shares/Khanh` with Khanh's token, and `GET …/shares/Lan` with Lan's token.
 **Then**: `qr_state` is `NOTHING_TO_TRANSFER` for Mai (payer), for Khanh (paid) and for Lan (share 0); each of those has `qr_payload` `null`.
 Traces: SC-42 (BILL-005 AC-4, AC-5, AC-7)
