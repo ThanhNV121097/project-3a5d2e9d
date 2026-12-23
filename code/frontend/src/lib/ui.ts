@@ -9,9 +9,9 @@ export const btnSmall = "!h-9 !px-4 !text-xs";
 export const panel = "rounded bg-surface shadow-[var(--shadow-md)]";
 export const field =
   "h-11 w-full appearance-none rounded-sm border border-field bg-ground px-4 text-ink placeholder:text-ink-soft focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60";
-export const fieldLabel = "mb-2 block text-xs font-medium text-ink-soft";
+export const fieldLabel = "mb-2 block text-sm font-medium text-ink-soft";
 export const chip =
-  "inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-[var(--radius-pill)] border border-field px-4 text-xs font-medium text-ink transition duration-[var(--duration-fast)] hover:border-accent";
+  "inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-[var(--radius-pill)] border border-field px-4 text-sm font-medium text-ink transition duration-[var(--duration-fast)] hover:border-accent";
 export const chipOn = "!border-accent bg-accent !text-accent-ink";
 export const rule = "border-t border-line";
 export const wrap = "mx-auto max-w-page px-[var(--gutter)]";
