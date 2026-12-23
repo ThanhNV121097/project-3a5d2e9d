@@ -12,6 +12,7 @@ import Eyebrow from "../components/Eyebrow";
 import GuestSteps from "../components/GuestSteps";
 import MyShare from "../components/MyShare";
 import QrCard from "../components/QrCard";
+import TileCluster from "../components/TileCluster";
 import WhoAmI from "../components/WhoAmI";
 
 function Share({ meetup, name, code }: { meetup: Meetup; name: string; code: string }) {
@@ -40,9 +41,14 @@ export default function JoinPay() {
   return (
     <section className="pb-16 pt-10 lg:pb-24">
       <div className={`${wrap} max-w-5xl`}>
-        <Eyebrow k="pages.joinpay.eyebrow" />
-        <T k="pages.joinpay.title" as="h1" className={`mt-6 ${h1}`} />
-        <p className="mt-4 max-w-[56ch] break-words text-ink-soft">{fill(lede, { organizer: meetup.organizer })}</p>
+        <div className="flex items-start justify-between gap-10">
+          <div className="min-w-0">
+            <Eyebrow k="pages.joinpay.eyebrow" />
+            <T k="pages.joinpay.title" as="h1" className={`mt-6 ${h1}`} />
+            <p className="mt-4 max-w-[56ch] break-words text-ink-soft">{fill(lede, { organizer: meetup.organizer })}</p>
+          </div>
+          <TileCluster />
+        </div>
         <div className="mt-8"><GuestSteps code={code} /></div>
         <div className="mt-12"><Share meetup={meetup} name={guest.name || (demo ? meetup.people.find((p) => p !== meetup.payer) ?? "" : "")} code={code} /></div>
       </div>
