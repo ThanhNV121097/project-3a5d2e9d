@@ -538,6 +538,13 @@ Check: fetch_url
 
 ---
 
+**Scenario**: AUTH-S-73 — Organizer B's Account page shows B's name and no value of A
+**Given**: organizer A `lan.{{unique}}@example.com` (name "Lan") has saved bank "Vietcombank", number `0123456789` and holder "LAN A"; organizer B `bee.{{unique}}@example.com` (name "Bee") has saved nothing; the visitor is signed in as B in the browser.
+**When**: the visitor opens `/account`.
+**Then**: the page shows "Signed in as Bee"; the text "0123456789" and "LAN A" do not appear on the page; "Account number" and "Account holder" are empty.
+Traces: SC-35 (AUTH-004 AC-7)
+Check: interact_page
+
 ## Not checked here
 
 Each line says why no listed instrument can answer it. None of these is a case; each is a fact the team must verify another way.
