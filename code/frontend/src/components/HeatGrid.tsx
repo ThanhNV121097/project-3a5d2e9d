@@ -13,9 +13,9 @@ export default function HeatGrid({ grid }: { grid: number[][] }) {
         <div key={parts[p]} role="row" className="contents">
           <span role="rowheader" className="flex items-center pr-3 text-xs text-ink-soft">{parts[p]}</span>
           {row.map((n, d) => (
-            <div key={d} role="cell" className="relative flex h-12 items-center justify-center overflow-hidden rounded-sm bg-ground text-sm font-semibold tabular-nums">
-              {n > 0 && <span aria-hidden="true" className="absolute inset-0 bg-accent" style={{ opacity: 0.2 + (0.8 * n) / top }} />}
-              <span className={`relative ${n / top > 0.6 ? "text-accent-ink" : "text-ink"}`}>{n || ""}</span>
+            <div key={d} role="cell" className="flex h-12 items-center justify-center rounded-sm text-sm font-semibold tabular-nums text-ink"
+              style={{ background: n > 0 ? `color-mix(in srgb, var(--accent) ${Math.round(15 + (55 * n) / top)}%, var(--ground))` : "var(--ground)" }}>
+              {n || ""}
             </div>
           ))}
         </div>
