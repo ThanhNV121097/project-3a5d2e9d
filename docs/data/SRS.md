@@ -221,13 +221,17 @@ Behaviour:
 | AC-3 | The owner's session, 25 adds this hour | The 25th `POST` | 201 |
 | AC-4 | No session | `POST /v1/venues` | 401 |
 | AC-5 | No session | `POST /v1/orders` with `price` 1 | 201 and the stored price is the menu price, not 1 |
-| AC-6 | No session | `PUT /v1/responses/<id>` | 401 |
+| AC-6 | No session | `PUT /v1/responses/<id>` | 401, with or without an edit token |
+| AC-7 | No session, 19 add requests this hour | One `POST /v1/orders` carrying 3 lines | 201 with 3 lines stored; it counted as the 20th add request |
+| AC-8 | The same caller right after AC-7 | Another `POST` | 429 |
+| AC-9 | No session | One `POST /v1/orders` carrying 21 lines | 422 naming `lines`; nothing stored |
+| AC-10 | A guest with a valid token, 20 add requests already used | Replaces their own order lines through the order endpoint | Accepted: a replacement is not an add |
 
 **Failure, boundary and permission behaviour**
 
 | Case | Condition | Expected behaviour |
 |---|---|---|
-| Limit | More than 20 adds an hour | 429; nothing stored |
+| Limit | More than 20 add requests an hour | 429; nothing stored |
 | Invalid input | A field over its `max` or unknown | 422 naming the field |
 
 **Data touched** — responses, orders.
