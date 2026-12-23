@@ -1,0 +1,62 @@
+[
+  {
+    "name": "Organizer opens a meetup and gets the invite link",
+    "auth": true,
+    "steps": [
+      {"action": "open", "path": "/meetups/new"},
+      {"action": "type", "selector": "#meetup-title", "value": "Friday drinks"},
+      {"action": "click", "selector": "[data-testid='create-meetup']"},
+      {"action": "expect", "selector": "[data-testid='invite-link']", "text": "/join/"}
+    ]
+  },
+  {
+    "name": "A guest answers the survey without an account",
+    "steps": [
+      {"action": "open", "path": "/join/sat-4k7x"},
+      {"action": "type", "selector": "#guest-name", "value": "Khanh"},
+      {"action": "click", "selector": "[data-testid='slot-0']"},
+      {"action": "click", "selector": "[data-testid='submit-survey']"},
+      {"action": "expect", "selector": "[data-testid='answers-saved']", "text": "Khanh"}
+    ]
+  },
+  {
+    "name": "A guest picks a drink and sends the order",
+    "steps": [
+      {"action": "open", "path": "/join/fri-9m2p/order"},
+      {"action": "type", "selector": "#order-name", "value": "Khanh"},
+      {"action": "click", "selector": "[data-testid='pick-bd-1']"},
+      {"action": "click", "selector": "[data-testid='add-to-order']"},
+      {"action": "click", "selector": "[data-testid='send-order']"},
+      {"action": "expect", "selector": "[data-testid='order-sent']", "text": "Khanh"}
+    ]
+  },
+  {
+    "name": "Organizer locks the orders",
+    "auth": true,
+    "steps": [
+      {"action": "open", "path": "/meetups/m-fri/orders"},
+      {"action": "click", "selector": "[data-testid='lock-orders']"},
+      {"action": "click", "selector": "[data-testid='confirm-lock']"},
+      {"action": "expect", "selector": "[data-testid='orders-locked-banner']", "text": "locked"}
+    ]
+  },
+  {
+    "name": "Organizer splits the bill",
+    "auth": true,
+    "steps": [
+      {"action": "open", "path": "/meetups/m-reunion/split"},
+      {"action": "type", "selector": "#bill-total", "value": "850000"},
+      {"action": "click", "selector": "[data-testid='mode-equal']"},
+      {"action": "expect", "selector": "[data-testid='share-total']", "text": "850.000"}
+    ]
+  },
+  {
+    "name": "Quick bill splitter, no sign-in",
+    "steps": [
+      {"action": "open", "path": "/split"},
+      {"action": "type", "selector": "#bill-total", "value": "600000"},
+      {"action": "click", "selector": "[data-testid='mode-equal']"},
+      {"action": "expect", "selector": "[data-testid='share-total']", "text": "600.000"}
+    ]
+  }
+]
