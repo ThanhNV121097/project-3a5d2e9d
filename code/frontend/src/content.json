@@ -633,6 +633,7 @@
         "button": "Lock orders",
         "cancel": "Not yet",
         "confirm": "Yes, lock orders",
+        "failed": "Orders were not locked. Check your connection and try again.",
         "needTime": "Lock the time and venue first, then guests can order.",
         "next": "Split and pay",
         "open": "Orders are open. Guests can still add and change their drinks.",
