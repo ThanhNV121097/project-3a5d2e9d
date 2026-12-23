@@ -364,7 +364,7 @@ Traces: SC-38 (ORD-004 AC-5)
 Check: interact_page
 
 **Scenario**: A guest who ordered nothing sees "You did not order a drink." once orders are locked
-**Given**: F1 is seeded to `orders-locked`; "Mai" has never ordered; the visitor is on Mai's device with no draft.
+**Given**: F1 is seeded to `orders-locked`; "Hoa" has never ordered; the visitor is on Hoa's device with no draft.
 **When**: the visitor opens `/join/{code}/order`.
 **Then**: the visible text contains "You did not order a drink."
 Traces: SC-38 (ORD-004 AC-7)
