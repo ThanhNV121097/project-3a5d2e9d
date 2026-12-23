@@ -88,7 +88,7 @@ Check: fetch_url
 
 **Scenario**: A 30-character name is accepted at the limit
 **Given**: F1
-**When**: `POST /v1/responses` is sent with `name` of exactly 30 characters ("Khanhxxxxxxxxxxxxxxxxxxxxxxxxxx" trimmed to 30) and valid other fields
+**When**: `POST /v1/responses` is sent with `name` of exactly 30 characters (the letter "K" repeated 30 times) and valid other fields
 **Then**: `201` and the stored `name` is the same 30 characters.
 Traces: SC-5 (MTG-004 AC-5, boundary)
 Check: fetch_url
