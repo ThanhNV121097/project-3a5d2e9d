@@ -369,7 +369,7 @@ Behaviour:
 Behaviour:
 
 1. The tile "Allergies and diets" on the organizer's page lists each person who gave a note, name then text, or "Nobody has mentioned any." when none did.
-2. A guest's own confirmation and every other guest-facing page never show another guest's dietary text; the API does not return `dietary` of a response to anyone but its author, the meetup's organizer and the admin.
+2. A guest's own confirmation and every other guest-facing page never show another guest's dietary text; the API does not return `dietary` of a response to anyone but its author, the meetup's organizer and the admin — and, following DATA-003 pt 4, does not return another guest's response at all.
 
 **Acceptance criteria**
 
