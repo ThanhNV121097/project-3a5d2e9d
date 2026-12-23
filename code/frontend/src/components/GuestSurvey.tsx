@@ -21,6 +21,8 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
 
 export default function GuestSurvey({ meetup, guest, mine, answers = [], onDone }: { meetup: Meetup; guest: Guest; mine?: Response; answers?: Response[]; onDone: () => void }) {
   const days = useContent<string[]>("time.days");
+  const takenText = useContent<string>("pages.join.form.taken");
+  const failedText = useContent<string>("pages.join.form.failed");
   const [name, setName] = useState(guest.name);
   const [contact, setContact] = useState(guest.contact);
   const [free, setFree] = useState<string[]>(mine?.free_slots ?? []);
@@ -56,7 +58,7 @@ export default function GuestSurvey({ meetup, guest, mine, answers = [], onDone 
         <div>
           <label htmlFor="guest-name" className={fieldLabel}><T k="pages.join.form.name" /></label>
           <input id="guest-name" required maxLength={30} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} aria-invalid={taken} aria-describedby={taken ? "guest-name-taken" : undefined} className={field} />
-          {taken && <T k="pages.join.form.taken" as="p" id="guest-name-taken" role="alert" className="mt-2 text-sm text-danger" />}
+          {taken && <p id="guest-name-taken" role="alert" className="mt-2 text-sm text-danger">{takenText}</p>}
         </div>
         <div>
           <label htmlFor="guest-contact" className={fieldLabel}><T k="pages.join.form.contact" /></label>
@@ -95,7 +97,7 @@ export default function GuestSurvey({ meetup, guest, mine, answers = [], onDone 
           <input id="guest-dietary" maxLength={120} value={dietary} onChange={(e) => setDietary(e.target.value)} className={field} />
         </div>
       </div>
-      {failed && <T k="pages.join.form.failed" as="p" role="alert" className="text-sm text-danger" />}
+      {failed && <p role="alert" className="text-sm text-danger">{failedText}</p>}
       <button type="submit" data-testid="submit-survey" disabled={taken} className={`${btnPrimary} self-start`}><T k="pages.join.form.submit" /></button>
     </form>
   );
