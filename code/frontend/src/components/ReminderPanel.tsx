@@ -1,0 +1,39 @@
+import { T, useContent } from "../editable";
+import { saveRecord, type Row } from "../data";
+import { formatDateTime } from "../lib/format";
+import { reminderTimes } from "../lib/meetups";
+import { btnOutline, btnSmall, chip, chipOn, panel } from "../lib/ui";
+import type { Meetup } from "../lib/types";
+import AfterLaunch from "./AfterLaunch";
+import Icon from "./Icon";
+
+const CHANNELS = ["email", "zalo"] as const;
+
+/** The two reminders (a day and an hour before), and whether they go by email or Zalo. */
+export default function ReminderPanel({ meetup }: { meetup: Meetup }) {
+  const channelWords = useContent<Record<(typeof CHANNELS)[number], string>>("pages.meetup.reminders.channels");
+  const times = meetup.final_slot ? reminderTimes(meetup.final_slot) : null;
+  const set = (c: (typeof CHANNELS)[number]) => { void saveRecord("meetups", { ...(meetup as unknown as Row), reminder_channel: c }); };
+  return (
+    <div className={`${panel} p-6`}>
+      <T k="pages.meetup.reminders.title" as="h2" className="text-xl font-semibold" />
+      <T k="pages.meetup.reminders.lede" as="p" className="mt-2 text-ink-soft" />
+      {times ? (
+        <ul className="mt-4 divide-y divide-line border-y border-line">
+          <li className="flex items-baseline justify-between gap-4 py-3"><T k="pages.meetup.reminders.dayBefore" /><span className="text-sm tabular-nums text-ink-soft">{formatDateTime(times.dayBefore)}</span></li>
+          <li className="flex items-baseline justify-between gap-4 py-3"><T k="pages.meetup.reminders.hourBefore" /><span className="text-sm tabular-nums text-ink-soft">{formatDateTime(times.hourBefore)}</span></li>
+        </ul>
+      ) : <T k="pages.meetup.reminders.notLocked" as="p" className="mt-4 text-sm text-ink-soft" />}
+      <p className="mb-2 mt-6 text-xs font-medium text-ink-soft"><T k="pages.meetup.reminders.channel" /></p>
+      <div role="radiogroup" className="flex gap-2">
+        {CHANNELS.map((c) => (
+          <button key={c} type="button" role="radio" aria-checked={meetup.reminder_channel === c} data-testid={`channel-${c}`} onClick={() => set(c)}
+            className={`${chip} ${meetup.reminder_channel === c ? chipOn : ""}`}>{channelWords[c]}</button>
+        ))}
+      </div>
+      <AfterLaunch className="mt-6">
+        <button type="button" className={`${btnOutline} ${btnSmall}`}><Icon name="notify" size={14} /><T k="pages.meetup.reminders.test" /></button>
+      </AfterLaunch>
+    </div>
+  );
+}
