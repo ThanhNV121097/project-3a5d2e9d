@@ -1,6 +1,6 @@
 import { T, useContent } from "../editable";
 import { addDays } from "../lib/meetups";
-import { MAX_SLOTS } from "../lib/mock/create-a-meetup-and-invite-link-meetups";
+import { MAX_SLOTS } from "../lib/create-a-meetup-and-invite-link-meetups";
 import { btnSmall, btnSoft, field, fieldLabel } from "../lib/ui";
 import Icon from "./Icon";
 
