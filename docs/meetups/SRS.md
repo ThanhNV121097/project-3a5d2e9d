@@ -224,7 +224,8 @@ Behaviour:
 
 1. The first time a name is used on a meetup the server gives the device a private edit token; it is kept on the guest's device and sent with every later write of that name's answer, RSVP or order (the same token serves the answer and the order of one person on one meetup).
 2. A write that changes an existing answer without its token is refused with 403, whatever name is typed.
-3. A guest never reads another guest's answer: a guest's reading of responses returns only their own (by token); the full set of answers is readable only by the meetup's organizer and the admin.
+3. A guest never reads another guest's answer: following the read-visibility rule of DATA-003 pt 4, a guest's reading of responses returns only their own (by token) and the full set of answers is readable only by the meetup's organizer and the admin. A meetup's public fields, including `people`, stay readable with its invite code, so the "Who are you?" lists still work.
+6. Guests write through the answer endpoint of this module, never the generic `PUT` (DATA-004 pt 4): a missing or wrong token on an existing answer answers 403, not 401 (a guest has no sign-in to be asked for).
 4. A name already answered on a meetup by a device with another token cannot be used to send a new answer: it is refused with 409 and the form shows a message saying someone with this name has already answered and to use a different name.
 5. Deleting an answer is not offered to guests.
 
