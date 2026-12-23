@@ -74,6 +74,10 @@
     "phone": "",
     "zalo": ""
   },
+  "copy": {
+    "done": "Copied",
+    "label": "Copy link"
+  },
   "credits": {
     "label": "Photos"
   },
@@ -195,7 +199,85 @@
     "lede": "The address may be mistyped, or the page has moved. Everything else is where it was.",
     "title": "This page is not here"
   },
+  "order": {
+    "ice": {
+      "hot": "Hot",
+      "less": "Less ice",
+      "none": "No ice",
+      "regular": "Regular ice"
+    },
+    "sugar": "{n}% sugar"
+  },
   "pages": {
+    "meetups": {
+      "answered": "{n} answered",
+      "cols": {
+        "date": "Date",
+        "name": "Meetup",
+        "people": "People",
+        "status": "Status",
+        "total": "Bill",
+        "venue": "Venue"
+      },
+      "description": "Your meetups in progress and your meetup history.",
+      "empty": {
+        "cta": "Start a meetup",
+        "text": "Start a meetup and send the link to the group.",
+        "title": "Nothing in progress"
+      },
+      "eyebrow": "Your meetups",
+      "history": "History",
+      "historyTitle": "Past meetups",
+      "lede": "Every meetup you organize and the ones you took part in, with the step each one is on.",
+      "new": "New meetup",
+      "noTime": "Time not locked yet",
+      "open_btn": "Open",
+      "owing": "{n} still owe",
+      "owing_one": "1 still owes",
+      "paidAll": "All paid",
+      "people": "{n} people",
+      "steps": [
+        "Survey",
+        "Time and venue",
+        "Drinks",
+        "Settle up"
+      ],
+      "title": "What is coming up"
+    },
+    "newmeetup": {
+      "description": "Create a meetup and get one invite link for your group.",
+      "done": {
+        "another": "Make another",
+        "eyebrow": "Ready",
+        "lede": "Send it to the group chat. Friends open it on their phone, with no account.",
+        "open": "Open the meetup",
+        "title": "Your invite link"
+      },
+      "eyebrow": "New meetup",
+      "fields": {
+        "addSlot": "Add a time",
+        "create": "Create the meetup",
+        "date": "Date",
+        "description": "What is it for?",
+        "removeSlot": "Remove time",
+        "time": "Time",
+        "title": "Name",
+        "when": "When could it work?",
+        "whenLede": "Add two or more. Your friends tick the ones they can make.",
+        "where": "Where would you like to go?",
+        "whereLede": "Pick up to three. You choose the final one after the survey."
+      },
+      "lede": "Name it, propose a few times and pick the places you like. You get one link for the whole group.",
+      "preview": {
+        "answer": "Answer in one minute",
+        "invited": "{name} invited you to",
+        "label": "What your friends will see",
+        "placeholder": "Your meetup's name",
+        "places": "Possible places",
+        "times": "Possible times"
+      },
+      "title": "Open a meetup"
+    },
     "signin": {
       "description": "Sign in to organize meetups.",
       "email": "Email",
