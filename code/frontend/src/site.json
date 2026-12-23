@@ -1,5 +1,5 @@
 {
-  "key": "",
-  "api": "",
+  "api": "http://localhost:8080/site-api/v1",
+  "key": "s_Sko0iy2Vn9UiBvfcZq-phdds",
   "motion": "lively"
 }
