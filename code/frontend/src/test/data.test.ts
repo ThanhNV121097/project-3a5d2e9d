@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { deleteRecord, saveRecord, schema, uploadPicture, useCollection, useRecord } from "../data";
+import { deleteRecord, saveRecord, uploadPicture, useCollection, useRecord } from "../data";
 import { newId } from "../components/admin/store";
 import { params } from "../lib/site-data";
 
@@ -121,8 +121,6 @@ describe("one record", () => {
 });
 
 describe("a write", () => {
-  afterEach(() => { delete schema.collections.things; });
-
   it("changes a record with PUT, sending only what the server takes, and every reader asks again", async () => {
     answer = ({ method }) => (method === "GET" ? page([{ id: "d1", name: "Old" }], 1) : { status: 200, body: { id: "d1", name: "New" } });
     const { result } = renderHook(() => useCollection("drinks"));
