@@ -260,7 +260,7 @@ Behaviour:
 
 1. When the meetup's status is not `polling`, `/join/:code` shows, instead of the form, a panel with a lock icon and "It is on", the locked time large (HH:mm on the Vietnam clock) with the day name beneath (Mon … Sun), the venue name as a link to `/venues/:id` followed by its area, the calendar buttons (MTG-007), the question "Are you coming?" with two options "I am going" and "I cannot make it" (one pressed at a time), and two buttons "Order my drinks" to `/join/:code/order` and "See my share" to `/join/:code/pay`.
 2. If this device is not yet known for the meetup, the panel is replaced by "Who are you?" with a selector "Choose your name" listing the meetup's people; choosing a name opens the locked panel for that name.
-3. Pressing an option stores `going` or `not-going` on the guest's response; the guest may change it at any time while the meetup is not settled. A guest with no answer yet gets a response made by pressing an option (name only, other fields empty).
+3. Pressing an option stores `going` or `not-going` on the guest's response; the guest may change it at any time while the meetup is not settled. A guest with no answer yet gets a response made by pressing an option (name only, other fields empty); that creation counts as one add request toward the rate limit (DATA-005 pt 2).
 4. A guest who chose a name already answered from another device sees the plan and the buttons, but an RSVP press is refused with 403 (MTG-005) and the page says the name was answered on another device.
 
 **Acceptance criteria**
