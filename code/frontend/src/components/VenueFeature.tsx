@@ -35,7 +35,7 @@ export default function VenueFeature({ venue, from }: { venue: Venue; from: numb
             <span className="mt-1 block text-3xl font-semibold tabular-nums">{from > 0 ? formatPrice(from) : "—"}</span>
           </p>
         </div>
-        <p className="line-clamp-2 max-w-[52ch] break-words">{venue.tagline}</p>
+        <p className="max-w-[52ch] break-words">{venue.tagline}</p>
         <dl className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-4 border-y border-line py-4">
           <Figure k="pages.venues.group">{venue.group_max}</Figure>
           <Figure k="pages.venues.seats">{venue.seats}</Figure>
