@@ -10,7 +10,7 @@ const valid = (patch: Partial<NewMeetupInput> = {}): NewMeetupInput => ({
 const refusal = (input: NewMeetupInput) => createMeetup(input).catch((e: unknown) => (e instanceof MeetupFieldError ? e.field : "other"));
 
 describe("createMeetup", () => {
-  it("stores Vietnam-clock slots, a short code and the organizer as the only person", async () => {
+  it("makes a short readable invite code", async () => {
     const made = await createMeetup(valid());
     expect(made.code).toMatch(/^[a-z0-9-]{1,12}-[a-z0-9]{4}$/);
     expect(made.code.length).toBeLessThanOrEqual(20);
