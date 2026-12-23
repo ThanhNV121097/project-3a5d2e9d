@@ -240,7 +240,7 @@ Behaviour:
 | AC-8 | The payer's row selected on the organizer's page | The card renders | "Nothing to transfer for {name}." |
 | AC-9 | An unpaid person with an amount above 0 and no bank account saved | The card renders | The missing state with "Add a bank account" |
 | AC-10 | Device 2 asks for Khanh's share without his token | The API answers | 403 and no payload |
-| AC-7 | The card | It renders at 390 px | It is 176 px square, centred, with no horizontal page scroll |
+| AC-10 | The card | It renders at 390 px | It is 176 px square, centred, with no horizontal page scroll |
 
 **Failure, boundary and permission behaviour**
 
