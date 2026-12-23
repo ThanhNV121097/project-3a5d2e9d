@@ -36,7 +36,7 @@ export default function DrinkOptions({ item, onAdd, onClose }: { item: MenuItem;
       </Group>
       <div>
         <label htmlFor="drink-note" className={fieldLabel}><T k="pages.joinorder.options.note" /></label>
-        <input id="drink-note" maxLength={120} value={c.note} onChange={(e) => set({ note: e.target.value })} className={field} />
+        <input id="drink-note" maxLength={50} value={c.note} onChange={(e) => set({ note: e.target.value })} className={field} />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p className="text-xl font-semibold tabular-nums">{formatPrice(unitPrice(item, c.size))}</p>
