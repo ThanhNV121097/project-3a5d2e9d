@@ -288,7 +288,7 @@ Behaviour:
 
 | Area | Requirement |
 |---|---|
-| Accuracy | For every amount from 0 to 999.999.999.999 ₫ and 1 to 30 people in "By orders" and "Equally", the shares add up exactly to what is to pay; no share is negative |
+| Accuracy | For every amount from 0 to 999.999.999.999 ₫ and 1 to 30 people in "By orders" and "Equally", the rounding rule of BILL-002 pt 5 makes the shares add up exactly to what is to pay; no share is negative |
 | Performance | Changing a money field updates the shares on screen within 700 ms at p95 on a 1 Mbps connection with a cold cache |
 | Security | A guest's share, drinks and QR are returned only for the name whose edit token the request carries; bank details are returned only inside the QR payload for that guest's own amount |
 | Localisation | Money as `850.000 ₫` everywhere; no decimals |
