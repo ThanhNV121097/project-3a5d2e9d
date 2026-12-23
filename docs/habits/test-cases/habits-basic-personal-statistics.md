@@ -122,7 +122,7 @@ Check: render_url
 **When**: The visitor opens `/habits` as Lan
 **Then**: The cell whose accessible name holds `Saturday` and `Afternoon` has the highest fill of all cells; the cell with `Sunday` and `Morning` has a fill lower than it and higher than the empty cells; every other cell has no fill and shows the dot.
 Traces: SC-12 (HAB-003 AC-1)
-Check: measure_styles (background colour of each cell; the cell is named by its accessible label)
+Check: measure_styles
 
 **Scenario**: The free-time counts for Saturday and Sunday are read from the API
 **Given**: The same answers as the previous case
