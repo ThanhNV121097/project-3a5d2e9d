@@ -122,7 +122,13 @@ Behaviour:
 
 1. `GET /v1/<collection>/<id>` answers the record with the same field names the JSON used.
 2. An id that does not exist answers 404.
-3. A field the schema marks `private` (responses.dietary) is returned only to the owner, to the organizer of the meetup it belongs to and to the response's own author (see MTG-005, MTG-009); every other caller gets the record without it. Reading a response in full is limited to those same callers.
+3. A field the schema marks `private` (responses.dietary) is returned only to the owner, to the organizer of the meetup it belongs to and to the response's own author (see MTG-005, MTG-009); every other caller gets the record without it.
+4. **Read-visibility rule** — one rule per collection; every read criterion in `meetups`, `orders`, `billing` and `habits` follows it. A record the caller may not read answers 404 by id and is left out of lists (DATA-002 pt 8).
+   - `venues`, `menu_items`, `drinks`: everyone, every field.
+   - `meetups`: the meetup's organizer (the organizer session whose account created it) and the admin read every field. Anyone who presents the meetup's invite code — `code=<code>` as a filter on the list, or as a query parameter on the record read, which must equal the record's code — reads its public fields only: `id`, `code`, `title`, `description`, `organizer`, `payer`, `status`, `slots`, `final_slot`, `venue`, `candidate_venues`, `people`, `updated_at`. The private fields — `bill_total`, `ship`, `discount`, `tip`, `split_mode`, `paid`, the stored shares and `reminder_channel` — are returned only to the organizer and the admin, and to a guest only as that guest's own amount and paid state through the token-gated share endpoint of BILL-004. Anyone else gets 404 by id and no item in a list.
+   - `responses` and `orders`: the meetup's organizer and the admin read all of them in full. A caller whose request carries an edit token (MTG-005) reads only the records that token owns. Anyone else reads none.
+   - Sample records: the seeded `m-sat`, `m-fri` and `m-reunion` and their responses and orders — the records still carrying source `assumed`; every record made through the app carries source `app` — are readable by everyone: the meetups in their public fields, the responses without `dietary`, the orders in full. The home band (SITE-005) and `/split` (BILL-006) read them, and they stop being readable the day the owner deletes them or changes their source.
+   - A name check on a meetup (ORD-003 pt 5, MTG-005 pt 4) is a separate answer that says only "taken" or "free" and returns no record.
 
 **Acceptance criteria**
 
@@ -130,8 +136,16 @@ Behaviour:
 |---|---|---|---|
 | AC-1 | Venue `hem-24` | `GET /v1/venues/hem-24` | The record with `name`, `area`, `good_for` (a list) as in the file |
 | AC-2 | No such id | `GET /v1/venues/nope` | 404 |
-| AC-3 | A response with dietary text, no session | `GET /v1/responses/<id>` | The record has no `dietary` field |
-| AC-4 | The same response, the owner's session | `GET` | `dietary` is present |
+| AC-3 | A sample response with dietary text (`r-sat-3`), no session | `GET /v1/responses/r-sat-3` | The record has no `dietary` field |
+| AC-4 | A real response with dietary text, the owner's session | `GET` | `dietary` is present |
+| AC-5 | A real meetup of organizer B, no session | `GET /v1/meetups/<its id>` | 404 |
+| AC-6 | The same meetup | `GET /v1/meetups/<its id>?code=<its code>` | 200 with the public fields only; no `bill_total`, `paid` or `reminder_channel` key |
+| AC-7 | The same meetup | `GET /v1/meetups/<its id>?code=<another code>` | 404 |
+| AC-8 | The same meetup, organizer B's session or the admin's | `GET /v1/meetups/<its id>` | 200 with every field |
+| AC-9 | The same meetup, organizer A's session | `GET /v1/meetups/<its id>` | 404 |
+| AC-10 | Khanh's device with his edit token, two responses on the meetup | `GET /v1/responses?meetup=<its id>` | Only Khanh's response, `total` 1 |
+| AC-11 | The sample meetup `m-sat`, no session | `GET /v1/meetups/m-sat` and `GET /v1/orders?meetup=m-fri` | The meetup in public fields; the sample orders in full |
+| AC-12 | A real meetup's orders, a device with no token | `GET /v1/orders?meetup=<its id>` | 200, no items |
 
 **Failure, boundary and permission behaviour**
 
