@@ -1,6 +1,7 @@
 package ratelimit
 
 import (
+	"fmt"
 	"testing"
 	"time"
 )
@@ -72,7 +73,7 @@ func TestFailuresWindowSlides(t *testing.T) {
 func TestFailuresSweepKeepsMemoryBounded(t *testing.T) {
 	f, _ := newFailures(1, time.Hour)
 	for i := 0; i < maxKeys+10; i++ {
-		f.Begin(string(rune('a'+i%26)) + time.Duration(i).String())
+		f.Begin(fmt.Sprintf("key-%d", i))
 	}
 	if len(f.seen) > maxKeys {
 		t.Fatalf("%d keys kept, want at most %d", len(f.seen), maxKeys)
