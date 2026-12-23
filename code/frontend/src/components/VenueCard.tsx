@@ -11,7 +11,7 @@ export default function VenueCard({ venue, from }: { venue: Venue; from: number 
       className="group flex h-full flex-col rounded bg-surface shadow-[var(--shadow-md)]">
       <ProductImage src={venue.image} hover={venue.image_back} alt={venue.name} aspect="4/3" />
       <div className="flex min-w-0 flex-1 flex-col gap-2 p-5">
-        <p className="text-xs font-medium text-accent">{venue.kind}</p>
+        <p className="inline-flex items-center gap-2 text-xs font-medium"><span aria-hidden="true" className="h-2 w-2 rounded-full bg-accent" />{venue.kind}</p>
         <h3 className="line-clamp-2 break-words text-xl leading-tight">{venue.name}</h3>
         <p className="line-clamp-2 break-words text-ink-soft">{venue.area}</p>
         {from > 0 && (
