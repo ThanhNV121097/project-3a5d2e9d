@@ -5,7 +5,7 @@ import { useRecordMeta } from "../seo";
 import { totalOf, totalsByPerson } from "../lib/drinks";
 import { fill } from "../lib/text";
 import { useProfile } from "../lib/mock/profile";
-import type { Extras, SplitMode } from "../lib/split";
+import type { Extras, SplitMode, SplitResult } from "../lib/split";
 import { BANKS, vietQrPayload } from "../lib/vietqr";
 import { btnOutline, h1, wrap } from "../lib/ui";
 import type { Meetup, Order } from "../lib/types";
@@ -29,7 +29,13 @@ export default function MeetupSplit() {
   const seed = m.people.map((name) => ({ name, ordered: by.find((r) => r.person === name)?.total ?? 0 }));
   const bank = BANKS.find((b) => b.code === profile.bank);
   const save = (patch: Record<string, unknown>) => { void saveRecord("meetups", { ...(m as unknown as Row), ...patch }); };
-  const togglePaid = (name: string, on: boolean) => save({ paid: on ? [...m.paid.filter((p) => p !== name), name] : m.paid.filter((p) => p !== name) });
+  // The meetup is settled only when a bill is saved, the shares add up and everyone but the payer is ticked.
+  const togglePaid = (name: string, on: boolean, r: SplitResult) => {
+    const paid = on ? [...m.paid.filter((p) => p !== name), name] : m.paid.filter((p) => p !== name);
+    const everyone = m.bill_total > 0 && r.gap === 0 && r.shares.every((s) => s.name === m.payer || paid.includes(s.name));
+    const status = everyone ? "settled" : m.status === "settled" ? "orders-locked" : m.status;
+    save({ paid, status });
+  };
   const keep = (e: Extras, mode: SplitMode) => save({ bill_total: e.bill, ship: e.ship, discount: e.discount, tip: e.tip, split_mode: mode });
 
   return (
@@ -51,6 +57,7 @@ export default function MeetupSplit() {
               summary={(r) => <PaidProgress result={r} paid={m.paid} payer={m.payer} />}
               aside={(s) => (
                 <QrCard name={s?.name ?? ""} amount={s?.amount ?? 0}
+                  nothing={Boolean(s) && (s?.name === m.payer || m.paid.includes(s?.name ?? "") || s?.amount === 0)}
                   payload={bank && profile.account && s ? vietQrPayload({ bin: bank.bin, account: profile.account, amount: s.amount, note: m.title }) : null} />
               )} />
           )}
