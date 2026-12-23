@@ -43,7 +43,10 @@ export default function OrderSheet({ orders, items, view, waiting }: { orders: O
       </>
     );
   }
-  const rows = totalsByItem(orders);
+  // Most cups first, ties by drink name; each name once, alphabetical.
+  const rows = totalsByItem(orders)
+    .map((r) => ({ ...r, people: [...new Set(r.people)].sort((a, b) => a.localeCompare(b)) }))
+    .sort((a, b) => b.qty - a.qty || name(a.item).localeCompare(name(b.item)));
   return (
     <div className={`${panel} overflow-x-auto`}>
       <table className="w-full min-w-[560px] text-left">
