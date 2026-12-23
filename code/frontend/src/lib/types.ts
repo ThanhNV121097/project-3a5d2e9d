@@ -1,7 +1,7 @@
 /** The records the pages read, as src/data/schema.json describes them. */
 export interface Drink { id: string; name: string; note: string; kind: string; price: number; image: string }
 export interface Venue {
-  id: string; name: string; area: string; kind: string; blurb: string; good_for: string[];
+  id: string; name: string; area: string; kind: string; tagline: string; blurb: string; good_for: string[];
   group_max: number; seats: number; image: string; image_back: string;
 }
 export interface MenuItem { id: string; venue: string; name: string; note: string; kind: string; price: number; size_up: number }
