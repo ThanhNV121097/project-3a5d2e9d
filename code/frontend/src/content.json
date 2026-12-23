@@ -848,6 +848,7 @@
     "add": "Add a bank account",
     "for": "Transfer from",
     "missing": "The organizer has not added a bank account yet. The code appears here once they do.",
+    "nothing": "Nothing to transfer for {name}.",
     "scan": "Open your banking app and scan. The amount and the note are filled in."
   },
   "site": {
