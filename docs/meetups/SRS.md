@@ -227,6 +227,7 @@ Behaviour:
 3. A guest never reads another guest's answer: following the read-visibility rule of DATA-003 pt 4, a guest's reading of responses returns only their own (by token) and the full set of answers is readable only by the meetup's organizer and the admin. A meetup's public fields, including `people`, stay readable with its invite code, so the "Who are you?" lists still work.
 4. A name already answered on a meetup by a device with another token cannot be used to send a new answer: it is refused with 409 and the form shows a message saying someone with this name has already answered and to use a different name.
 5. Deleting an answer is not offered to guests.
+6. Guests write through the answer endpoint of this module, never the generic `PUT` (DATA-004 pt 4): a missing or wrong token on an existing answer answers 403, not 401 (a guest has no sign-in to be asked for).
 
 **Acceptance criteria**
 
