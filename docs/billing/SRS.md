@@ -249,7 +249,7 @@ Behaviour:
 | Missing account | The organizer has not saved bank details | Missing state of the design; the guest's amount is still shown |
 | Upstream failure | The share cannot be read | Not applicable: the design draws no separate failure state; the page shows what the design shows without an amount (open question 3) |
 
-**Data touched** — reads the organizer's bank, account number and holder (never returned to a guest except inside the QR payload for their own amount), the person's share, the meetup title.
+**Data touched** — reads the organizer's bank, account number and holder (a guest receives only the QR payload string for their own amount, never these fields), the person's share, the meetup title.
 
 **Requirement BILL-006 — Quick bill splitter (`/split`)**
 
