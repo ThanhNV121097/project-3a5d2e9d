@@ -117,7 +117,7 @@ Behaviour:
 
 1. `GET /v1/<collection>/<id>` answers the record with the same field names the JSON used.
 2. An id that does not exist answers 404.
-3. A field the schema marks `private` (responses.dietary) is returned only to the owner and to the organizer of the meetup it belongs to (see MTG-009); every other caller gets the record without it.
+3. A field the schema marks `private` (responses.dietary) is returned only to the owner, to the organizer of the meetup it belongs to and to the response's own author (see MTG-005, MTG-009); every other caller gets the record without it. Reading a response in full is limited to those same callers.
 
 **Acceptance criteria**
 
