@@ -79,7 +79,7 @@ export default function OrderPanel({ meetup, items }: { meetup: Meetup; items: M
           <div className="mt-5">
             <label htmlFor="order-name" className={fieldLabel}><T k="pages.joinorder.panel.name" /></label>
             <input id="order-name" maxLength={60} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={field} />
-            {taken && <T k="pages.joinorder.panel.taken" as="p" className="mt-2 text-xs text-accent" />}
+            {taken && <T k="pages.joinorder.panel.taken" as="p" className="mt-2 text-sm" />}
           </div>
           {lines.length === 0 ? <T k="pages.joinorder.panel.empty" as="p" className="mt-6 text-ink-soft" /> : (
             <ul className="mt-6 divide-y divide-line border-y border-line">
