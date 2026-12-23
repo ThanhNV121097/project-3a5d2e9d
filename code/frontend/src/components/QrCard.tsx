@@ -27,7 +27,7 @@ export default function QrCard({ payload, name, amount, testId = "qr-code", prev
   const n = Number(size);
   return (
     <div className={`${panel} flex flex-col items-center gap-4 p-6 text-center`} data-testid={testId} data-ready={payload ? "yes" : "no"}>
-      {!preview && <p className="text-xs font-medium text-ink-soft"><T k="qr.for" /> {name}</p>}
+      {!preview && <p className="text-sm font-medium text-ink-soft"><T k="qr.for" /> {name}</p>}
       {!preview && <p className="text-3xl font-semibold tabular-nums">{formatPrice(amount)}</p>}
       <div className="relative rounded-sm bg-ink p-3">
         <svg viewBox={`0 0 ${n} ${n}`} width={176} height={176} shapeRendering="crispEdges" role="img" aria-label={name}
@@ -37,10 +37,10 @@ export default function QrCard({ payload, name, amount, testId = "qr-code", prev
         {!payload && <Icon name="lock" size={28} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-ground" />}
       </div>
       {payload ? (
-        <T k="qr.scan" as="p" className="max-w-[30ch] text-xs text-ink-soft" />
+        <T k="qr.scan" as="p" className="max-w-[30ch] text-sm text-ink-soft" />
       ) : (
         <>
-          <T k="qr.missing" as="p" className="max-w-[30ch] text-xs text-ink-soft" />
+          <T k="qr.missing" as="p" className="max-w-[30ch] text-sm text-ink-soft" />
           <Link to="/account" className={`${btnOutline} ${btnSmall}`}><Icon name="card" size={14} /><T k="qr.add" /></Link>
         </>
       )}
