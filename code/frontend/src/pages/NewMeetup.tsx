@@ -61,8 +61,9 @@ export default function NewMeetup() {
   return (
     <section className="pb-16 pt-10 lg:pb-24">
       <div className={wrap}>
-        <PageHead page="newmeetup" />
-        <div className="mt-12 grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)] lg:gap-16">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)] lg:gap-16">
+          <div className="flex min-w-0 flex-col gap-12">
+          <PageHead page="newmeetup" />
           <form onSubmit={create} className="flex flex-col gap-12">
             <div className="flex flex-col gap-5">
               <div>
@@ -84,13 +85,14 @@ export default function NewMeetup() {
               <T k="pages.newmeetup.fields.whereLede" as="p" className="mb-5 mt-2 text-ink-soft" />
               <div className="flex flex-wrap gap-2">
                 {venues.items.map((v) => (
-                  <button key={v.id} type="button" aria-pressed={picked.includes(v.id)} onClick={() => toggle(v.id)} className={`${chip} ${picked.includes(v.id) ? chipOn : ""}`}>{v.name}</button>
+                  <button key={v.id} type="button" aria-pressed={picked.includes(v.id)} onClick={() => toggle(v.id)} className={`${chip} !h-auto !whitespace-normal py-2 text-left ${picked.includes(v.id) ? chipOn : ""}`}>{v.name}</button>
                 ))}
               </div>
             </div>
             <button type="submit" data-testid="create-meetup" className={`${btnPrimary} self-start`}><T k="pages.newmeetup.fields.create" /></button>
           </form>
-          <InvitePreview title={title} description={description} slots={slots} venues={venues.items.filter((v) => picked.includes(v.id))} />
+          </div>
+          <div className="lg:sticky lg:top-24"><InvitePreview title={title} description={description} slots={slots} venues={venues.items.filter((v) => picked.includes(v.id))} /></div>
         </div>
       </div>
     </section>
