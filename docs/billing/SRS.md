@@ -180,7 +180,7 @@ Behaviour:
 Behaviour:
 
 1. `/join/:code/pay` needs no account. It shows the eyebrow "Your share", the title "What you owe" (`h1`), the lede "Scan to pay, or transfer by hand. {organizer} ticks you off when it arrives.", the drink tiles and the step pills "Answer", "Drinks", "Pay" with "Pay" filled.
-2. A device the meetup does not know first shows "Who are you?" with a selector "Choose your name" of the meetup's people. A name is shown a share only when this device holds that name's edit token (MTG-005); otherwise the page shows the name chosen but no amount.
+2. A device the meetup does not know first shows "Who are you?" with a selector "Choose your name" of the meetup's people. A name is shown a share only when this device holds that name's edit token (MTG-005); otherwise the page shows the name chosen but no amount. The amount and paid state come from a token-gated share endpoint of this module, not from the generic meetup read: that read withholds the bill, shares and paid fields from guests (DATA-003 pt 4).
 3. The share panel shows only the guest's own name, their amount large in VND, "To {payer} for {title}", a status pill — "Paid" with a tick when the organizer has marked them, else "Waiting for {payer} to confirm" with a clock — and the list "Your drinks" (name, choices, price × cups) when they ordered.
 4. When the bill has not been entered the panel adds "The bill is not entered yet, so this is worked out from the drinks."
 5. The payer sees "You paid the bill, so there is nothing to transfer." and the status "Paid".
