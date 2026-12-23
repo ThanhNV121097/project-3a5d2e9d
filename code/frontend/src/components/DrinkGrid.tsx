@@ -27,7 +27,7 @@ export default function DrinkGrid() {
           className="group relative rounded shadow-[var(--shadow-md)]"
         >
           <ProductImage src={d.image} alt={d.name} aspect="1/1" eager sizes="(min-width: 1024px) 170px, 30vw" />
-          <span className="pointer-events-none absolute inset-x-0 bottom-0 rounded-b bg-gradient-to-t from-black/70 to-transparent p-2 pt-8 text-xs font-medium leading-tight opacity-0 transition-opacity duration-[var(--duration-base)] group-hover:opacity-100">
+          <span className="pointer-events-none absolute inset-x-0 bottom-0 rounded-b bg-gradient-to-t from-black/70 to-transparent p-1.5 pt-6 text-xs font-medium leading-tight sm:p-2 sm:pt-8 opacity-0 transition-opacity duration-[var(--duration-base)] group-hover:opacity-100">
             {d.name}
           </span>
         </motion.li>
