@@ -243,7 +243,7 @@ Check: fetch_url
 **Given**: A real meetup with two responses: `<response of Khanh>` owned by the edit token `<token>` (sha256 stored on his `meetup_people` row by `set_db_state`) and one other response owned by another name.
 **When**: `GET /v1/responses?meetup=<real meetup>` with header `X-Edit-Token: <token>`.
 **Then**: `200`; `items` holds only `<response of Khanh>`; `total` is 1.
-Traces: SC-27 (DATA-003 AC-10). Until the `meetups` story issues tokens, the token fixture is arranged by `set_db_state`; the case is not reclassified.
+Traces: SC-27 (DATA-003 AC-10). Until the `meetups` story issues tokens, the token fixture is arranged by `set_db_state`.
 Check: fetch_url
 
 ## Writes, public adds and upload
