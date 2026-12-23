@@ -52,6 +52,10 @@
     "meetup": "Saturday catch-up",
     "text": "Every answer lands on a time slot. You see who is free when, and lock the winner with one press."
   },
+  "calendar": {
+    "google": "Google Calendar",
+    "ics": "Download .ics"
+  },
   "contact": {
     "address": "",
     "dock": {
@@ -209,6 +213,67 @@
     "sugar": "{n}% sugar"
   },
   "pages": {
+    "meetup": {
+      "back": "Back to my meetups",
+      "description": "The organizer's page for one meetup.",
+      "eyebrow": "Meetup",
+      "lock": {
+        "button": "Lock time and venue",
+        "choose": "Choose a venue",
+        "need": "Pick a time in the results and a venue.",
+        "picked": "Time",
+        "title": "Lock the time and the venue",
+        "venue": "Venue"
+      },
+      "locked": {
+        "gcalButton": "Create event and invite",
+        "gcalText": "Puts the meetup in your Google Calendar and emails an invite to every guest.",
+        "gcalTitle": "Create the Google Calendar event",
+        "lede": "Everyone who answered can see this. Drinks can be ordered now.",
+        "title": "Locked in"
+      },
+      "missing": "We could not find this meetup",
+      "orders": "Drink orders",
+      "reminders": {
+        "channel": "Send by",
+        "channels": {
+          "email": "Email",
+          "zalo": "Zalo"
+        },
+        "dayBefore": "1 day before",
+        "hourBefore": "1 hour before",
+        "lede": "Everyone gets a reminder before the meetup.",
+        "notLocked": "Reminders are scheduled once the time is locked.",
+        "test": "Send a test reminder",
+        "title": "Reminders"
+      },
+      "rsvp": {
+        "states": {
+          "going": "Going",
+          "not-going": "Not going",
+          "pending": "No answer yet"
+        },
+        "summary": "{going} going · {not} not going · {pending} waiting",
+        "title": "Who is coming"
+      },
+      "split": "Split and pay",
+      "status": {
+        "orders-locked": "Orders locked",
+        "polling": "Collecting answers",
+        "scheduled": "Time and venue locked",
+        "settled": "Settled"
+      },
+      "survey": {
+        "answered": "{n} of {total} answered",
+        "areas": "Where people are",
+        "budgets": "Budget per drink",
+        "dietary": "Allergies and diets",
+        "drinks": "What people want",
+        "lede": "Choose a row to pick the time.",
+        "none": "Nobody has mentioned any.",
+        "title": "Who is free when"
+      }
+    },
     "meetups": {
       "answered": "{n} answered",
       "cols": {
@@ -244,6 +309,19 @@
       ],
       "title": "What is coming up"
     },
+    "msplit": {
+      "allPaid": "Everyone has paid",
+      "back": "Back to the meetup",
+      "collected": "Collected {a} of {b}",
+      "description": "Split a meetup's bill and mark who has paid.",
+      "eyebrow": "Split and pay",
+      "forMeetup": "For {title}, paid by {payer}",
+      "lede": "Enter the bill, choose how to split it, and tick people off as they pay.",
+      "missing": "We could not find this meetup",
+      "title": "Who owes what",
+      "waiting": "{n} people still to pay",
+      "waiting_one": "1 person still to pay"
+    },
     "newmeetup": {
       "description": "Create a meetup and get one invite link for your group.",
       "done": {
@@ -277,6 +355,39 @@
         "times": "Possible times"
       },
       "title": "Open a meetup"
+    },
+    "orders": {
+      "cols": {
+        "amount": "Amount",
+        "drink": "Drink",
+        "qty": "Cups",
+        "who": "For"
+      },
+      "cups": "Cups",
+      "description": "Drink orders for a meetup, by person and by drink.",
+      "eyebrow": "Drink orders",
+      "lede": "Read it out at the counter: by person, or by drink.",
+      "lock": {
+        "ask": "Lock the orders?",
+        "banner": "Orders are locked. Guests can no longer change their drinks.",
+        "button": "Lock orders",
+        "cancel": "Not yet",
+        "confirm": "Yes, lock orders",
+        "needTime": "Lock the time and venue first, then guests can order.",
+        "next": "Split and pay",
+        "open": "Orders are open. Guests can still add and change their drinks.",
+        "text": "Guests can no longer add or change their drinks. This cannot be undone.",
+        "toMeetup": "Back to the meetup"
+      },
+      "missing": "We could not find this meetup",
+      "noOrder": "No order yet",
+      "title": "What everyone is drinking",
+      "total": "Total",
+      "views": {
+        "item": "By drink",
+        "person": "By person"
+      },
+      "waiting": "Waiting for"
     },
     "signin": {
       "description": "Sign in to organize meetups.",
