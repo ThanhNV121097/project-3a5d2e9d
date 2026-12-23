@@ -402,11 +402,6 @@ Check: interact_page
 
 ## Coverage check
 
-| Criterion | Cases |
-|---|---|
-| SC-1 … SC-9 (page and not-yet) | Page: C1–C9 |
-| SC-10 … SC-20 (options and note) | C10–C20 (SC-15 has two cases, SC-17 and SC-20 one each for their two parts) |
-| SC-21 … SC-34 (panel, send, rate limit, failure) | C21–C34 |
-| SC-35 … SC-40 (sent state, change, lock, share) | C35–C40 and the cases for SC-36, SC-37, SC-38, SC-39 |
+The file holds 52 cases. Every criterion SC-1 … SC-40 is named by at least one case's `Traces:` line. Criteria with two or three cases (one per observable part): SC-15, SC-18, SC-19, SC-20, SC-23, SC-26, SC-27, SC-36 (three), SC-37, SC-38, SC-39.
 
 Every criterion SC-1 … SC-40 has at least one case whose `Traces:` line names it. Failure cases: SC-9 (not yet), SC-18, SC-19, SC-27 (taken name), SC-28, SC-31, SC-33, SC-34 (send failure), SC-36 (replacement failure), SC-37 (403), SC-39 (409 lock), SC-32 (429). Boundary cases: SC-14 (51 characters), SC-20 (50 and 51), SC-23 (20 cups), SC-26 (30-character field), SC-31 (21 cups), SC-33 (21 lines).
