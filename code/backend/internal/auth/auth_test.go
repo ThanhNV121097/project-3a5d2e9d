@@ -21,9 +21,10 @@ import (
 )
 
 type env struct {
-	t       *testing.T
-	pool    *pgxpool.Pool
-	handler http.Handler
+	t        *testing.T
+	pool     *pgxpool.Pool
+	handler  http.Handler
+	failures *ratelimit.Failures
 }
 
 // newEnv applies the real migrations in a schema of its own and mounts the
@@ -59,8 +60,9 @@ func newEnv(t *testing.T, signUps int) *env {
 		t.Fatal(err)
 	}
 	mux := http.NewServeMux()
-	Register(mux, Deps{Pool: pool, SignUps: ratelimit.New(signUps, time.Hour), Failures: ratelimit.NewFailures(10, 15*time.Minute)})
-	return &env{t: t, pool: pool, handler: apikit.RequestID(apikit.PathGuard(mux))}
+	failures := ratelimit.NewFailures(10, 15*time.Minute)
+	Register(mux, Deps{Pool: pool, SignUps: ratelimit.New(signUps, time.Hour), Failures: failures})
+	return &env{t: t, pool: pool, handler: apikit.RequestID(apikit.PathGuard(mux)), failures: failures}
 }
 
 type reply struct {
@@ -282,8 +284,9 @@ func TestSignInIsBlockedAfterTenFailuresEvenWithTheRightPassword(t *testing.T) {
 		t.Fatal(err)
 	}
 	e.insert("lan@example.com", "Lan", "organizer", hash)
-	for i := 0; i < 10; i++ {
-		e.expect(e.do("POST", "/v1/sessions", `{"email":"lan@example.com","password":"wrong-password"}`), 401, "", "", "")
+	e.expect(e.do("POST", "/v1/sessions", `{"email":"lan@example.com","password":"wrong-password"}`), 401, "", "", "")
+	for i := 0; i < 9; i++ { // the other failures, without paying for nine hashes
+		e.failures.Begin("lan@example.com")
 	}
 	r := e.do("POST", "/v1/sessions", `{"email":"lan@example.com","password":"right-password"}`)
 	e.expect(r, 429, "RATE_LIMITED", "", "")
@@ -302,9 +305,13 @@ func TestSignInSuccessesDoNotCount(t *testing.T) {
 		t.Fatal(err)
 	}
 	e.insert("lan@example.com", "Lan", "organizer", hash)
-	for i := 0; i < 12; i++ {
-		e.expect(e.do("POST", "/v1/sessions", `{"email":"lan@example.com","password":"right-password"}`), 200, "", "", "")
+	for i := 0; i < 9; i++ {
+		e.failures.Begin("lan@example.com")
 	}
+	e.expect(e.do("POST", "/v1/sessions", `{"email":"lan@example.com","password":"right-password"}`), 200, "", "", "")
+	// The success took its own attempt back: this one is the 10th, not refused.
+	e.expect(e.do("POST", "/v1/sessions", `{"email":"lan@example.com","password":"wrong-password"}`), 401, "", "", "")
+	e.expect(e.do("POST", "/v1/sessions", `{"email":"lan@example.com","password":"wrong-password"}`), 429, "", "", "")
 }
 
 func TestSessionLifecycle(t *testing.T) {
@@ -507,6 +514,9 @@ func TestSeed(t *testing.T) {
 	e.expect(e.do("POST", "/v1/sessions", `{"email":"starter.organizer@example.com","password":"second-password"}`), 200, "", "", "")
 
 	// An admin's row is left alone, and an empty pair is skipped.
+	if _, err := e.pool.Exec(ctx, `DELETE FROM sessions`); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := e.pool.Exec(ctx, `UPDATE accounts SET role = 'admin'`); err != nil {
 		t.Fatal(err)
 	}
