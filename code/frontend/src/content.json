@@ -213,6 +213,98 @@
     "sugar": "{n}% sugar"
   },
   "pages": {
+    "join": {
+      "description": "Answer a few questions so the group can pick a time.",
+      "eyebrow": "You are invited",
+      "form": {
+        "area": "Which area suits you?",
+        "budget": "Budget per drink",
+        "contact": "Email or phone (optional)",
+        "contactHint": "Leave one and your usual drink and free times are remembered at the next meetup.",
+        "dietary": "Allergies or things you avoid",
+        "favourite": "What do you usually drink?",
+        "name": "Your name",
+        "slots": "When are you free?",
+        "slotsHint": "Tick every time you can make.",
+        "submit": "Send my answers"
+      },
+      "invited": "{name} invited you to",
+      "locked": {
+        "choose": "Choose your name",
+        "going": "I am going",
+        "notGoing": "I cannot make it",
+        "orders": "Order my drinks",
+        "pay": "See my share",
+        "rsvp": "Are you coming?",
+        "title": "It is on",
+        "whoami": "Who are you?",
+        "whoamiHint": "Pick your name so your answer is saved."
+      },
+      "missing": "This invite link does not work",
+      "missingText": "Ask the organizer for a new one.",
+      "saved": {
+        "edit": "Change my answers",
+        "free": "You are free",
+        "only": "Only you can change your answers.",
+        "text": "Your answers are saved. We tell you when the time is locked.",
+        "title": "Thanks, {name}"
+      },
+      "steps": {
+        "answer": "Answer",
+        "drinks": "Drinks",
+        "label": "Your steps",
+        "pay": "Pay"
+      }
+    },
+    "joinorder": {
+      "description": "Choose your drink, size, sugar and ice for the meetup.",
+      "eyebrow": "Your drinks",
+      "lede": "From {venue}'s menu. Size, sugar and ice are yours to set.",
+      "locked": {
+        "banner": "Orders are locked. Your order is final.",
+        "none": "You did not order a drink."
+      },
+      "missing": "This invite link does not work",
+      "notYet": "The venue is not chosen yet. Come back once the time and venue are locked.",
+      "options": {
+        "add": "Add to my order",
+        "close": "Close",
+        "ice": "Ice",
+        "note": "Note for the bar",
+        "size": "Size",
+        "sugar": "Sugar"
+      },
+      "panel": {
+        "empty": "Nothing yet. Pick a drink from the menu.",
+        "name": "Your name",
+        "need": "Add your name and a drink first.",
+        "remove": "Remove",
+        "send": "Send my order",
+        "title": "Your order",
+        "total": "Total"
+      },
+      "sent": {
+        "change": "Change my order",
+        "pay": "See my share",
+        "text": "Your order is in. You can change it until {organizer} locks the orders.",
+        "title": "Thanks, {name}"
+      },
+      "title": "Pick your drink"
+    },
+    "joinpay": {
+      "choose": "Choose your name",
+      "description": "Your share of the bill and the QR code to pay it.",
+      "drinks": "Your drinks",
+      "estimate": "The bill is not entered yet, so this is worked out from the drinks.",
+      "eyebrow": "Your share",
+      "lede": "Scan to pay, or transfer by hand. {organizer} ticks you off when it arrives.",
+      "missing": "This invite link does not work",
+      "paid": "Paid",
+      "title": "What you owe",
+      "to": "To {payer} for {title}",
+      "waiting": "Waiting for {payer} to confirm",
+      "whoami": "Who are you?"
+    },
     "meetup": {
       "back": "Back to my meetups",
       "description": "The organizer's page for one meetup.",
