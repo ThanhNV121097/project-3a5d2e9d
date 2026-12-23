@@ -35,7 +35,7 @@ export default function SiteHeader() {
     `text-xs font-medium transition-colors hover:text-accent ${isActive ? "text-accent" : "text-ink"}`;
 
   return (
-    <header className="sticky top-0 z-[70] bg-ground">
+    <header className="sticky top-0 z-[70] bg-ground/85 backdrop-blur-md">
       <div className="mx-auto flex h-[var(--header-h)] max-w-page items-center justify-between gap-6 px-[var(--gutter)]">
         <Link to="/" aria-label={name}><Logo /></Link>
         <nav aria-label={mainLabel} className="hidden items-center gap-8 lg:flex">
