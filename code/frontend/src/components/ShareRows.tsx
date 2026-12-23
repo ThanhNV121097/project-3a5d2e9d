@@ -22,8 +22,8 @@ const small = `${field} !h-9 !px-3 text-sm`;
 
 function Name({ p, i, editable, onPerson }: { p: SplitPerson; i: number; editable: boolean; onPerson: Props["onPerson"] }) {
   const label = useContent<string>("split.name");
-  if (!editable) return <span className="min-w-0 flex-1 break-words font-medium">{p.name}</span>;
-  return <input aria-label={label} maxLength={40} value={p.name} onChange={(e) => onPerson(i, { name: e.target.value })} className={`${small} min-w-0 flex-1 !w-auto`} />;
+  if (!editable) return <span className="min-w-0 flex-1 basis-24 break-words font-medium">{p.name}</span>;
+  return <input aria-label={label} maxLength={40} value={p.name} onChange={(e) => onPerson(i, { name: e.target.value })} className={`${small} min-w-0 flex-1 basis-24 !w-auto`} />;
 }
 
 function Amount({ p, i, a, mode, onPerson }: { p: SplitPerson; i: number; a: number; mode: SplitMode; onPerson: Props["onPerson"] }) {
@@ -32,7 +32,7 @@ function Amount({ p, i, a, mode, onPerson }: { p: SplitPerson; i: number; a: num
     return <input aria-label={label} inputMode="numeric" maxLength={12} value={p.custom ? String(p.custom) : ""} placeholder="0"
       onChange={(e) => onPerson(i, { custom: parseMoney(e.target.value) })} className={`${small} !w-32 text-right tabular-nums`} />;
   }
-  return <span className="w-28 shrink-0 text-right text-lg font-semibold tabular-nums">{formatPrice(a)}</span>;
+  return <span className="min-w-24 shrink-0 text-right text-lg font-semibold tabular-nums">{formatPrice(a)}</span>;
 }
 
 export default function ShareRows(props: Props) {
@@ -44,12 +44,12 @@ export default function ShareRows(props: Props) {
     <ul className="divide-y divide-line">
       {people.map((p, i) => (
         <li key={i} data-testid={`share-${i}`} aria-current={selected === i || undefined}
-          className={`flex items-center gap-3 py-3 ${selected === i ? "bg-wash" : ""} -mx-3 rounded-sm px-3`} onClick={() => onSelect(i)}>
+          className={`flex flex-wrap items-center gap-x-3 gap-y-2 py-3 ${selected === i ? "bg-wash" : ""} -mx-3 rounded-sm px-3`} onClick={() => onSelect(i)}>
           <Initial name={p.name || "?"} />
           <Name p={p} i={i} editable={editable} onPerson={onPerson} />
           {editable && mode === "orders" && (
             <input aria-label={orderedLabel} inputMode="numeric" maxLength={12} value={p.ordered ? String(p.ordered) : ""} placeholder="0"
-              onChange={(e) => onPerson(i, { ordered: parseMoney(e.target.value) })} className={`${small} !w-28 text-right tabular-nums`} />
+              onChange={(e) => onPerson(i, { ordered: parseMoney(e.target.value) })} className={`${small} !w-28 text-right tabular-nums max-sm:order-last max-sm:!w-full`} />
           )}
           {!editable && mode === "orders" && p.ordered > 0 && <span className="hidden text-xs tabular-nums text-ink-soft sm:block">{formatPrice(p.ordered)}</span>}
           <Amount p={p} i={i} a={amounts[i] ?? 0} mode={mode} onPerson={onPerson} />
