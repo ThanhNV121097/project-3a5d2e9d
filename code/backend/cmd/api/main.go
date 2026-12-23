@@ -12,6 +12,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/ThanhNV121097/project-3a5d2e9d/backend/internal/auth"
 	"github.com/ThanhNV121097/project-3a5d2e9d/backend/internal/db"
 	"github.com/ThanhNV121097/project-3a5d2e9d/backend/internal/server"
 	"github.com/ThanhNV121097/project-3a5d2e9d/backend/migrations"
@@ -42,10 +43,14 @@ func run() error {
 	if err := db.Migrate(ctx, pool, migrations.FS); err != nil {
 		return err
 	}
+	if err := auth.Seed(ctx, pool); err != nil {
+		return err
+	}
+	auth.StartPurge(ctx, pool)
 
 	srv := &http.Server{
 		Addr:              ":" + port(),
-		Handler:           server.Handler(pool.Ping),
+		Handler:           server.Handler(pool.Ping, pool),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      60 * time.Second,
