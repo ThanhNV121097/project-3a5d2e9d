@@ -549,6 +549,8 @@ Behaviour:
 | 3. The optional contact on the survey promises memory at the next meetup, but no field stores it | Keep it on the device only; storing it on the server needs a schema change | TL / Stakeholder |
 | 4. A guest who lost their device cannot edit their old answer | They use a different name; the organizer can edit nothing on their behalf | Stakeholder |
 | 5. The design draws no error wording for a refused name, closed survey or failed save | A short inline message in the error colour near the control | Stakeholder |
+| 6. The lede on the new-meetup form says "Add two or more." but one proposed time is allowed | Keep the approved wording; accept one to ten times; the owner may reword the lede in the Studio | Stakeholder |
+| 7. The brief marks only the Google Calendar event AFTER LAUNCH, but sending the reminders by email or Zalo also needs the owner's email and Zalo accounts | Treat sending reminders as AFTER LAUNCH too: the channel is chosen and saved now (MTG-012), the "Send a test reminder" button is drawn inside `AfterLaunch`, nothing is sent and nothing says it was. The owner is asked for the keys once the site is online | Stakeholder |
 
 ## 8. Traceability
 
