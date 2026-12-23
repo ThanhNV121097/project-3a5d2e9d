@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { T, useContent, useList } from "../editable";
 import { formatDate } from "../lib/format";
 import { h1 } from "../lib/ui";
@@ -28,7 +29,7 @@ import Eyebrow from "./Eyebrow";
  * type, its rules and its colours. open_pr's policy-pages gate refuses a
  * picture here or in a page that draws this.
  */
-export default function PolicyPage({ name, className = "" }: { name: string; className?: string }) {
+export default function PolicyPage({ name, className = "", aside }: { name: string; className?: string; aside?: ReactNode }) {
   const base = `policies.${name}`;
   usePageMeta(`${base}.title`, `${base}.description`);
   const sections = useList<{ heading?: string; body?: string }>(`${base}.sections`);
@@ -37,11 +38,16 @@ export default function PolicyPage({ name, className = "" }: { name: string; cla
   const eyebrow = useContent<string | undefined>(`${base}.eyebrow`);
   return (
     <article className={`w-full ${className}`} data-policy={name}>
-      {eyebrow && <Eyebrow k={`${base}.eyebrow`} />}
-      <T k={`${base}.title`} as="h1" className={`${eyebrow ? "mt-6" : ""} break-words ${h1}`} />
-      {updated && (
-        <p className="mt-4 text-sm text-ink-soft">{updatedLabel} <span className="tabular-nums">{formatDate(updated, "medium") || updated}</span></p>
-      )}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,17rem)] lg:items-end lg:gap-12">
+        <div className="min-w-0">
+          {eyebrow && <Eyebrow k={`${base}.eyebrow`} />}
+          <T k={`${base}.title`} as="h1" className={`${eyebrow ? "mt-6" : ""} break-words ${h1}`} />
+          {updated && (
+            <p className="mt-4 text-sm text-ink-soft">{updatedLabel} <span className="tabular-nums">{formatDate(updated, "medium") || updated}</span></p>
+          )}
+        </div>
+        {aside}
+      </div>
       <div className="mt-12 border-t border-line">
         {sections.map((s, i) => (
           <section key={i} className="grid grid-cols-[minmax(0,1fr)] gap-3 border-b border-line py-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12">
