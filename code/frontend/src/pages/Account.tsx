@@ -90,7 +90,10 @@ function AccountPanels({ profile }: { profile: Profile }) {
               {status?.panel === "bank" && <SaveNote ok={status.ok} saved="pages.account.bank.saved" />}
             </div>
           </div>
-          <div className="hidden sm:block"><QrCard payload={payload} name={holder} amount={0} preview testId="bank-preview" /></div>
+          <div className="hidden sm:block">
+            <T k="pages.account.bank.preview" as="p" className="mb-3 text-center text-sm font-medium text-ink-soft" />
+            <QrCard payload={payload} name={holder} amount={0} preview testId="bank-preview" />
+          </div>
         </div>
       </div>
       <div className={`${panel} flex flex-col p-6 sm:p-8`}>
