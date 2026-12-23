@@ -639,9 +639,9 @@ Traces: contract (§2.3 UNAVAILABLE; §8 dependency failure)
 Check: fetch_url
 
 **Scenario**: C-20 — A settled meetup accepts a bill change and moves back
-**Given**: `m-reunion` settled (bill 850000 equal, all non-payers ticked).
-**When**: `PUT …/m-reunion/split` is sent with `bill_total` 900000, `split_mode` `equal`.
-**Then**: The response is `200`; `status` is `orders-locked`; `gap` is 0 and `unpaid_count` is 3 (ticks kept, but the condition is no longer met only if a share changed; the tester records the returned status and `unpaid_count`).
+**Given**: `m-reunion` settled (bill 850000 equal, all non-payers ticked, `orders_locked_at` set).
+**When**: `PUT …/m-reunion/split` is sent with `bill_total` 850000, `split_mode` `custom`, `custom_shares` `[{"name":"Khanh","amount":213000},{"name":"Lan","amount":100000}]` (a gap of 213000 remains, so the settle condition no longer holds).
+**Then**: The response is `200`; `gap` is 213000; `status` is `orders-locked`; `unpaid_count` is 0 (the ticks are kept).
 Traces: contract (PUT split: allowed in settled; §3.0 status machine); SC-29 (BILL-003 AC-6)
 Check: fetch_url
 
