@@ -45,7 +45,7 @@ func run() error {
 
 	srv := &http.Server{
 		Addr:              ":" + port(),
-		Handler:           server.Handler(pool.Ping),
+		Handler:           server.Handler(pool, pool.Ping),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      60 * time.Second,
