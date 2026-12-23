@@ -120,6 +120,9 @@ Behaviour:
 | AC-10 | Mode "Equally", Bill typed 850000 | `mode-equal` is chosen | `share-total` shows `850.000 ₫` |
 | AC-11 | For any bill from 0 to 999.999.999.999 and 1 to 30 people in "By orders" or "Equally" | Shares are computed | The sum of the shares is exactly what is to pay |
 | AC-12 | A negative custom amount | It is sent | 422 naming the person's amount |
+| AC-13 | To pay 5.000 ₫, 4 people in the order [payer, A, B, C], "Equally" | Shares are computed | A 2.000, B 2.000, C 1.000, payer 0; the sum is 5.000 ₫ and no share is negative |
+| AC-14 | To pay 1.000 ₫, 3 people in the order [payer, A, B], "Equally" | Shares are computed | A 1.000, B 0, payer 0; the sum is 1.000 ₫ |
+| AC-15 | To pay 100.500 ₫, 2 people [payer, A], "Equally" | Shares are computed | A 51.000, payer 49.500; the sum is 100.500 ₫ |
 
 **Failure, boundary and permission behaviour**
 
