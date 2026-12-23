@@ -393,7 +393,7 @@ Check: interact_page
 
 ## Not checked here
 
-- **SC-n not in this file:** none. All 40 story criteria have at least one case above.
+- **Criteria not covered by a case:** none. All 40 story criteria have at least one case above.
 - **Performance** (ORD-002 / NFR: a 10-line send answers within 500 ms at p95 with 10,000 orders): needs a load generator with 10,000 stored orders; no instrument in this pipeline produces that. Not a case here.
 - **Two devices editing one name at the same instant** (ORD-004 failure "Conflict"): two requests landing at the same moment cannot be made to race from these instruments. Only the sequential form (token owner wins, other gets 403) is covered by the 403 case above.
 - **The layout at 320 px and the sticky order panel from 1024 px** (ORD-001 point 1, NFR Responsive): these are design-walk checks (`test_design_ui`), not criteria of this story's SC list; not repeated here.
