@@ -149,6 +149,8 @@ Behaviour:
 | AC-9 | Three cups in the draft | Any page loads | The header cart badge reads 3 |
 | AC-10 | An order is sent | The meetup's people are read | The name is present once |
 | AC-11 | 21 cups on one line | It is sent | 422 naming `qty` |
+| AC-12 | 19 add requests already used this hour | A cart of 3 lines is sent | 201, 3 lines stored; it counted as one (the 20th) and the next add request answers 429 |
+| AC-13 | A cart of 21 distinct lines | It is sent | 422 naming `lines`; nothing stored |
 
 **Failure, boundary and permission behaviour**
 
