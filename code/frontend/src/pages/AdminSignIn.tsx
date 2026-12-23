@@ -9,7 +9,7 @@ export default function AdminSignIn() {
   const text = useContent<string>("admin.signInText");
   const points = useContent<{ icon: IconName; text: string }[]>("admin.signInPoints");
   return (
-    <div data-dashboard="true" className="grid min-h-svh grid-cols-[minmax(0,1fr)] bg-ground font-body text-ink lg:grid-cols-2">
+    <main data-dashboard="true" className="grid min-h-svh grid-cols-[minmax(0,1fr)] bg-ground font-body text-ink lg:grid-cols-2">
       <div className="flex flex-col gap-10 border-b border-line bg-surface p-8 sm:p-12 lg:border-b-0 lg:border-r">
         <Logo />
         <div className="my-auto max-w-md">
@@ -23,6 +23,6 @@ export default function AdminSignIn() {
       <div className="flex items-center justify-center p-8 sm:p-12">
         <div className="w-full max-w-sm"><SignInForm to="/admin" roles={[["admin", "Admin"]]} /></div>
       </div>
-    </div>
+    </main>
   );
 }
