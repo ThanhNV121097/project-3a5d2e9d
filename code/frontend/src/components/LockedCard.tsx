@@ -11,7 +11,7 @@ import Icon from "./Icon";
 export default function LockedCard({ meetup, venue }: { meetup: Meetup; venue?: Venue }) {
   return (
     <div className={`${panel} p-6 sm:p-8`} data-testid="locked-card">
-      <p className="flex items-center gap-2 text-xs font-medium text-accent"><Icon name="lock" size={14} /><T k="pages.meetup.locked.title" /></p>
+      <p className="flex items-center gap-2 text-xs font-medium"><Icon name="lock" size={14} className="text-accent" /><T k="pages.meetup.locked.title" /></p>
       <p className="mt-4 text-4xl font-semibold tabular-nums">{formatTime(meetup.final_slot)}</p>
       <p className="mt-1 text-lg">{formatDate(meetup.final_slot, "long")}</p>
       {venue && (
