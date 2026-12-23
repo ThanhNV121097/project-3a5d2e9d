@@ -164,7 +164,7 @@ Check: fetch_url
 **When**: The visitor opens `/habits` as Lan
 **Then**: The grid labelled `When you are usually free` shows 21 cells (Mon to Sun by Morning, Afternoon, Evening); every cell has no fill colour (the wash tone of the design's empty cell) and shows the dot.
 Traces: SC-17 (HAB-003 AC-6)
-Check: measure_styles (the grid labelled `When you are usually free` and its cells)
+Check: measure_styles
 
 ---
 
