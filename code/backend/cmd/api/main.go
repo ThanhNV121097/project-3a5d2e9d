@@ -50,11 +50,7 @@ func run() error {
 
 	srv := &http.Server{
 		Addr:              ":" + port(),
-<<<<<<< refs/heads/feature/site-data-from-the-database-be
-		Handler:           server.Handler(pool, pool.Ping),
-=======
 		Handler:           server.Handler(pool.Ping, pool),
->>>>>>> refs/heads/main
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      60 * time.Second,
