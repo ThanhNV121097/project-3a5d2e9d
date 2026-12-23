@@ -188,7 +188,7 @@ Behaviour:
 | AC-6 | A time not in the meetup's slots | It is sent | 422 naming `free_slots` |
 | AC-7 | `/join/nope` | It loads | "This invite link does not work" and "Ask the organizer for a new one." show |
 | AC-8 | A guest answered | The meetup's people are read | The guest's name is in the list once, even after editing the answer twice |
-| AC-9 | 20 answers added by one caller within an hour | A 21st is sent | 429 |
+| AC-9 | 20 add requests (answers, RSVP presses for new names or order sends) from one caller within an hour | A 21st add request is sent | 429 |
 | AC-10 | The meetup is locked | A survey write is sent | 409 |
 | AC-11 | The three steps | The guest presses "Drinks" | The route becomes `/join/sat-4k7x/order` |
 
