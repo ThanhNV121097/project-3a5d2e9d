@@ -429,7 +429,7 @@
         "text": "Your order is in. You can change it until {organizer} locks the orders.",
         "title": "Thanks, {name}"
       },
-      "tab": "Your drinks for {title}",
+      "tab": "Pick your drink for {title}",
       "title": "Pick your drink"
     },
     "joinpay": {
@@ -441,7 +441,7 @@
       "lede": "Scan to pay, or transfer by hand. {organizer} ticks you off when it arrives.",
       "missing": "This invite link does not work",
       "paid": "Paid",
-      "tab": "Your share of {title}",
+      "tab": "What you owe for {title}",
       "title": "What you owe",
       "to": "To {payer} for {title}",
       "waiting": "Waiting for {payer} to confirm",
@@ -511,7 +511,7 @@
     },
     "meetups": {
       "answered": "{n} answered",
-      "answeredLabel": "answered",
+      "answeredLabel": "answered the survey",
       "cols": {
         "date": "Date",
         "name": "Meetup",
@@ -584,6 +584,23 @@
         "whereLede": "Pick up to three. You choose the final one after the survey."
       },
       "lede": "Name it, propose a few times and pick the places you like. You get one link for the whole group.",
+      "next": {
+        "items": [
+          {
+            "icon": "send",
+            "text": "You get one invite link to send to the group."
+          },
+          {
+            "icon": "date",
+            "text": "Friends tick the times they can make. No account."
+          },
+          {
+            "icon": "food",
+            "text": "You lock the time and venue, then everyone orders."
+          }
+        ],
+        "title": "What happens next"
+      },
       "preview": {
         "answer": "Answer in one minute",
         "invited": "{name} invited you to",
