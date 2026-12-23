@@ -206,11 +206,11 @@ Behaviour:
 
 Behaviour:
 
-1. `responses` and `orders` — the collections public pages add to — accept `POST` without a session, and only POST.
-2. A caller without a session may add at most 20 records an hour across these routes; the 21st is refused with 429 and a message saying to try later.
-3. The owner's session is never limited: the 21st, 100th record an hour is accepted.
-4. The server sets every field a visitor must not choose: id, timestamps, `rsvp` initial value `pending`, and an order's `price` (priced from the menu, ORD-002). A visitor-supplied value for these is ignored.
-5. A visitor cannot PUT or DELETE through this route (401); the edit-token rules of MTG-005 and ORD-004 govern a guest changing their own record.
+1. `responses` and `orders` — the collections public pages add to — accept `POST` without a session, and only POST. On `orders` the body may be one line or a list of at most 20 lines for one meetup and one person (a whole cart); the lines are stored all or none, and a list of more than 20 is refused with 422 naming `lines`.
+2. The rate limit counts add requests, not records: a caller without a session may send at most 20 add requests an hour (counted by the caller's client address); the 21st is refused with 429 and a message saying to try later. A survey answer, a response made by pressing an RSVP option for a name with no answer yet (MTG-006), and the first send of an order — however many lines it carries — each count as one. A guest changing or replacing their own record with an edit token (MTG-005, ORD-004) is not an add and does not count.
+3. The owner's session is never limited: the 21st, 100th add request an hour is accepted.
+4. The server sets every field a visitor must not choose: id, timestamps, `rsvp` initial value `pending`, source `app`, and an order's `price` (priced from the menu, ORD-002). A visitor-supplied value for these is ignored.
+5. A visitor cannot PUT or DELETE through the generic routes (401, DATA-004 pt 3); a guest changing their own record uses the guest endpoints of MTG-005 and ORD-004, where the edit token is judged (DATA-004 pt 4).
 
 **Acceptance criteria**
 
