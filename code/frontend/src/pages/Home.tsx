@@ -3,7 +3,7 @@ import { T, useContent } from "../editable";
 import { useCollection } from "../data";
 import { SplitHeading } from "../motion";
 import { Picture } from "../picture";
-import DrinkGrid from "../components/DrinkGrid";
+import DrinkFeature from "../components/DrinkFeature";
 import Eyebrow from "../components/Eyebrow";
 import Grid from "../components/Grid";
 import Icon, { type IconName } from "../components/Icon";
@@ -21,7 +21,7 @@ function Hero() {
   return (
     <section className="relative">
       <Swoosh className="-right-20 bottom-0 hidden h-[340px] w-[660px] lg:block" />
-      <div className="relative mx-auto grid max-w-page grid-cols-[minmax(0,1fr)] items-center gap-12 px-[var(--gutter)] pb-16 pt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)] lg:gap-16 lg:pb-20 lg:pt-10">
+      <div className="relative mx-auto grid max-w-page grid-cols-[minmax(0,1fr)] items-center gap-12 px-[var(--gutter)] pb-16 pt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-16 lg:pb-20 lg:pt-10">
         <div>
           <Eyebrow k="hero.eyebrow" />
           <SplitHeading k="hero.headline" as="h1" className="mt-6 max-w-[10.5em] text-[length:var(--size-h1)] leading-[1.2]" />
@@ -33,7 +33,7 @@ function Hero() {
             {facts.map((f, i) => <li key={f.text} className="flex items-center gap-2"><Icon name={f.icon} size={16} className="text-accent" /><T k={`hero.facts.${i}.text`} /></li>)}
           </ul>
         </div>
-        <DrinkGrid />
+        <DrinkFeature />
       </div>
     </section>
   );
