@@ -81,7 +81,7 @@ Check: fetch_url
 
 **Scenario**: A 31-character name is refused with 422 naming `name`
 **Given**: F1
-**When**: `POST /v1/responses` is sent with `name` of 31 characters ("Khanhxxxxxxxxxxxxxxxxxxxxxxxxxx") and valid other fields
+**When**: `POST /v1/responses` is sent with `name` of exactly 31 characters (the letter "K" repeated 31 times) and valid other fields
 **Then**: `422` `VALIDATION_FAILED`; `details` holds `{"field":"name","code":"TOO_LONG"}`; nothing is stored.
 Traces: SC-5 (MTG-004 AC-5)
 Check: fetch_url
