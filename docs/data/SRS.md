@@ -82,6 +82,7 @@ Behaviour:
 5. `sort=<field>` sorts ascending and `sort=-<field>` descending, on any schema field including `updated_at` (then by id). With no sort the order is the design's own (position, then id) — the order the owner arranged.
 6. `total` counts every record matching the filters, not only those on the page.
 7. A filter or sort on a name the schema does not have is refused with 422 naming the parameter.
+8. A list returns only the records the caller may read under the read-visibility rule of DATA-003 pt 4, and `total` counts only those. A caller who may read none gets 200 with empty `items` and `total` 0, never 403.
 
 **Acceptance criteria**
 
