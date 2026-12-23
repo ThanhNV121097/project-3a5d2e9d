@@ -12,7 +12,7 @@ import (
 func get(t *testing.T, ping func(context.Context) error, path string) *httptest.ResponseRecorder {
 	t.Helper()
 	rec := httptest.NewRecorder()
-	Handler(ping).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+	Handler(nil, ping).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
 	return rec
 }
 
