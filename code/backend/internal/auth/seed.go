@@ -32,7 +32,7 @@ func Seed(ctx context.Context, pool *pgxpool.Pool) error {
 	err := pool.QueryRow(ctx, `SELECT role, password_hash FROM accounts WHERE email = $1`, email).Scan(&role, &hash)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
-		new, err := password.Hash(plain)
+		fresh, err := password.Hash(plain)
 		if err != nil {
 			return fmt.Errorf("ORGANIZER_PASSWORD: %w", err)
 		}
@@ -40,7 +40,7 @@ func Seed(ctx context.Context, pool *pgxpool.Pool) error {
 		_, err = pool.Exec(ctx, `
 			INSERT INTO accounts (email, name, password_hash, role, created_at, updated_at)
 			VALUES ($1, $2, $3, 'organizer', $4, $4) ON CONFLICT (email) DO NOTHING`,
-			email, deriveName(email), new, now)
+			email, deriveName(email), fresh, now)
 		return err
 	case err != nil:
 		return err
@@ -50,11 +50,11 @@ func Seed(ctx context.Context, pool *pgxpool.Pool) error {
 	case password.Check(hash, plain):
 		return nil
 	}
-	new, err := password.Hash(plain)
+	fresh, err := password.Hash(plain)
 	if err != nil {
 		return fmt.Errorf("ORGANIZER_PASSWORD: %w", err)
 	}
 	_, err = pool.Exec(ctx, `UPDATE accounts SET password_hash = $2, updated_at = $3 WHERE email = $1 AND role = 'organizer'`,
-		email, new, bizclock.Now())
+		email, fresh, bizclock.Now())
 	return err
 }
