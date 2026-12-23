@@ -325,11 +325,13 @@ Check: measure_styles
 
 | Check | Count |
 |---|---|
-| `interact_page` | 14 |
-| `render_url` | 10 |
+| `interact_page` | 13 |
+| `render_url` | 14 |
 | `fetch_url` | 14 |
 | `measure_styles` | 1 |
 | `manual` | 0 |
+
+Total: 42 cases covering SC-1 to SC-32, each at least once.
 
 ## Not checked here
 
