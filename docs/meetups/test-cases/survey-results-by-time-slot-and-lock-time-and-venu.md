@@ -486,5 +486,5 @@ Every criterion SC-1 to SC-40 has at least one case except SC-27's simultaneity 
 
 ## Summary
 
-- Cases: 58 scenarios in total, 1 risk level (high), instruments: `render_url`, `interact_page`, `fetch_url`, `measure_styles`; no `manual` cases.
+- Cases: 57 scenarios in total, 1 risk level (high), instruments: `render_url`, `interact_page`, `fetch_url`, `measure_styles`; no `manual` cases.
 - Contract rules covered: 401 for no session, 403 for a wrong or missing guest token on guest routes, 404 for another organizer's meetup, 422 `VALIDATION_FAILED` naming the field, 400 `MALFORMED_REQUEST` for an undefined field, 409 `CONFLICT`, 503 `UNAVAILABLE` for a refused database.
