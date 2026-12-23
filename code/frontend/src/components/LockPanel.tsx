@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { T, useContent } from "../editable";
 import { saveRecord, type Row } from "../data";
-import { formatDate, formatTime } from "../lib/format";
+import { slotLabel } from "../lib/when";
 import { btnPrimary, fieldLabel, panel } from "../lib/ui";
 import type { Meetup, Venue } from "../lib/types";
 import Icon from "./Icon";
@@ -11,6 +11,7 @@ import Select from "./Select";
 export default function LockPanel({ meetup, slot, venues }: { meetup: Meetup; slot?: string; venues: Venue[] }) {
   const [venue, setVenue] = useState(meetup.candidate_venues[0] ?? venues[0]?.id ?? "");
   const choose = useContent<string>("pages.meetup.lock.choose");
+  const days = useContent<string[]>("time.days");
   const ready = Boolean(slot && venue);
   const lock = () => {
     if (!slot || !venue) return;
@@ -22,7 +23,7 @@ export default function LockPanel({ meetup, slot, venues }: { meetup: Meetup; sl
       <div className="mt-6 grid gap-6 sm:grid-cols-2">
         <div>
           <p className={fieldLabel}><T k="pages.meetup.lock.picked" /></p>
-          <p className="text-lg font-semibold tabular-nums">{slot ? `${formatTime(slot)} · ${formatDate(slot, "medium")}` : "—"}</p>
+          <p className="text-lg font-semibold tabular-nums">{slot ? slotLabel(slot, days) : "—"}</p>
         </div>
         <div>
           <label htmlFor="lock-venue" className={fieldLabel}><T k="pages.meetup.lock.venue" /></label>
