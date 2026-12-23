@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { T, useContent } from "../editable";
 import { formatPrice } from "../lib/format";
 import { fill } from "../lib/text";
-import { computeSplit, type Extras, type SplitMode, type SplitPerson } from "../lib/split";
+import { computeSplit, type Extras, type SplitMode, type SplitPerson, type SplitResult } from "../lib/split";
 import { btnSoft, btnSmall, chip, chipOn, fieldLabel, panel } from "../lib/ui";
 import Icon from "./Icon";
 import MoneyInput from "./MoneyInput";
@@ -20,12 +20,14 @@ export interface SplitProps {
   onExtras?: (e: Extras, mode: SplitMode) => void;
   /** What sits beside the shares: the transfer QR of whoever is selected. */
   aside?: (share: { name: string; amount: number } | undefined) => ReactNode;
+  /** What sits under the total: how much has been collected so far. */
+  summary?: (result: SplitResult) => ReactNode;
 }
 
 const MODES: SplitMode[] = ["orders", "equal", "custom"];
 
 /** One tool for both the free splitter and a meetup's bill: the money in on the left, what each person owes on the right. */
-export default function SplitTool({ seed, payer, extras, mode: startMode = "orders", editable = false, paid, onPaid, onExtras, aside }: SplitProps) {
+export default function SplitTool({ seed, payer, extras, mode: startMode = "orders", editable = false, paid, onPaid, onExtras, aside, summary }: SplitProps) {
   const [people, setPeople] = useState<SplitPerson[]>(() => seed.map((s) => ({ ...s, custom: 0 })));
   const [e, setE] = useState<Extras>({ bill: extras?.bill ?? 0, ship: extras?.ship ?? 0, discount: extras?.discount ?? 0, tip: extras?.tip ?? 0 });
   const [mode, setMode] = useState<SplitMode>(startMode);
@@ -73,6 +75,7 @@ export default function SplitTool({ seed, payer, extras, mode: startMode = "orde
             <span className="text-xs font-medium text-ink-soft"><T k="split.total" /></span>
             <span data-testid="share-total" className="text-3xl font-semibold tabular-nums">{formatPrice(result.assigned)}</span>
           </div>
+          {summary?.(result)}
           {result.gap !== 0 && <p role="status" className="mt-2 text-right text-xs text-accent">{fill(gapText, { n: formatPrice(Math.abs(result.gap)), side: result.gap > 0 ? "short" : "over" })}</p>}
         </div>
         {aside?.(share)}
