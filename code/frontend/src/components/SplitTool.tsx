@@ -16,7 +16,8 @@ export interface SplitProps {
   /** The free tool lets people be added, renamed and removed; a meetup's group is fixed. */
   editable?: boolean;
   paid?: string[];
-  onPaid?: (name: string, paid: boolean) => void;
+  /** Reports the tick with the split as it stands, so the page can tell whether everyone has now paid. */
+  onPaid?: (name: string, paid: boolean, result: SplitResult) => void;
   onExtras?: (e: Extras, mode: SplitMode) => void;
   /** What sits beside the shares: the transfer QR of whoever is selected. */
   aside?: (share: { name: string; amount: number } | undefined) => ReactNode;
@@ -72,7 +73,7 @@ export default function SplitTool({ seed, payer, extras, mode: startMode = "orde
       <div className="flex flex-col gap-6">
         <div className={`${panel} p-6`}>
           <ShareRows people={people} amounts={result.shares.map((s) => s.amount)} mode={mode} editable={editable} paid={paid} selected={selected}
-            onSelect={setSelected} onPerson={edit} onRemove={remove} onPaid={onPaid} />
+            onSelect={setSelected} onPerson={edit} onRemove={remove} onPaid={onPaid && ((n, p) => onPaid(n, p, result))} />
           {editable && (
             <button type="button" onClick={add} className={`${btnSoft} ${btnSmall} mt-4`}><Icon name="plus" size={16} /> {addLabel}</button>
           )}
