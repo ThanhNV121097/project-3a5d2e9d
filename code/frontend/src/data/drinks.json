@@ -1,0 +1,11 @@
+[
+  {"id": "d-ca-phe-sua-da", "name": "Cà phê sữa đá", "note": "Iced coffee with condensed milk", "kind": "coffee", "price": 35000, "image": "/images/drinks-ca-phe-sua-da.webp", "updated_at": "2026-12-01T09:00:00+07:00", "_source": "assumed", "_picture": "stand-in"},
+  {"id": "d-tra-sua", "name": "Trà sữa trân châu", "note": "Milk tea with tapioca pearls", "kind": "milk tea", "price": 45000, "image": "/images/drinks-tra-sua.webp", "updated_at": "2026-12-01T09:00:00+07:00", "_source": "assumed", "_picture": "stand-in"},
+  {"id": "d-tra-dao", "name": "Trà đào cam sả", "note": "Peach tea, orange and lemongrass", "kind": "tea", "price": 52000, "image": "/images/drinks-tra-dao.webp", "updated_at": "2026-12-01T09:00:00+07:00", "_source": "assumed", "_picture": "stand-in"},
+  {"id": "d-matcha", "name": "Matcha latte", "note": "Matcha poured over cold milk", "kind": "tea", "price": 55000, "image": "/images/drinks-matcha.webp", "updated_at": "2026-12-01T09:00:00+07:00", "_source": "assumed", "_picture": "stand-in"},
+  {"id": "d-sinh-to-dau", "name": "Sinh tố dâu", "note": "Strawberry smoothie with cream", "kind": "juice and smoothie", "price": 45000, "image": "/images/drinks-sinh-to-dau.webp", "updated_at": "2026-12-01T09:00:00+07:00", "_source": "assumed", "_picture": "stand-in"},
+  {"id": "d-nuoc-cam", "name": "Nước cam vắt", "note": "Fresh-pressed orange juice", "kind": "juice and smoothie", "price": 49000, "image": "/images/drinks-nuoc-cam.webp", "updated_at": "2026-12-01T09:00:00+07:00", "_source": "assumed", "_picture": "stand-in"},
+  {"id": "d-tra-trai-cay", "name": "Trà trái cây", "note": "Iced fruit tea with fresh slices", "kind": "tea", "price": 48000, "image": "/images/drinks-tra-chanh.webp", "updated_at": "2026-12-01T09:00:00+07:00", "_source": "assumed", "_picture": "stand-in"},
+  {"id": "d-soda-chanh", "name": "Soda chanh", "note": "Lime soda with mint, sweet or sour", "kind": "soda", "price": 39000, "image": "/images/drinks-soda-chanh.webp", "updated_at": "2026-12-01T09:00:00+07:00", "_source": "assumed", "_picture": "stand-in"},
+  {"id": "d-cappuccino", "name": "Cappuccino", "note": "Espresso with thick milk foam", "kind": "coffee", "price": 49000, "image": "/images/drinks-latte.webp", "updated_at": "2026-12-01T09:00:00+07:00", "_source": "assumed", "_picture": "stand-in"}
+]
