@@ -38,7 +38,7 @@ export default function ReminderPanel({ meetup }: { meetup: Meetup }) {
             className={`${chip} ${meetup.reminder_channel === c ? chipOn : ""}`}>{c === "zalo" ? <SocialIcon network="zalo" size={14} /> : <Icon name="mail" size={14} />}{channelWords[c]}</button>
         ))}
       </div>
-      {failed && <T k="pages.meetup.reminders.failed" as="p" className="mt-3 text-sm text-danger" role="alert" />}
+      {failed && <p role="alert" className="mt-3 text-sm text-danger"><T k="pages.meetup.reminders.failed" /></p>}
       <AfterLaunch className="mt-6">
         <button type="button" className={`${btnOutline} ${btnSmall}`}><Icon name="notify" size={14} /><T k="pages.meetup.reminders.test" /></button>
       </AfterLaunch>
