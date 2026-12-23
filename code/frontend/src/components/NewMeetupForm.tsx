@@ -4,8 +4,7 @@ import { T, useContent } from "../editable";
 import { useCollection } from "../data";
 import { businessNow } from "../lib/format";
 import { addDays } from "../lib/meetups";
-import { createMeetup, MAX_VENUES, MeetupFieldError } from "../lib/mock/create-a-meetup-and-invite-link-meetups";
-import { useSession } from "../lib/session";
+import { createMeetup, MAX_VENUES, MeetupFieldError } from "../lib/create-a-meetup-and-invite-link-meetups";
 import { btnPrimary, chip, chipOn, field, fieldLabel, h2, panel, wrap } from "../lib/ui";
 import type { Venue } from "../lib/types";
 import Icon, { type IconName } from "./Icon";
@@ -37,7 +36,6 @@ function Refusal({ at, problem, id }: { at: string; problem: Problem | null; id:
 }
 
 export default function NewMeetupForm({ onCreated }: { onCreated: (made: { id: string; code: string }) => void }) {
-  const session = useSession();
   const [params] = useSearchParams();
   const venues = useCollection<Venue>("venues", { pageSize: 20 });
   const today = businessNow().day;
@@ -55,7 +53,7 @@ export default function NewMeetupForm({ onCreated }: { onCreated: (made: { id: s
     setBusy(true);
     setProblem(null);
     try {
-      onCreated(await createMeetup({ title, description, slots, venues: picked, organizer: session?.name ?? "" }));
+      onCreated(await createMeetup({ title, description, slots, venues: picked }));
     } catch (err) {
       setProblem(err instanceof MeetupFieldError ? { field: err.field, key: err.key } : { field: "form", key: "pages.newmeetup.errors.failed" });
       setBusy(false);
