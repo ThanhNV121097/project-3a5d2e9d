@@ -7,6 +7,7 @@ import { signOut, useSession } from "../lib/session";
 import { BANKS, vietQrPayload } from "../lib/vietqr";
 import { btnOutline, btnPrimary, chip, chipOn, field, fieldLabel, panel, wrap } from "../lib/ui";
 import Icon from "../components/Icon";
+import SocialIcon from "../components/SocialIcon";
 import PageHead from "../components/PageHead";
 import QrCard from "../components/QrCard";
 import Select from "../components/Select";
@@ -41,8 +42,8 @@ export default function Account() {
           <p className="text-sm text-ink-soft"><T k="pages.account.signedIn" /> <span className="font-semibold text-ink">{session?.name}</span></p>
           <button type="button" onClick={() => { signOut(); navigate("/"); }} className={btnOutline}><Icon name="logout" size={16} /><T k="pages.account.signOut" /></button>
         </PageHead>
-        <div className="mt-12 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <div className={`${panel} p-6 sm:p-8`}>
+        <div className="mt-12 grid grid-cols-[minmax(0,1fr)] items-stretch gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div className={`${panel} flex flex-col p-6 sm:p-8`}>
             <T k="pages.account.bank.title" as="h2" className="text-xl font-semibold" />
             <T k="pages.account.bank.text" as="p" className="mt-2 max-w-[52ch] text-ink-soft" />
             <div className="mt-6 grid gap-5 sm:grid-cols-[minmax(0,1fr)_200px]">
@@ -61,26 +62,26 @@ export default function Account() {
                 </div>
                 <div className="flex items-center gap-4">
                   <button type="button" data-testid="save-bank" onClick={saveBank} className={btnPrimary}><T k="pages.account.bank.save" /></button>
-                  {saved === "bank" && <span role="status" className="flex items-center gap-2 text-sm text-accent"><Icon name="check" size={16} /><T k="pages.account.bank.saved" /></span>}
+                  {saved === "bank" && <span role="status" className="flex items-center gap-2 text-sm"><Icon name="check" size={16} className="text-accent" /><T k="pages.account.bank.saved" /></span>}
                 </div>
               </div>
               <div className="hidden sm:block"><QrCard payload={payload} name={holder} amount={0} preview testId="bank-preview" /></div>
             </div>
           </div>
-          <div className={`${panel} p-6 sm:p-8`}>
+          <div className={`${panel} flex flex-col p-6 sm:p-8`}>
             <T k="pages.account.reminders.title" as="h2" className="text-xl font-semibold" />
             <T k="pages.account.reminders.text" as="p" className="mt-2 text-ink-soft" />
             <p className={`${fieldLabel} mt-6`}><T k="pages.account.reminders.channel" /></p>
             <div role="radiogroup" className="flex gap-2">
-              {CHANNELS.map((c) => <button key={c} type="button" role="radio" aria-checked={channel === c} onClick={() => setChannel(c)} className={`${chip} ${channel === c ? chipOn : ""}`}>{channels[c]}</button>)}
+              {CHANNELS.map((c) => <button key={c} type="button" role="radio" aria-checked={channel === c} onClick={() => setChannel(c)} className={`${chip} ${channel === c ? chipOn : ""}`}>{c === "zalo" ? <SocialIcon network="zalo" size={14} /> : <Icon name="mail" size={14} />}{channels[c]}</button>)}
             </div>
             <div className="mt-6 flex flex-wrap gap-2">
               <button type="button" aria-pressed={day} onClick={() => setDay(!day)} className={`${chip} ${day ? chipOn : ""}`}><T k="pages.account.reminders.dayBefore" /></button>
               <button type="button" aria-pressed={hour} onClick={() => setHour(!hour)} className={`${chip} ${hour ? chipOn : ""}`}><T k="pages.account.reminders.hourBefore" /></button>
             </div>
-            <div className="mt-8 flex items-center gap-4">
+            <div className="mt-auto flex items-center gap-4 pt-8">
               <button type="button" onClick={saveReminders} className={btnPrimary}><T k="pages.account.reminders.save" /></button>
-              {saved === "reminders" && <span role="status" className="flex items-center gap-2 text-sm text-accent"><Icon name="check" size={16} /><T k="pages.account.reminders.saved" /></span>}
+              {saved === "reminders" && <span role="status" className="flex items-center gap-2 text-sm"><Icon name="check" size={16} className="text-accent" /><T k="pages.account.reminders.saved" /></span>}
             </div>
           </div>
         </div>
