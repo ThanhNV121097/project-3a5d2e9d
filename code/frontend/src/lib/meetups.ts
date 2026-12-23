@@ -18,20 +18,6 @@ export function addDays(day: string, n: number): string {
   return next.toISOString().slice(0, 10);
 }
 
-/** "Friday drinks!" → "friday-drinks-4k7x": a link people can read aloud. */
-export function slugCode(title: string, random: string): string {
-  const slug = title
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/đ/gi, "d")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 12)
-    .replace(/-+$/, "");
-  return `${slug || "meetup"}-${random}`;
-}
-
 /** Everyone but the person who paid, who has not marked their share paid. */
 export function owing(m: Pick<Meetup, "people" | "payer" | "paid">): string[] {
   return m.people.filter((p) => p !== m.payer && !m.paid.includes(p));
