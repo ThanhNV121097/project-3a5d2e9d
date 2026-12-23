@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"slices"
 	"sort"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -324,12 +323,6 @@ func (s *Store) AddOrder(ctx context.Context, in *orderAdd) ([]string, error) {
 	return ids, nil
 }
 
-// adminLines is the owner's cart: the same lines, validated and stored the
-// same way, with no allowance used.
-func parseLines(b body) (*orderAdd, error) {
-	return parseAddOrder(b)
-}
-
 // Created is a record a visitor just made, read back in full for them — the
 // meetup's organizer would read it, and the author made it.
 func (s *Store) Created(ctx context.Context, c *collection, id string) (map[string]any, error) {
@@ -345,5 +338,3 @@ func hasLines(b body) bool {
 	_, ok := b["lines"]
 	return ok
 }
-
-var _ = strings.TrimSpace
