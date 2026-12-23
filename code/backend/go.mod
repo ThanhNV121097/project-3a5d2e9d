@@ -1,3 +1,19 @@
 module github.com/ThanhNV121097/project-3a5d2e9d/backend
 
-go 1.26
+go 1.26.0
+
+require (
+	github.com/gen2brain/webp v0.6.4
+	github.com/jackc/pgx/v5 v5.13.0
+	golang.org/x/crypto v0.62.0
+	golang.org/x/image v0.49.0
+)
+
+require (
+	github.com/ebitengine/purego v0.10.1 // indirect
+	github.com/jackc/pgpassfile v1.0.0 // indirect
+	github.com/jackc/pgservicefile v0.0.0-20240606120523-5a60cdf6a761 // indirect
+	github.com/jackc/puddle/v2 v2.2.3 // indirect
+	golang.org/x/sync v0.25.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
+)
