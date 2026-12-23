@@ -163,7 +163,12 @@ Behaviour:
 
 1. `POST /v1/<collection>` adds a record; the server makes its id, `created_at` and `updated_at` and answers it.
 2. `PUT /v1/<collection>/<id>` changes it and sets `updated_at`; `DELETE` removes it.
-3. Every one of these answers 401 without the owner's session — including a PUT or DELETE of an existing record.
+3. On these generic routes every `POST` (except the public adds of DATA-005), `PUT` and `DELETE` answers 401 without the owner's (admin) session — including a PUT or DELETE of an existing record — and 403 with an organizer's session. An edit token is not accepted on them.
+7. **Write precedence.** Writes belong to three families, and a request is judged by the family of the route it reaches, in this order of credentials: the admin session, then organizer ownership, then the edit token.
+   - Generic routes (this module): the admin session only (pt 3).
+   - Organizer endpoints of `meetups`, `orders` and `billing` (create a meetup, lock, reminder channel, lock orders, bill, split mode, paid ticks): the session of the meetup's own organizer, or the admin's. No session answers 401; another organizer's session answers 404 on the meetup as that module's criteria say; a guest's token answers 403.
+   - Guest endpoints of `meetups` and `orders` (own answer, own RSVP, own order lines): the edit token of that name on that meetup, or the admin's session. A missing or wrong token on an existing record answers 403, never 401, because a guest has no sign-in to be asked for.
+   The same request therefore has one status: a `PUT /v1/responses/<id>` with no session answers 401 whether or not a token is sent; the guest's own change goes to the guest endpoint, where a missing token answers 403.
 4. A value longer than the schema's `max`, or a field the schema does not name, is refused with 422 naming the field; nothing is stored.
 5. A reference field (`ref:<collection>`) must point to an existing record, else 422 naming the field.
 6. A `readonly` field (`updated_at`, `code`, orders.price) cannot be set by the caller; the server fills it.
