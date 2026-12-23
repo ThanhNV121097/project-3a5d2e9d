@@ -46,6 +46,9 @@ func run() error {
 	if err := auth.Seed(ctx, pool); err != nil {
 		return err
 	}
+	if err := admin.Seed(ctx, pool); err != nil {
+		return err
+	}
 	auth.StartPurge(ctx, pool)
 
 	srv := &http.Server{
