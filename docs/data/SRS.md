@@ -14,8 +14,10 @@ Today the pages read six collections — drinks, venues, menu_items, meetups, re
 
 | Actor | Who they are | What they may do in this module |
 |---|---|---|
-| Visitor | Anyone, no session | Read any collection and record; add (POST only) a record to a collection a public page adds to, within the rate limit |
-| Owner | The site's admin, signed in at `/admin/sign-in` | Everything a visitor may, plus add, change and delete any record, and upload a picture, without the rate limit |
+| Visitor | Anyone, no session | Read what the read-visibility rule of DATA-003 pt 4 allows (venues, menu items and drinks in full; a meetup's public fields only with its invite code; the sample records); add (POST only) to `responses` and `orders`, within the rate limit |
+| Guest with an edit token | A person who answered or ordered on a meetup by invite link (MTG-005) | Read their own answer and order lines; change them only through the module endpoints, never the generic routes |
+| Organizer | Signed-in account (`auth`) | Read every field of the meetups they created and of those meetups' responses and orders; write only through the module endpoints of `meetups`, `orders` and `billing` |
+| Owner | The site's admin, signed in at `/admin/sign-in` | Read every record in full; add, change and delete any record through the generic routes, and upload a picture, without the rate limit |
 | Frontend data layer | `src/data/index.ts` | Reads through the API, writes with the session cookie |
 
 "The owner's session" in this document is the admin session of the `admin` module. An organizer's account session (`auth` module) does not unlock these generic writes; organizers write through their own module's endpoints.
