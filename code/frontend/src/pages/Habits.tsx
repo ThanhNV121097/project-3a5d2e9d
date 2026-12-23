@@ -13,6 +13,7 @@ import HeatGrid from "../components/HeatGrid";
 import HistoryTable from "../components/HistoryTable";
 import PageHead from "../components/PageHead";
 import Select from "../components/Select";
+import SuggestionPanel from "../components/SuggestionPanel";
 
 const sum = (d: Debt[]) => d.reduce((n, x) => n + x.amount, 0);
 
@@ -73,6 +74,7 @@ export default function Habits() {
             <Figure k="pages.habits.figures.owes">{formatPrice(sum(h.owes))}</Figure>
             <Figure k="pages.habits.figures.owed">{formatPrice(sum(h.owed))}</Figure>
           </div>
+          {past.length >= 2 && <div className="mt-8"><SuggestionPanel key={me} person={me} /></div>}
           <div className="mt-8 grid grid-cols-[minmax(0,1fr)] items-stretch gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <div className={`${panel} p-4 sm:p-8`}>
               <T k="pages.habits.free.title" as="h2" className="text-xl font-semibold" />
