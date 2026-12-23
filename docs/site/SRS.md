@@ -71,7 +71,7 @@ Behaviour:
 
 | Case | Condition | Expected behaviour |
 |---|---|---|
-| Permission | A signed-out visitor clicks the "Your account" button | The visitor lands on `/sign-in` (the route guard of the `auth` module); the shell itself shows no error |
+| Permission | A signed-out visitor follows the account link | The visitor lands on `/sign-in`; the shell itself shows no error |
 | — | Other cases | Not applicable: the shell reads no records and has no error state in the approved design |
 
 **Data touched** — none stored; reads `content.json` keys `nav.*`, `footer.*`, `contact.*`, `credits.label`.
