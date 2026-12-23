@@ -49,7 +49,21 @@
       "none": "Nothing yet",
       "venue": "Meetups by venue"
     },
+    "extras": {
+      "answers": "Answers collected",
+      "answersNote": "survey answers from guests",
+      "going": "Going",
+      "noAnswer": "No answer",
+      "notGoing": "Not going",
+      "outstanding": "Outstanding",
+      "outstandingNote": "unpaid shares on settled bills",
+      "rsvp": "Going or not going",
+      "status": "Meetups by status",
+      "week": "Meetups created per week",
+      "weekOf": "Week of {date}"
+    },
     "nav": {
+      "backToSite": "Back to the site",
       "drinks": "Featured drinks",
       "groupCatalogue": "Catalogue",
       "groupMeetups": "Meetups",
@@ -71,6 +85,16 @@
     },
     "preview": {
       "title": "The overview, at a glance"
+    },
+    "signIn": {
+      "busy": "Signing in…",
+      "email": "Email",
+      "emailPlaceholder": "you@example.com",
+      "limited": "Too many attempts. Try again in a few minutes.",
+      "password": "Password",
+      "refused": "That email and password do not match an admin account.",
+      "submit": "Sign in",
+      "unreachable": "Sign-in could not be completed. Check your connection and try again."
     },
     "signInAlt": "A laptop and a mug of black coffee on a wooden desk",
     "signInPoints": [
@@ -97,6 +121,12 @@
       "organizers": "Organizers",
       "paid": "Bills fully paid",
       "paidNote": "of {n} settled"
+    },
+    "status": {
+      "orders-locked": "Orders locked",
+      "polling": "Collecting answers",
+      "scheduled": "Time and venue locked",
+      "settled": "Settled"
     },
     "title": "Chốt admin"
   },
