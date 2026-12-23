@@ -1,3 +1,4 @@
+import { toSlot } from "./slots";
 import type { Meetup, MeetupStatus } from "./types";
 
 /** Survey → time and venue → drinks → settle up. The number is the step a meetup is on; earlier steps are done. */
@@ -36,8 +37,12 @@ export function owing(m: Pick<Meetup, "people" | "payer" | "paid">): string[] {
   return m.people.filter((p) => p !== m.payer && !m.paid.includes(p));
 }
 
-/** When the two reminders go out, as timestamps (a number is read on the Vietnam clock). */
-export function reminderTimes(finalSlot: string): { dayBefore: number; hourBefore: number } {
+/** When the two reminders go out, written as Vietnam-clock slots like every other time on the site. */
+export function reminderTimes(finalSlot: string): { dayBefore: string; hourBefore: string } {
   const at = new Date(finalSlot).getTime();
-  return { dayBefore: at - 24 * 3_600_000, hourBefore: at - 3_600_000 };
+  const slotAt = (ms: number) => {
+    const wall = new Date(ms + 7 * 3_600_000).toISOString();
+    return toSlot(wall.slice(0, 10), wall.slice(11, 16));
+  };
+  return { dayBefore: slotAt(at - 24 * 3_600_000), hourBefore: slotAt(at - 3_600_000) };
 }
