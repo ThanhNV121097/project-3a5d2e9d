@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useContent } from "../editable";
-import { adminSignIn, type SignInResult } from "../lib/mock/admin-sign-in-and-overview-figures-dashboard";
+import { adminSignIn, type SignInResult } from "../lib/admin-sign-in-and-overview-figures-dashboard";
 import { signIn } from "../lib/session";
 import { Button, Field, Input } from "./admin";
 
@@ -18,14 +18,14 @@ export default function AdminSignInForm() {
     e.preventDefault();
     setBusy(true);
     setProblem("");
-    const result = await adminSignIn(email, password);
+    const outcome = await adminSignIn(email, password);
     setBusy(false);
-    if (result === "ok") {
-      signIn(email, undefined, "admin");
+    if (outcome.result === "ok") {
+      signIn(outcome.account.email, outcome.account.name, "admin");
       navigate("/admin");
       return;
     }
-    setProblem(result);
+    setProblem(outcome.result);
   }
 
   return (
