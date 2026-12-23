@@ -1,7 +1,6 @@
 import { Link } from "react-router-dom";
 import { T, useContent } from "../editable";
 import { currentStep } from "../lib/meetups";
-import { fill } from "../lib/text";
 import { slotLabel } from "../lib/when";
 import { btnPrimary, btnSmall, chip, chipOn, panel } from "../lib/ui";
 import type { Meetup } from "../lib/types";
@@ -11,8 +10,6 @@ import Icon from "./Icon";
 export default function MeetupSummary({ meetup: m, venue, answered }: { meetup: Meetup; venue?: string; answered: number }) {
   const days = useContent<string[]>("time.days");
   const steps = useContent<string[]>("pages.meetups.steps");
-  const answeredText = useContent<string>("pages.meetups.answered");
-  const peopleText = useContent<string>("pages.meetups.people");
   const step = currentStep(m.status);
   return (
     <article data-record={`meetups:${m.id}`} className={`${panel} flex flex-col gap-6 p-6 sm:p-8`}>
@@ -32,7 +29,11 @@ export default function MeetupSummary({ meetup: m, venue, answered }: { meetup: 
           </li>
         ))}
       </ol>
-      <p className="text-xs tabular-nums text-ink-soft">{fill(answeredText, { n: answered })} · {fill(peopleText, { n: m.people.length })}</p>
+      <p className="flex items-baseline gap-2 tabular-nums">
+        <span data-count="" className="text-3xl font-semibold">{answered}</span>
+        <span className="text-xl text-ink-soft">/ {m.people.length}</span>
+        <T k="pages.meetups.answeredLabel" className="text-sm text-ink-soft" />
+      </p>
     </article>
   );
 }
