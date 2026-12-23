@@ -197,7 +197,7 @@ function cell(spec: FieldSpec, row: Row): ReactNode {
     return <span className="text-ink-soft">—</span>;
   }
   if (spec.type === "price") return formatPrice(value as number);
-  if (spec.type === "datetime") return formatDateTime(text(value));
+  if (spec.type === "datetime") return formatDateTime(text(value), "medium");
   if (spec.type === "bool") return <Badge tone={value ? "good" : "off"}>{value ? "Yes" : "No"}</Badge>;
   if (spec.options) {
     const found = spec.options.find(([v]) => v === text(value));
@@ -207,7 +207,7 @@ function cell(spec: FieldSpec, row: Row): ReactNode {
   // Category column is this system's own key on the screen of somebody who
   // has never heard of it.
   if (spec.type.startsWith("ref:")) return nameIn(spec.type.slice("ref:".length), value);
-  if (dated(spec.key)) return formatDate(text(value));
+  if (dated(spec.key)) return formatDate(text(value), "medium");
   // At most 32 characters wide; <DataTable> clamps it to two lines and lets
   // it break anywhere. One unbroken line (it was `truncate`) cannot narrow,
   // so six of them pushed the table's last columns off the screen.

@@ -151,7 +151,7 @@ function PriceControl({ spec, value, error, onChange }: ControlProps) {
 function ReadOnly({ spec, value }: ControlProps) {
   const shown =
     value === undefined || value === null || value === "" ? "—"
-      : spec.type === "datetime" ? formatDateTime(String(value))
+      : spec.type === "datetime" ? formatDateTime(String(value), "medium")
         : spec.type === "price" && typeof value === "number" ? formatPrice(value)
           : text(value);
   return (

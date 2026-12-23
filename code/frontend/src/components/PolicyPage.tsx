@@ -1,5 +1,9 @@
+import type { ReactNode } from "react";
 import { T, useContent, useList } from "../editable";
+import { formatDate } from "../lib/format";
+import { h1 } from "../lib/ui";
 import { usePageMeta } from "../seo";
+import Eyebrow from "./Eyebrow";
 
 /**
  * A policy page — returns and refunds, delivery, privacy, terms — read from
@@ -7,7 +11,7 @@ import { usePageMeta } from "../seo";
  *
  *   "policies": { "returns": { "title": "Returns and refunds",
  *     "description": "One sentence for search results.",
- *     "updated": "Last updated 1 December 2026",
+ *     "eyebrow": "Policy", "updated": "2026-12-01",   (a day; shown as "Last updated 1 Dec 2026")
  *     "sections": [{ "heading": "Changed your mind?", "body": "…" }] } }
  *
  * A shop that takes orders has all four, one route each, linked from the
@@ -25,21 +29,33 @@ import { usePageMeta } from "../seo";
  * type, its rules and its colours. open_pr's policy-pages gate refuses a
  * picture here or in a page that draws this.
  */
-export default function PolicyPage({ name, className = "" }: { name: string; className?: string }) {
+export default function PolicyPage({ name, className = "", aside }: { name: string; className?: string; aside?: ReactNode }) {
   const base = `policies.${name}`;
   usePageMeta(`${base}.title`, `${base}.description`);
   const sections = useList<{ heading?: string; body?: string }>(`${base}.sections`);
   const updated = useContent<string | undefined>(`${base}.updated`);
+  const updatedLabel = useContent<string | undefined>("policies.updatedLabel");
+  const eyebrow = useContent<string | undefined>(`${base}.eyebrow`);
   return (
-    <article className={`mx-auto w-full max-w-prose px-6 py-16 md:py-24 ${className}`} data-policy={name}>
-      <T k={`${base}.title`} as="h1" className="font-display text-4xl text-ink md:text-5xl" />
-      {updated && <T k={`${base}.updated`} as="p" className="mt-4 text-sm text-ink-soft" />}
-      {sections.map((s, i) => (
-        <section key={i} className="mt-10">
-          {s.heading && <T k={`${base}.sections.${i}.heading`} as="h2" className="font-display text-2xl text-ink" />}
-          {s.body && <T k={`${base}.sections.${i}.body`} as="p" className="mt-3 whitespace-pre-line leading-relaxed text-ink" />}
-        </section>
-      ))}
+    <article className={`w-full ${className}`} data-policy={name}>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,17rem)] lg:items-end lg:gap-12">
+        <div className="min-w-0">
+          {eyebrow && <Eyebrow k={`${base}.eyebrow`} />}
+          <T k={`${base}.title`} as="h1" className={`${eyebrow ? "mt-6" : ""} break-words ${h1}`} />
+          {updated && (
+            <p className="mt-4 text-sm text-ink-soft">{updatedLabel} <span className="tabular-nums">{formatDate(updated, "medium") || updated}</span></p>
+          )}
+        </div>
+        {aside}
+      </div>
+      <div className="mt-12 border-t border-line">
+        {sections.map((s, i) => (
+          <section key={i} className="grid grid-cols-[minmax(0,1fr)] gap-3 border-b border-line py-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12">
+            {s.heading && <T k={`${base}.sections.${i}.heading`} as="h2" className="break-words text-xl font-semibold leading-snug" />}
+            {s.body && <T k={`${base}.sections.${i}.body`} as="p" className="max-w-[60ch] whitespace-pre-line leading-relaxed lg:col-start-2" />}
+          </section>
+        ))}
+      </div>
     </article>
   );
 }

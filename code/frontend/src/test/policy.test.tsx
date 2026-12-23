@@ -4,7 +4,9 @@ import { render } from "@testing-library/react";
 const store: Record<string, unknown> = {
   "site.name": "Cỏ May",
   "policies.returns.title": "Returns and refunds",
-  "policies.returns.updated": "Last updated 1 December 2026",
+  "policies.returns.eyebrow": "Policy",
+  "policies.returns.updated": "2026-12-01",
+  "policies.updatedLabel": "Last updated",
   "policies.returns.sections": [
     { heading: "Changed your mind?", body: "Send it back within 7 days." },
     { heading: "Damaged on arrival", body: "Photograph it and message us." },
@@ -21,6 +23,7 @@ vi.mock("../editable", async () => {
   const { createElement } = await import("react");
   const get = (k: string) => store[k];
   return {
+    content: () => ({ site: { locale: "vi-VN" } }),
     useContent: get,
     useList: (k: string) => (Array.isArray(store[k]) ? store[k] : []),
     T: ({ k, as = "span", ...rest }: { k: string; as?: string }) =>
@@ -40,6 +43,14 @@ describe("<PolicyPage>", () => {
     ]);
     expect(container.querySelector('[data-edit="policies.returns.sections.1.body"]')).not.toBeNull();
     expect(document.title).toBe("Returns and refunds — Cỏ May");
+  });
+
+  it("puts the label with its orange rule above the heading and writes the date the site's one way", () => {
+    const { container } = render(<PolicyPage name="returns" />);
+    const label = container.querySelector('[data-edit="policies.returns.eyebrow"]')!;
+    expect(label.compareDocumentPosition(container.querySelector("h1")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(container.textContent).toContain("Last updated 1 Dec 2026");
+    expect(container.textContent).not.toContain("2026-12-01");
   });
 
   it("carries no picture: a policy page is words", () => {
