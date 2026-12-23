@@ -73,6 +73,11 @@ func newEnv(t *testing.T) *env {
 	auth.Register(mux, auth.Deps{Pool: pool, SignUps: ratelimit.New(100, time.Hour), Failures: failures})
 	Register(mux, Deps{Pool: pool, Failures: failures, Organizer: organizers})
 	e := &env{t: t, pool: pool, handler: apikit.RequestID(apikit.PathGuard(mux))}
+	// The migrations seed the sample meetups and venues; the figures are
+	// worked out here from rows the test chose.
+	e.exec(`DELETE FROM meetups`)
+	e.exec(`DELETE FROM menu_items`)
+	e.exec(`DELETE FROM venues`)
 	for _, a := range [][3]string{{adminEmail, "admin", adminPass}, {orgEmail, "organizer", orgPassword}} {
 		hash, err := password.Hash(a[2])
 		if err != nil {
