@@ -73,7 +73,7 @@
         {"key": "area", "label": "Area", "type": "text", "max": 60},
         {"key": "budget", "label": "Budget per drink", "type": "text", "options": [["under-40", "Under 40.000 ₫"], ["40-60", "40.000–60.000 ₫"], ["60-90", "60.000–90.000 ₫"], ["over-90", "Over 90.000 ₫"]]},
         {"key": "favourite", "label": "Usual drink", "type": "text", "max": 80},
-        {"key": "dietary", "label": "Allergies or diet", "type": "text", "max": 120},
+        {"key": "dietary", "label": "Allergies or diet", "type": "text", "max": 120, "private": true},
         {"key": "rsvp", "label": "Going?", "type": "text", "options": [["going", "Going"], ["not-going", "Not going"], ["pending", "No answer yet"]]},
         {"key": "updated_at", "label": "Updated", "type": "text", "max": 40, "readonly": true}
       ]
