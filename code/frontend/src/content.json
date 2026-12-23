@@ -68,6 +68,20 @@
       "responses": "Survey answers",
       "venues": "Venues"
     },
+    "signInPoints": [
+      {
+        "icon": "bookings",
+        "text": "Meetups and who answered"
+      },
+      {
+        "icon": "cart",
+        "text": "Drink orders and bills"
+      },
+      {
+        "icon": "store",
+        "text": "Venues and their menus"
+      }
+    ],
     "signInText": "For the people who run Chốt. Organizers and guests do not sign in here.",
     "signInTitle": "Admin sign in",
     "stats": {
@@ -193,6 +207,20 @@
       "label": "Start a meetup"
     },
     "eyebrow": "Meetups for friends and colleagues",
+    "facts": [
+      {
+        "icon": "people",
+        "text": "Guests need no account"
+      },
+      {
+        "icon": "hours",
+        "text": "Times on the Vietnam clock"
+      },
+      {
+        "icon": "cash",
+        "text": "Every price in VND"
+      }
+    ],
     "from": "from",
     "headline": "Plan the meetup. Order the drinks. Split the bill.",
     "sub": "One invite link for the whole group. Friends answer a few questions, you lock the time and the café, and the bill splits itself.",
@@ -364,7 +392,8 @@
         "drinks": "Drinks",
         "label": "Your steps",
         "pay": "Pay"
-      }
+      },
+      "tab": "Invitation to {title}"
     },
     "joinorder": {
       "description": "Choose your drink, size, sugar and ice for the meetup.",
@@ -400,6 +429,7 @@
         "text": "Your order is in. You can change it until {organizer} locks the orders.",
         "title": "Thanks, {name}"
       },
+      "tab": "Your drinks for {title}",
       "title": "Pick your drink"
     },
     "joinpay": {
@@ -411,6 +441,7 @@
       "lede": "Scan to pay, or transfer by hand. {organizer} ticks you off when it arrives.",
       "missing": "This invite link does not work",
       "paid": "Paid",
+      "tab": "Your share of {title}",
       "title": "What you owe",
       "to": "To {payer} for {title}",
       "waiting": "Waiting for {payer} to confirm",
@@ -480,6 +511,7 @@
     },
     "meetups": {
       "answered": "{n} answered",
+      "answeredLabel": "answered",
       "cols": {
         "date": "Date",
         "name": "Meetup",
@@ -505,6 +537,7 @@
       "owing_one": "1 still owes",
       "paidAll": "All paid",
       "people": "{n} people",
+      "peopleLabel": "people",
       "steps": [
         "Survey",
         "Time and venue",
@@ -522,6 +555,7 @@
       "forMeetup": "For {title}, paid by {payer}",
       "lede": "Enter the bill, choose how to split it, and tick people off as they pay.",
       "missing": "We could not find this meetup",
+      "tab": "Split and pay for {title}",
       "title": "Who owes what",
       "waiting": "{n} people still to pay",
       "waiting_one": "1 person still to pay"
@@ -585,6 +619,7 @@
       },
       "missing": "We could not find this meetup",
       "noOrder": "No order yet",
+      "tab": "Drinks for {title}",
       "title": "What everyone is drinking",
       "total": "Total",
       "views": {
@@ -662,7 +697,9 @@
     },
     "venues": {
       "all": "All",
+      "cheapest": "cheapest drink",
       "count": "{n} venues",
+      "countLabel": "venues",
       "count_one": "1 venue",
       "description": "Cafés, tea houses and street stalls for a group meetup, with their menus and prices.",
       "eyebrow": "Venues",
