@@ -69,6 +69,10 @@
       "responses": "Survey answers",
       "venues": "Venues"
     },
+    "preview": {
+      "title": "The overview, at a glance"
+    },
+    "signInAlt": "A laptop and a mug of black coffee on a wooden desk",
     "signInPoints": [
       {
         "icon": "bookings",
