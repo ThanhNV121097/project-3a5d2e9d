@@ -109,7 +109,7 @@ Behaviour:
    - "Meetups": the number of meetups ever created, with the note "{n} in progress" (n = meetups not settled), linking to `/admin/meetups`;
    - "Organizers": the number of distinct organizers who created a meetup;
    - "Cups ordered": the total of cups over all orders, with the note "across {n} orders", linking to `/admin/orders`;
-   - "Bills fully paid": settled meetups on which every share is marked paid, with the note "of {n} settled".
+   - "Bills fully paid": settled meetups on which every person other than the payer is marked paid, with the note "of {n} settled". A meetup becomes settled only when everyone has paid (BILL-003 pt 4), so the two figures are equal in normal use and differ only for a row the admin set to settled in the management list without the ticks.
 2. Three charts as ranked bar lists: "Meetups by month" (by the month of the locked time, or of the first proposed time when not locked), "Cups by kind of drink", "Meetups by venue" (the locked venue; meetups without one are not counted). A chart with nothing to show reads "Nothing yet".
 3. The plan also asks for these figures, shown with the same card and bar-list pieces under the four cards (open question 2): meetups by status (Collecting answers, Time and venue locked, Orders locked, Settled); answers collected (survey responses); going / not going / no answer counts; "Outstanding", the VND still unpaid on bills (the total of shares of people other than the payer not marked paid, over meetups with a saved split); and meetups created per week.
 4. Every figure is computed by the server over all records, not over one page of a list; counts update when the underlying records change (a reload shows them).
