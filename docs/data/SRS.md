@@ -169,9 +169,9 @@ Behaviour:
    - Organizer endpoints of `meetups`, `orders` and `billing` (create a meetup, lock, reminder channel, lock orders, bill, split mode, paid ticks): the session of the meetup's own organizer, or the admin's. No session answers 401; another organizer's session answers 404 on the meetup as that module's criteria say; a guest's token answers 403.
    - Guest endpoints of `meetups` and `orders` (own answer, own RSVP, own order lines): the edit token of that name on that meetup, or the admin's session. A missing or wrong token on an existing record answers 403, never 401, because a guest has no sign-in to be asked for.
    The same request therefore has one status: a `PUT /v1/responses/<id>` with no session answers 401 whether or not a token is sent; the guest's own change goes to the guest endpoint, where a missing token answers 403.
-4. A value longer than the schema's `max`, or a field the schema does not name, is refused with 422 naming the field; nothing is stored.
-5. A reference field (`ref:<collection>`) must point to an existing record, else 422 naming the field.
-6. A `readonly` field (`updated_at`, `code`, orders.price) cannot be set by the caller; the server fills it.
+5. A value longer than the schema's `max`, or a field the schema does not name, is refused with 422 naming the field; nothing is stored.
+6. A reference field (`ref:<collection>`) must point to an existing record, else 422 naming the field.
+7. A `readonly` field (`updated_at`, `code`, orders.price) cannot be set by the caller; the server fills it.
 
 **Acceptance criteria**
 
