@@ -23,7 +23,7 @@ function Share({ meetup, name, code }: { meetup: Meetup; name: string; code: str
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
       <MyShare meetup={meetup} me={s.me} share={s.share} paid={s.paid} entered={s.entered} mine={s.mine} items={items.items} />
-      <QrCard payload={s.payload} name={s.me} amount={s.share} testId="my-qr" />
+      <QrCard payload={s.payload} name={s.me} amount={s.share} testId="my-qr" nothing={s.paid || s.share === 0} />
     </div>
   );
 }
