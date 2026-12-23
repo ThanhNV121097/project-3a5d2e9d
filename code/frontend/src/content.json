@@ -280,6 +280,7 @@
         "need": "Add your name and a drink first.",
         "remove": "Remove",
         "send": "Send my order",
+        "taken": "Someone with this name has already ordered. Use a different name.",
         "title": "Your order",
         "total": "Total"
       },
@@ -303,7 +304,8 @@
       "title": "What you owe",
       "to": "To {payer} for {title}",
       "waiting": "Waiting for {payer} to confirm",
-      "whoami": "Who are you?"
+      "whoami": "Who are you?",
+      "youPaid": "You paid the bill, so there is nothing to transfer."
     },
     "meetup": {
       "back": "Back to my meetups",
