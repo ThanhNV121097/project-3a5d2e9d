@@ -172,7 +172,7 @@ Behaviour:
 
 1. After sending, the panel shows "Thanks, {name}" with the text "Your order is in. You can change it until {organizer} locks the orders.", the lines (cups × name, choices, price), a button "Change my order" and a button "See my share" to `/join/:code/pay`.
 2. "Change my order" brings the lines back into the draft, where cups can be changed and lines removed; sending again replaces the person's earlier lines in one step (nothing is left half-saved). A whole order cannot be sent empty, so the page offers no way to cancel it entirely (open question 2).
-3. The same edit token as MTG-005 proves ownership: another device cannot change or replace this name's lines (403), the organizer included; only the admin lists can.
+3. The same edit token as MTG-005 proves ownership: another device cannot change or replace this name's lines (403), the organizer included; only the admin lists can. The replacement goes to the order endpoint of this module, which judges the token (a missing or wrong one is 403); the generic `PUT` or `DELETE` answers 401 without the admin session (DATA-004 pt 4). A replacement is not an add and does not count toward the rate limit (DATA-005 pt 2). A guest reads back only their own lines (DATA-003 pt 4).
 4. Once the organizer has locked the orders the sent state shows "Orders are locked. Your order is final." and no "Change my order" button; a guest who ordered nothing sees "You did not order a drink.".
 
 **Acceptance criteria**
