@@ -601,7 +601,7 @@ Each line says why no listed instrument can answer it. None of these is a case; 
 | SC-32 | "12ab34" leaves "1234" | AUTH-S-57, AUTH-S-58 |
 | SC-33 | VietQR preview at 1280 px | AUTH-S-59 |
 | SC-34 | Zalo and 1-hour toggle saved; defaults; other device | AUTH-S-60, AUTH-S-61 |
-| SC-35 | Organizer B sees only B's values | AUTH-S-62 |
+| SC-35 | Organizer B sees only B's values | AUTH-S-62, AUTH-S-73 |
 | SC-36 | Sign-out lands on / signed out | AUTH-S-43 |
 | SC-37 | 21-digit number and 61-character holder refused; 20 and 60 accepted | AUTH-S-63, AUTH-S-72 |
 | SC-38 | Save fails: no "Saved", message, previous values kept | AUTH-S-64 |
