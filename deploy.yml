@@ -1,0 +1,116 @@
+# Deployment overlay. Layered on top of docker-compose.yml, never used alone:
+#
+#   docker compose -f docker-compose.yml -f deploy.yml pull
+#   docker compose -f docker-compose.yml -f deploy.yml up -d
+#
+# See scaffold/compose/stateless/deploy.yml for why two services share one
+# hostname split by path, and scaffold/compose/api/deploy.yml for why the
+# project's own postgres does not start here.
+#
+# In short: NEXT_PUBLIC_API_URL is baked into the browser bundle at build time
+# by CI, which does not know the deployment address, so the frontend calls a
+# relative "/api" instead. And one shared Postgres serves every deployed
+# project with a database and role per project, because thirty projects each
+# running their own would be several GB of near-empty servers.
+
+# A note on names, because one deployed page was blank for it.
+#
+# Compose registers each service's name as a DNS alias on EVERY network it
+# joins, and every project on this host joins the same shared `aiteam_edge`.
+# So `backend` resolves, on that network, to every deployed project's backend
+# at once, and Docker's resolver hands them out in turn. hello-word-B's page
+# rendered its greeting from the server with fetch("http://backend:8080/..."),
+# which reached ANOTHER project's backend roughly half the time: /healthz
+# answered ok — every backend has one — and the route 404'd, so the page came
+# back with an empty heading and a 200. The whole story had passed testing,
+# because the local runtime has no shared network and no collision.
+#
+# It is worse than a blank page. A frontend that can reach another project's
+# backend by accident can reach it on purpose, and every one of these
+# applications was written by an LLM from a stakeholder's brief.
+#
+# So the backend takes an alias nothing else can hold, and the server-side
+# address uses that name instead of the ambiguous one. PROJECT_SLUG is already
+# required by this file.
+
+services:
+  backend:
+    ports: !reset []
+    env_file: [.env.deploy]
+    # The project's own postgres is in the `local` profile and does not start
+    # here, so waiting for it is both impossible and pointless — the shared
+    # instance is already running and is not part of this stack. Compose treats
+    # a dependency on an inactive profile as an error rather than a no-op, so
+    # this is required, not tidiness.
+    depends_on: !reset []
+    networks:
+      default:
+      projects:
+      edge:
+        aliases: ["${PROJECT_SLUG:?PROJECT_SLUG is required}-backend"]
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
+      STORAGE_URL: ${DEPLOY_SCHEME:-http}://${PROJECT_SLUG:?PROJECT_SLUG is required}-storage.${DEPLOY_DOMAIN:-localhost}
+    labels:
+      caddy: ${DEPLOY_SCHEME:-http}://${PROJECT_SLUG:?PROJECT_SLUG is required}.${DEPLOY_DOMAIN:-localhost}
+      # Ordered before the frontend's /*: Caddy takes the first handler that
+      # matches. handle_path strips the prefix, so the backend sees /users
+      # rather than /api/users and needs no knowledge of how it is mounted.
+      caddy.1_handle_path: /api/*
+      caddy.1_handle_path.reverse_proxy: "{{upstreams 8080}}"
+
+  frontend:
+    ports: !reset []
+    # Written by the deployer beside these files: the project's own third-party
+    # credentials, as supplied by the stakeholder. Always present, often empty —
+    # a missing env_file is an error, and "this project has no keys" is not.
+    env_file: [.env.deploy]
+    networks: [default, edge]
+    environment:
+      NEXT_PUBLIC_API_URL: /api
+      # Server-side rendering addresses the backend by its project-scoped alias,
+      # never by the bare service name — see the note at the top of this file.
+      API_ORIGIN: http://${PROJECT_SLUG:?PROJECT_SLUG is required}-backend:8080
+    labels:
+      caddy: ${DEPLOY_SCHEME:-http}://${PROJECT_SLUG:?PROJECT_SLUG is required}.${DEPLOY_DOMAIN:-localhost}
+      caddy.2_handle: /*
+      caddy.2_handle.reverse_proxy: "{{upstreams 3000}}"
+
+  # The project's pictures, at a host of their own: what the backend's
+  # internal/upload writes to the uploads volume, served read-only. One level
+  # under the deploy domain (<slug>-storage, not storage.<slug>) so a single
+  # wildcard certificate covers it when the deployment turns https on.
+  storage:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/var/cache/nginx, /var/run, /tmp]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 64m
+    # nocopy, and it is not optional. Started beside the backend, whichever
+    # container mounts a new volume first gives it its directory's owner and
+    # contents; nginx's html directory is root's and holds index.html and
+    # 50x.html, so on Mây Spa (2026-12-16) the volume came out root-owned with
+    # nginx's pages in it and the backend, running as nobody, refused every
+    # upload with "permission denied". With nocopy only the backend's own
+    # /data/uploads (nobody's, empty) can seed it.
+    volumes:
+      - type: volume
+        source: uploads
+        target: /usr/share/nginx/html
+        read_only: true
+        volume:
+          nocopy: true
+    networks: [edge]
+    labels:
+      caddy: ${DEPLOY_SCHEME:-http}://${PROJECT_SLUG:?PROJECT_SLUG is required}-storage.${DEPLOY_DOMAIN:-localhost}
+      caddy.reverse_proxy: "{{upstreams 80}}"
+      caddy.header: "Cache-Control \"public, max-age=31536000, immutable\""
+
+networks:
+  edge:
+    name: aiteam_edge
+    external: true
+  projects:
+    name: aiteam_projects_data
+    external: true

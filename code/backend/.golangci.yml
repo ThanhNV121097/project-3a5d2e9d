@@ -1,0 +1,67 @@
+# The backend's static checks. CI runs this file (the Backend job's Lint step)
+# and so does check_build, with the same command, so a pull request is never
+# red for a reason the author was told was green.
+#
+# EVERY LINTER HERE WAS CALIBRATED ON REAL BACKENDS BEFORE IT WAS TURNED ON.
+# Run against two backends this product built and shipped (project 007ec16a,
+# 140 files and 16 stories; project e87d8873, 47 files), this file reports
+# NOTHING on either. That is the bar: a linter that fires on correct code costs
+# a story a fix round and teaches the author that the gate is noise.
+#
+# What was measured and left out, so nobody adds it back without measuring:
+#   - staticcheck's style checks (ST*, QF*, S1*): 7 findings on 007ec16a, every
+#     one a matter of taste ("could omit type http.Handler").
+#   - noctx: 64 findings across the two, every one httptest.NewRequest in a
+#     test.
+#   - gosec's default rule set: 24 findings, every one false. G101 read the
+#     error message "Wrong email or password." as a hardcoded credential, G124
+#     flagged a session cookie that sets Secure exactly when the request came
+#     over HTTPS (the deployments are http for now, so an unconditional Secure
+#     would break every sign-in), G115 flagged bounded int conversions. Only
+#     the rules below are kept: SQL built by string formatting, weak crypto,
+#     TLS verification switched off, unescaped templates, an unbounded
+#     decompression, a server with no timeouts.
+#
+# Agents cannot write this file (internal/security/path.go). A finding that is
+# genuinely wrong is silenced where it is, with `//nolint:<linter> // <why>`;
+# nolintlint refuses a bare //nolint, so every exception carries its reason
+# and the reviewer reads it.
+version: "2"
+
+linters:
+  default: none
+  enable:
+    - errcheck      # an error dropped on the floor
+    - govet
+    - ineffassign
+    - staticcheck   # bugs only: the style checks are excluded below
+    - unused
+    - bodyclose     # an HTTP response body never closed
+    - sqlclosecheck # rows or statements never closed
+    - rowserrcheck  # rows.Err() never checked after the loop
+    - gosec         # the rules listed under settings only
+    - nolintlint    # every //nolint names its linter and says why
+  settings:
+    staticcheck:
+      checks: ["all", "-ST*", "-QF*", "-S1*"]
+    gosec:
+      includes:
+        - G110 # decompression bomb
+        - G114 # http.ListenAndServe with no timeouts
+        - G201 # SQL built with fmt.Sprintf
+        - G202 # SQL built by concatenation
+        - G203 # template.HTML from unescaped input
+        - G401 # MD5 or SHA1 for a security purpose
+        - G402 # TLS with verification off
+        - G403 # RSA key under 2048 bits
+        - G501 # import crypto/md5
+        - G502 # import crypto/des
+        - G503 # import crypto/rc4
+        - G505 # import crypto/sha1
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
