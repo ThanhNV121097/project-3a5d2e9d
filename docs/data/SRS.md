@@ -183,7 +183,7 @@ Behaviour:
 2. A caller without a session may add at most 20 records an hour across these routes; the 21st is refused with 429 and a message saying to try later.
 3. The owner's session is never limited: the 21st, 100th record an hour is accepted.
 4. The server sets every field a visitor must not choose: id, timestamps, `rsvp` initial value `pending`, and an order's `price` (priced from the menu, ORD-002). A visitor-supplied value for these is ignored.
-5. A visitor cannot PUT or DELETE through this route (401); the edit-token rules of MTG-003 and ORD-004 govern a guest changing their own record.
+5. A visitor cannot PUT or DELETE through this route (401); the edit-token rules of MTG-005 and ORD-004 govern a guest changing their own record.
 
 **Acceptance criteria**
 
