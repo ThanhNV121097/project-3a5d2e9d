@@ -12,6 +12,7 @@ import Icon from "./Icon";
 export default function GuestLocked({ meetup, venue, name, mine }: { meetup: Meetup; venue?: Venue; name: string; mine?: Response }) {
   const days = useContent<string[]>("time.days");
   const rsvp = mine?.rsvp ?? "pending";
+  const settled = meetup.status === "settled";
   const set = (value: Response["rsvp"]) => {
     void saveRecord("responses", { ...(mine ? (mine as unknown as Row) : { id: "", meetup: meetup.id, name, free_slots: [], area: "", budget: "", favourite: "", dietary: "" }), rsvp: value, _source: "owner" } as Row);
   };
@@ -25,8 +26,8 @@ export default function GuestLocked({ meetup, venue, name, mine }: { meetup: Mee
       <div className="mt-8 border-t border-line pt-6">
         <T k="pages.join.locked.rsvp" as="p" className="text-xs font-medium text-ink-soft" />
         <div role="radiogroup" className="mt-3 flex flex-wrap gap-2">
-          <button type="button" role="radio" aria-checked={rsvp === "going"} data-testid="rsvp-going" onClick={() => set("going")} className={`${chip} !h-11 !px-6 ${rsvp === "going" ? chipOn : ""}`}><Icon name="check" size={16} /><T k="pages.join.locked.going" /></button>
-          <button type="button" role="radio" aria-checked={rsvp === "not-going"} data-testid="rsvp-not-going" onClick={() => set("not-going")} className={`${chip} !h-11 !px-6 ${rsvp === "not-going" ? chipOn : ""}`}><Icon name="close" size={16} /><T k="pages.join.locked.notGoing" /></button>
+          <button type="button" role="radio" aria-checked={rsvp === "going"} data-testid="rsvp-going" disabled={settled} onClick={() => set("going")} className={`${chip} !h-11 !px-6 ${rsvp === "going" ? chipOn : ""}`}><Icon name="check" size={16} /><T k="pages.join.locked.going" /></button>
+          <button type="button" role="radio" aria-checked={rsvp === "not-going"} data-testid="rsvp-not-going" disabled={settled} onClick={() => set("not-going")} className={`${chip} !h-11 !px-6 ${rsvp === "not-going" ? chipOn : ""}`}><Icon name="close" size={16} /><T k="pages.join.locked.notGoing" /></button>
         </div>
       </div>
       <div className="mt-8 flex flex-wrap gap-3">
