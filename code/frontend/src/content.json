@@ -56,10 +56,10 @@
       "noAnswer": "No answer",
       "notGoing": "Not going",
       "outstanding": "Outstanding",
-      "outstandingNote": "unpaid shares on settled bills",
+      "outstandingNote": "unpaid shares on saved bills",
       "rsvp": "Going or not going",
       "status": "Meetups by status",
-      "week": "Meetups created per week",
+      "week": "Meetups per week",
       "weekOf": "Week of {date}"
     },
     "nav": {
@@ -90,9 +90,9 @@
       "busy": "Signing in…",
       "email": "Email",
       "emailPlaceholder": "you@example.com",
-      "limited": "Too many attempts. Try again in a few minutes.",
+      "limited": "Too many attempts. Try again later.",
       "password": "Password",
-      "refused": "That email and password do not match an admin account.",
+      "refused": "Email or password is not right.",
       "submit": "Sign in",
       "unreachable": "Sign-in could not be completed. Check your connection and try again."
     },
