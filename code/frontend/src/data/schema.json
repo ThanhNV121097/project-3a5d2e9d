@@ -3,7 +3,7 @@
     "drinks": {
       "label": "Featured drinks",
       "fields": [
-        {"key": "name", "label": "Name", "type": "text", "max": 60, "required": true},
+        {"key": "name", "label": "Name", "type": "text", "max": 24, "required": true},
         {"key": "note", "label": "What it is", "type": "text", "max": 120},
         {"key": "kind", "label": "Kind", "type": "text", "options": ["coffee", "tea", "milk tea", "juice and smoothie", "soda"]},
         {"key": "price", "label": "Typical price", "type": "price", "currency": "VND"},
@@ -45,7 +45,7 @@
       "label": "Meetups",
       "fields": [
         {"key": "title", "label": "Name", "type": "text", "max": 80, "required": true},
-        {"key": "code", "label": "Invite code", "type": "text", "max": 40, "readonly": true},
+        {"key": "code", "label": "Invite code", "type": "text", "max": 20, "readonly": true},
         {"key": "description", "label": "Description", "type": "longtext", "max": 300},
         {"key": "organizer", "label": "Organizer", "type": "text", "max": 60},
         {"key": "status", "label": "Status", "type": "text", "options": [["polling", "Collecting answers"], ["scheduled", "Time and venue locked"], ["orders-locked", "Orders locked"], ["settled", "Settled"]]},
@@ -69,7 +69,7 @@
       "label": "Survey answers",
       "fields": [
         {"key": "meetup", "label": "Meetup", "type": "ref:meetups", "required": true},
-        {"key": "name", "label": "Name", "type": "text", "max": 60, "required": true},
+        {"key": "name", "label": "Name", "type": "text", "max": 30, "required": true},
         {"key": "free_slots", "label": "Free at", "type": "list"},
         {"key": "area", "label": "Area", "type": "text", "max": 60},
         {"key": "budget", "label": "Budget per drink", "type": "text", "options": [["under-40", "Under 40.000 ₫"], ["40-60", "40.000–60.000 ₫"], ["60-90", "60.000–90.000 ₫"], ["over-90", "Over 90.000 ₫"]]},
@@ -83,12 +83,12 @@
       "label": "Drink orders",
       "fields": [
         {"key": "meetup", "label": "Meetup", "type": "ref:meetups", "required": true},
-        {"key": "person", "label": "Person", "type": "text", "max": 60, "required": true},
+        {"key": "person", "label": "Person", "type": "text", "max": 30, "required": true},
         {"key": "item", "label": "Drink", "type": "ref:menu_items", "required": true},
         {"key": "size", "label": "Size", "type": "text", "options": ["M", "L"]},
         {"key": "sugar", "label": "Sugar %", "type": "number"},
         {"key": "ice", "label": "Ice", "type": "text", "options": [["none", "No ice"], ["less", "Less ice"], ["regular", "Regular ice"], ["hot", "Hot"]]},
-        {"key": "note", "label": "Note", "type": "text", "max": 120},
+        {"key": "note", "label": "Note", "type": "text", "max": 50},
         {"key": "qty", "label": "Cups", "type": "number"},
         {"key": "price", "label": "Price per cup", "type": "price", "currency": "VND", "readonly": true},
         {"key": "updated_at", "label": "Updated", "type": "text", "max": 40, "readonly": true}
