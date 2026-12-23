@@ -87,7 +87,7 @@ func (e *env) send(method, path, body, contentType string, cookies ...*http.Cook
 }
 
 func (r reply) cookie() *http.Cookie {
-	for _, c := range r.Result().Cookies() {
+	for _, c := range (&http.Response{Header: r.Header()}).Cookies() {
 		if c.Name == CookieName {
 			return c
 		}
@@ -97,7 +97,6 @@ func (r reply) cookie() *http.Cookie {
 
 // errorOf decodes the error envelope: its code and its first detail.
 func (r reply) errorOf() (code, detailField, detailCode string) {
-	r.Result().Body.Close()
 	var env struct {
 		Error struct {
 			Code      string `json:"code"`
