@@ -29,8 +29,8 @@ export default function HistoryTable({ meetups, venueName }: { meetups: Meetup[]
             return (
               <tr key={m.id} data-record={`meetups:${m.id}`} className="border-b border-line last:border-0">
                 <td className="whitespace-nowrap px-6 py-4 tabular-nums">{formatDate(m.final_slot, "medium")}</td>
-                <td className="min-w-0 px-3 py-4 font-semibold"><span className="line-clamp-2 break-words">{m.title}</span></td>
-                <td className="px-3 py-4 text-ink-soft"><span className="line-clamp-2 break-words">{venueName(m.venue)}</span></td>
+                <td className="min-w-0 break-words px-3 py-4 font-semibold">{m.title}</td>
+                <td className="min-w-0 break-words px-3 py-4 text-ink-soft">{venueName(m.venue)}</td>
                 <td className="px-3 py-4 text-right tabular-nums">{m.people.length}</td>
                 <td className="whitespace-nowrap px-3 py-4 text-right tabular-nums">{formatPrice(m.bill_total)}</td>
                 <td className="whitespace-nowrap px-6 py-4">
