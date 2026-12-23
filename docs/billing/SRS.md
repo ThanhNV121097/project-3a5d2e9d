@@ -239,7 +239,7 @@ Behaviour:
 | AC-6 | A guest's page | The text of the page and the API answer for the guest's share are read | The account number does not appear as text, and the answer holds a payload string but no account-number, bank or holder field |
 | AC-7 | The payer's row selected on the organizer's page | The card renders | "Nothing to transfer for {name}." |
 | AC-8 | An unpaid person with an amount above 0 and no bank account saved | The card renders | The missing state with "Add a bank account" |
-| AC-10 | Device 2 asks for Khanh's share without his token | The API answers | 403 and no payload |
+| AC-9 | Device 2 asks for Khanh's share without his token | The API answers | 403 and no payload |
 | AC-10 | The card | It renders at 390 px | It is 176 px square, centred, with no horizontal page scroll |
 
 **Failure, boundary and permission behaviour**
