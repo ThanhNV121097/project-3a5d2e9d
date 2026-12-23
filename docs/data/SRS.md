@@ -310,8 +310,8 @@ Behaviour:
 |---|---|
 | Performance | `GET /v1/venues?limit=12` answers within 300 ms at p95 on a database holding the seed plus 10,000 orders |
 | Performance | `q=` search over 10,000 records answers within 500 ms at p95 |
-| Security | Every write answers 401 without the owner's session; only the 20-per-hour public add exists without one |
-| Privacy | `responses.dietary` is never returned to a caller who is not the owner or the meetup's organizer |
+| Security | Every generic write answers 401 without the owner's session; the only writes without one are the 20-per-hour public add requests (DATA-005) and the token-judged guest endpoints of `meetups` and `orders` |
+| Privacy | A real meetup's bill fields, responses and orders are read only by its organizer, the admin and (for the caller's own records) the holder of the edit token (DATA-003 pt 4); `responses.dietary` is never returned to anyone else |
 | Integrity | Existing seeded records are byte-for-byte equal to the JSON (names, prices, lists) after migration |
 
 ## 7. Dependencies and assumptions
