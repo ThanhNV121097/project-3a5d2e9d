@@ -1,19 +1,17 @@
 import { useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
-import { T } from "../editable";
+import { T, useContent } from "../editable";
 import { useCollection } from "../data";
 import { businessNow } from "../lib/format";
 import { addDays } from "../lib/meetups";
 import { createMeetup, MAX_VENUES, MeetupFieldError } from "../lib/mock/create-a-meetup-and-invite-link-meetups";
 import { useSession } from "../lib/session";
-import { btnPrimary, chip, chipOn, field, fieldLabel, h2 } from "../lib/ui";
+import { btnPrimary, chip, chipOn, field, fieldLabel, h2, panel, wrap } from "../lib/ui";
 import type { Venue } from "../lib/types";
 import Icon, { type IconName } from "./Icon";
 import InvitePreview from "./InvitePreview";
 import PageHead from "./PageHead";
 import SlotFields, { type SlotDraft } from "./SlotFields";
-import { panel } from "../lib/ui";
-import { useContent } from "../editable";
 
 interface Problem { field: string; key: string }
 
@@ -66,7 +64,7 @@ export default function NewMeetupForm({ onCreated }: { onCreated: (made: { id: s
 
   return (
     <section className="pb-16 pt-10 lg:pb-24">
-      <div className="mx-auto max-w-page px-[var(--gutter)]">
+      <div className={wrap}>
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)] lg:gap-16">
           <div className="flex min-w-0 flex-col gap-12">
             <PageHead page="newmeetup" />
