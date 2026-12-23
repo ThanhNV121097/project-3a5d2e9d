@@ -169,7 +169,7 @@ func (h *handler) signIn(w http.ResponseWriter, r *http.Request) {
 	// A malformed or over-long address cannot be an account's, and is not
 	// counted: no counter key is made for what anybody can type.
 	if emailProblem(email) != "" {
-		password.Check(dummyHash(), in.Password)
+		_ = password.Check(dummyHash(), in.Password)
 		apikit.Write(w, r, invalidCredentials())
 		return
 	}
