@@ -65,7 +65,7 @@ func (f *Failures) Succeeded(key string)                      // removes the mos
 
 Sliding window of timestamps per key (matches the mock's behaviour); same sweep rule as `Limiter` when `maxKeys` is reached. **One instance, shared:** `server` creates `ratelimit.NewFailures(10, 15*time.Minute)` and passes it to both `auth` and `admin` (services §2.7 says the same limiter covers both sign-ins). If the `admin` story has already merged its own counter, `auth` adopts that type unchanged and this file is not added; whichever merges second reuses the first. Key = the normalised email (A5). The 429 is written with `apikit.Write(w, r, apikit.E(429, apikit.CodeRateLimited, "Too many attempts. Try again later."))` plus `Retry-After`, never `ratelimit.Refuse` (its body has no `request_id`; same reasoning as `data` S8).
 
-**Accepted risk, stated:** anyone can lock a known email out of sign-in for 15 minutes by failing ten times (the SRS asks for exactly this). Per-address limiting of sign-in attempts is not added (merged §2.7 limits by email only), so a script rotating emails still costs one bcrypt per attempt; the sign-up limiter and the dummy check bound nothing here. If this is abused the follow-up is a per-address failure counter, a new story.
+**Accepted risk, stated:** anyone can lock a known email out of sign-in for 15 minutes by failing ten times (the SRS asks for exactly this). Per-address limiting of sign-in attempts is not added (merged §2.7 limits by email only), so a script rotating emails still costs the server one bcrypt comparison per attempt (the dummy check of A7 runs for unknown emails too). If this is abused the follow-up is a per-address failure counter, a new story.
 
 ### 2.5 Go seams (package `internal/auth`)
 
@@ -209,6 +209,6 @@ Later stories' clients call `sessionLost()` on any `401` from an organizer route
 
 | Point | Default in this design | Blocking |
 |---|---|---|
-| A signed-out sign-out failure leaves the server session alive (F3) | Accepted; it expires after 30 idle days and the visitor can sign out again | no |
+| A sign-out whose `DELETE` fails leaves the server session alive (F3) | Accepted; it expires after 30 idle days and the visitor can sign out again | no |
 | Per-address sign-in throttling (§2.4) | Not built; revisit if abused | no |
 | `ORGANIZER_EMAIL` / `ORGANIZER_PASSWORD` for `Seed` | Optional; empty = skipped. The workspace supplies them for runs that need a starting organizer (services §2.2) | no |
