@@ -24,7 +24,7 @@ export default function Venues() {
   return (
     <section className="pb-16 pt-10 lg:pb-24">
       <div className={wrap}>
-        <PageHead page="venues" />
+        <PageHead page="venues" tiles />
         <div className="mt-10 flex flex-wrap items-center gap-3" role="group" aria-label={filterLabel}>
           <button type="button" aria-pressed={!kind} onClick={() => pick("")} className={`${chip} ${!kind ? chipOn : ""}`}>{all}</button>
           {kinds.map((k) => (
