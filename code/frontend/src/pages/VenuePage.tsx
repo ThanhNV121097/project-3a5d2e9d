@@ -67,8 +67,8 @@ export default function VenuePage() {
       <section className="pb-16 pt-8 lg:pb-24">
         <div className={wrap}>
           <Link to="/venues" className="inline-flex items-center gap-2 text-xs text-ink-soft hover:text-ink"><Icon name="back" size={16} /><T k="pages.venue.back" /></Link>
-          <div className="mt-8 grid items-start gap-10 lg:grid-cols-2 lg:gap-16">
-            <div data-record={`venues:${v.id}`}>
+          <div data-record={`venues:${v.id}`} className="mt-8 grid grid-cols-[minmax(0,1fr)] items-start gap-10 lg:grid-cols-2 lg:gap-16">
+            <div className="lg:order-2">
               <ProductGallery images={[v.image, v.image_back]} alt={v.name} aspect="4/3" />
             </div>
             <div className="min-w-0">
@@ -77,7 +77,7 @@ export default function VenuePage() {
               <h1 className={`mt-6 break-words ${h1}`}>{v.name}</h1>
               <p className="mt-4 flex items-start gap-2 text-ink-soft"><Icon name="address" size={16} className="mt-1" /><span className="min-w-0 break-words">{v.area}</span></p>
               <p className="mt-6 max-w-[52ch] break-words">{v.blurb}</p>
-              <dl className="mt-8 grid grid-cols-3 gap-4 border-y border-line py-5">
+              <dl className="mt-8 grid grid-cols-[repeat(3,minmax(0,1fr))] gap-4 border-y border-line py-5">
                 <Figure k="pages.venue.from">{formatPrice(fromPrice(menu.items, v.id))}</Figure>
                 <Figure k="pages.venue.group">{v.group_max}</Figure>
                 <Figure k="pages.venue.seats">{v.seats}</Figure>
