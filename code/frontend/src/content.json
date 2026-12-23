@@ -736,6 +736,7 @@
       "countLabel": "venues",
       "count_one": "1 venue",
       "description": "Cafés, tea houses and street stalls for a group meetup, with their menus and prices.",
+      "error": "We could not load the venues. Please try again in a moment.",
       "eyebrow": "Venues",
       "filter": "Filter by kind",
       "from": "Drinks from",
@@ -743,6 +744,7 @@
       "group": "Largest group",
       "lede": "Ready-made venues with their menus. Each shows what a drink costs and how big a group it holds.",
       "menu": "See the menu",
+      "more": "Load more venues",
       "plan": "Plan a meetup here",
       "seats": "Seats",
       "title": "Where should we meet?"
