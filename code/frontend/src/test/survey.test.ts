@@ -16,7 +16,7 @@ describe("tallySlots", () => {
   });
 
   it("reads the same moment written with another offset", () => {
-    const t = tallySlots([slots[1]], [{ name: "A", free_slots: ["2026-12-26T08:00:00+05:00"] }]);
+    const t = tallySlots([slots[1]], [{ name: "A", free_slots: ["2026-12-26T10:00:00+02:00"] }]);
     expect(t[0].count).toBe(1);
   });
 
