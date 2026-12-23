@@ -1,0 +1,23 @@
+{
+  "journeys": [
+    {
+      "name": "Guarded page sends a signed-out visitor to sign-in",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/habits"
+        },
+        {
+          "action": "wait",
+          "ms": 800
+        },
+        {
+          "action": "expect",
+          "path": "/sign-in",
+          "text": "Sign in to your meetups"
+        }
+      ],
+      "story": "Organizer sign-up and sign-in"
+    }
+  ]
+}
