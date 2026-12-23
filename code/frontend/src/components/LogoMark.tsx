@@ -1,13 +1,13 @@
 /**
- * The design's mark, when the owner has no logo: a placeholder the design
- * replaces with one drawn for this business — a simple geometric SVG in
- * currentColor (a monogram, the shape of what they make), never a picture,
- * never generated text. public/favicon.svg is the same mark.
+ * The mark: three rounded bars of different heights — votes on three time
+ * slots, the tallest one locked in. The same shape is public/favicon.svg.
  */
 export default function LogoMark({ className = "" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" className={className} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2">
-      <circle cx="16" cy="16" r="13" />
+    <svg viewBox="0 0 32 32" className={className} aria-hidden="true" fill="currentColor">
+      <rect x="3" y="11" width="7" height="18" rx="3.5" />
+      <rect x="12.5" y="3" width="7" height="26" rx="3.5" />
+      <rect x="22" y="16" width="7" height="13" rx="3.5" />
     </svg>
   );
 }

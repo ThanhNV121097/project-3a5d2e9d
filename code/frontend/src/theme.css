@@ -1,71 +1,41 @@
-/* The design's tokens. Every colour, face and shape on the site is one of
-   these, so the owner changes the whole site by changing a value here — in
-   the Studio, without a rebuild. Components never carry a raw colour.
-
-   THE PALETTE BELOW IS A PLACEHOLDER AND CI REFUSES IT. Every value still
-   marked UNSET has to be replaced with this business's own — in the light
-   block here and in the two dark blocks at the foot of the file — and the
-   UNSET marker removed with it.
-
-   It used to ship a finished cream-and-clay palette, and that is exactly why
-   it has to go. Three designs in a row — a golf club, a coffee roastery and
-   an audio shop — came back with it: one of them byte for byte, the other two
-   within a few per cent. A default good enough to ship is the strongest
-   anchor there is, because changing it is risk with no reward. Nothing was
-   wrong with those colours except that nobody chose them. */
+/* Chốt — the Violet Monster template's tokens, re-tinted only where this business needs it
+   (see design/moodboard.md: face, --accent-ink, --field-line). One palette, one mode. */
 :root {
-  --ground: #E7E5E4; /* UNSET */
-  --surface: #FFFFFF; /* UNSET */
-  --ink: #1C1917; /* UNSET */
-  --ink-soft: #57534E; /* UNSET */
-  --accent: #7C3AED; /* UNSET */
-  --accent-ink: #FFFFFF; /* UNSET */
-  /* WHAT IS ABOUT TO BE LOST, and nothing else. A site's palette is the four
-     colours its owner chose and this is not one of them: it is the colour of
-     a delete button and of a field that failed, which have to read as that
-     whatever the brand is. The management kit's destructive actions paint
-     with it; a design reaches for it only where something is wrong. */
-  --danger: #B42318;
-  --danger-ink: #FFFFFF;
-  /* The quiet fill of something selected or hovered — a menu item you are
-     on, a row under the pointer, a tab's track. Derived from the palette
-     rather than chosen, so it follows whatever the owner picked. */
-  --wash: color-mix(in srgb, var(--ink) 6%, var(--surface));
-  --line: rgba(28, 25, 23, 0.12); /* UNSET */
-  /* The edge of a form field, which is NOT --line. --line is a hairline
-     between sections and is meant to be nearly invisible; an input has to be
-     findable. One run set --line to #2A2B30 on a #0B0B0C ground — correct
-     for a divider — and every field on the site came out at 1.39:1 against
-     the page, ten defects the walk reported as field-edge. Give this one at
-     least 3:1 against --ground. */
-  --field-line: rgba(28, 25, 23, 0.45); /* UNSET */
-  /* One mode. A site has the palette its chosen direction settled on and no
-     other: a second mode is a second design, and the ground nobody chose is
-     the ground nobody checks. color-scheme tells the browser which it is, so
-     form controls, scrollbars and the page's own background match. Set it to
-     dark when this palette is a dark one. */
-  color-scheme: light;
+  --ground: #230B69;
+  --surface: #4425B2;
+  --ink: #FFFFFF;
+  --ink-soft: #C9C0F0;
+  --accent: #FF5A2A;
+  /* Deep violet on the orange: 5.1:1 where the template's white was 3.1:1. */
+  --accent-ink: #230B69;
+  --danger: #FF8A8A;
+  --danger-ink: #230B69;
+  --wash: color-mix(in srgb, var(--ink) 8%, var(--surface));
+  --line: #4425B2;
+  /* The edge of a field: 3:1 against the surface it sits on, which --line is not. */
+  --field-line: #9C89EE;
+  color-scheme: dark;
 
-  /* House style: one clean sans, headings confident but not heavy — an h1
-     at most 76px and an h2 at most 52px at 1440px. Inter is the fallback a
-     design falls back TO, not the one it falls into by saying nothing: name
-     the face this business uses, even when the answer is Inter. */
-  --font-display: "Inter"; /* UNSET */
-  --font-body: "Inter"; /* UNSET */
-  --weight-display: 500;
-  --tracking-display: -0.02em;
-  /* The scale a landing page wants, which is not the scale a shop wants.
-     Choose both for what this site has to fit; 76px / 52px is the ceiling,
-     not the target. */
-  --size-h1: clamp(2.5rem, 5.4vw, 4.75rem); /* UNSET */
-  --size-h2: clamp(2rem, 3.6vw, 3.25rem); /* UNSET */
+  /* The one band of colour, and the lighter violet of the tiles. */
+  --accent-soft: #351365;
+  --tile: #6C4FD8;
+  /* The swoosh across the hero's lower right corner. */
+  --glow-gold: #F6C453;
+  --glow-magenta: #E23D9A;
 
-  --radius: 12px;
-  --radius-sm: 6px;
+  --font-display: "Be Vietnam Pro";
+  --font-body: "Be Vietnam Pro";
+  --weight-display: 600;
+  --tracking-display: 0em;
+  --size-h1: clamp(1.875rem, 3.2vw, 2.875rem);
+  --size-h2: clamp(1.5rem, 2.36vw, 2.125rem);
+  --size-body: 0.9375rem;
+  --size-small: 0.75rem;
+
+  --radius: 14px;
+  --radius-sm: 8px;
   --radius-pill: 999px;
 
-  /* Spacing, shadow and motion: one scale each, so a story can always name a
-     value. A category the design does not use stays defined and unused. */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -74,62 +44,24 @@
   --space-8: 32px;
   --space-12: 48px;
   --space-16: 64px;
-  --shadow-sm: 0 1px 2px rgba(27, 25, 23, 0.06);
-  --shadow-md: 0 8px 24px -12px rgba(27, 25, 23, 0.25);
+  --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.3);
   --duration-fast: 120ms;
   --duration-base: 220ms;
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
 
-  --page: 1160px;
+  --page: 1180px;
   --gutter: clamp(20px, 5.5vw, 72px);
-  --header-h: 64px;
-  /* What a page keeps clear at its foot below 1024px while ContactDock
-     floats there: the 56px buttons, their 16px offset and a margin. */
+  --header-h: 72px;
   --dock-space: calc(88px + env(safe-area-inset-bottom, 0px));
-  /* The tile behind a product picture (ProductImage), seen until the
-     photograph loads — and round a transparent .png, the one picture drawn
-     with a margin. Light, so neither shows as a hole in the grid. */
-  --product-ground: #F2F2F4;
-  /* Words drawn ON that tile — a <Picture> block's caption where a product
-     has no photograph yet. The tile is light in both modes, so --ink-soft
-     (light on a dark site) was invisible there. */
-  --product-ground-ink: #57534E;
-
-  /* The ground and the ink of a <Picture> block standing where a photograph
-     is not there yet. The site's own surface by default; <ProductImage>
-     re-points them at its light tile, because a block painted --surface
-     inside a lit tile was a dark hole in the grid. */
+  --product-ground: #6C4FD8;
+  --product-ground-ink: #EDE9FF;
   --picture-ground: var(--surface);
   --picture-ink: var(--ink-soft);
 }
 
-/* THE MANAGEMENT AREA IS AN APPLICATION, AND IT IS NOT THIS SITE.
- *
- * DESIGN PRINCIPLES already says so about its SHAPE — a menu down the left,
- * no marketing header, no hero, no footer, dense rather than airy — and
- * DashboardLayout already builds that shape. What it did not say was
- * anything about its COLOURS, so a CMS inherited whatever the owner's
- * direction chose and came out, on one real build, hot pink on pale blue.
- *
- * The public site is the owner's brand. The management area is a tool they
- * use at work, every day, reading rows against each other — and the same
- * tool in every project this product builds. So it has ONE look, fixed here,
- * and a design does not restyle it.
- *
- * NOT A SECOND MODE, and the distinction is load-bearing: a second mode is a
- * palette a VISITOR can land in, through a switch or their operating
- * system, which nobody checked. This is a scope on one area of one site,
- * reached only by signing in and going to it. designprint.Second looks for
- * [data-theme] and prefers-color-scheme, and this is neither — deliberately,
- * so the direction lock and the walk's second-mode check stay exactly as
- * strict as they were.
- *
- * It overrides colour, radius and elevation. It does NOT override the
- * typeface: a different face in the CMS makes it feel like a different
- * product, and the owner's own face at a working size is right.
- *
- * The values are Tailwind's own neutral scale — slate 50/200/500/900 and
- * blue 600 — which is the genre every management screen is drawn in. */
+/* THE MANAGEMENT AREA IS AN APPLICATION AND HAS ITS OWN NEUTRAL PALETTE (not a second mode:
+   it is reached only by signing in). DashboardLayout sets the attribute; nothing here is the site's. */
 [data-dashboard] {
   --ground: #F8FAFC;
   --surface: #FFFFFF;
@@ -139,37 +71,21 @@
   --accent-ink: #FFFFFF;
   --line: #E2E8F0;
   --field-line: #CBD5E1;
-
-  /* Dense, not airy: a person reading rows wants more of them on the screen. */
   --radius: 6px;
   --radius-sm: 4px;
   --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
   --shadow-md: 0 4px 12px -6px rgba(15, 23, 42, 0.18);
-
-  /* A picture inside the CMS — a product thumbnail in a row — sits on the
-     same light tile as everywhere else. */
   --picture-ground: #F1F5F9;
   --picture-ink: #64748B;
-
   --danger: #DC2626;
   --danger-ink: #FFFFFF;
   --wash: #F1F5F9;
+  color-scheme: light;
 }
 
-/* THE SCOPE'S OWN GROUND AND INK, IN A LAYER — and they were not.
-   Two declarations used to sit in the block above, unlayered, and on
-   Tailwind 4 unlayered CSS beats every utility whatever the specificity. That
-   was invisible while the only element carrying the attribute was the layout
-   itself. It stops being invisible the moment the attribute goes onto a
-   PORTALLED part so that its tokens resolve — a dialog, a menu, a tooltip —
-   because the part's own bg-surface then loses to this rule and a tooltip
-   whose whole look is light ink on a dark bubble is given dark ink. In the
-   base layer they are defaults a utility can override, which is all they
-   were ever meant to be. */
 @layer base {
   [data-dashboard] {
     background-color: var(--ground);
     color: var(--ink);
   }
 }
-
