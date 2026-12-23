@@ -13,7 +13,7 @@ export default function LockPanel({ meetup, slot, venues }: { meetup: Meetup; sl
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   // The first candidate until the organizer picks another; derived so venues that arrive late still count.
-  const venue = chosen ?? venues[0]?.id ?? "";
+  const venue = chosen ?? venues.find((v) => v.id === meetup.candidate_venues[0])?.id ?? venues[0]?.id ?? "";
   const choose = useContent<string>("pages.meetup.lock.choose");
   const days = useContent<string[]>("time.days");
   const ready = Boolean(slot && venue);
@@ -43,7 +43,7 @@ export default function LockPanel({ meetup, slot, venues }: { meetup: Meetup; sl
       </div>
       <button type="button" data-testid="lock-time" disabled={!ready || busy} onClick={() => { void lock(); }} className={`${btnPrimary} mt-8`}><Icon name="lock" size={16} /><T k="pages.meetup.lock.button" /></button>
       {!ready && <T k="pages.meetup.lock.need" as="p" className="mt-3 text-xs text-ink-soft" />}
-      {failed && <T k="pages.meetup.lock.failed" as="p" className="mt-3 text-sm text-danger" role="alert" />}
+      {failed && <p role="alert" className="mt-3 text-sm text-danger"><T k="pages.meetup.lock.failed" /></p>}
     </div>
   );
 }
