@@ -1,16 +1,17 @@
 import { useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { T } from "../editable";
+import { T, useContent } from "../editable";
 import { saveRecord, useCollection } from "../data";
 import { usePageMeta } from "../seo";
 import { businessNow } from "../lib/format";
 import { slugCode, addDays } from "../lib/meetups";
 import { toSlot } from "../lib/slots";
 import { useSession } from "../lib/session";
-import { btnOutline, btnPrimary, chip, chipOn, field, fieldLabel, h1, h2, wrap } from "../lib/ui";
+import { btnOutline, btnPrimary, chip, chipOn, field, fieldLabel, h1, h2, panel, wrap } from "../lib/ui";
 import type { Venue } from "../lib/types";
 import CopyLink from "../components/CopyLink";
 import Eyebrow from "../components/Eyebrow";
+import Icon, { type IconName } from "../components/Icon";
 import InvitePreview from "../components/InvitePreview";
 import PageHead from "../components/PageHead";
 import SlotFields, { type SlotDraft } from "../components/SlotFields";
@@ -29,6 +30,21 @@ function Done({ code, id, again }: { code: string; id: string; again: () => void
         </div>
       </div>
     </section>
+  );
+}
+
+/** What follows the button: the three things the organizer does next, so the form has an end in sight. */
+function NextSteps() {
+  const steps = useContent<{ icon: IconName; text: string }[]>("pages.newmeetup.next.items");
+  return (
+    <aside className={`${panel} hidden p-6 lg:block`}>
+      <T k="pages.newmeetup.next.title" as="h2" className="text-lg font-semibold" />
+      <ul className="mt-4 flex flex-col gap-4">
+        {steps.map((s, i) => (
+          <li key={s.text} className="flex items-start gap-3"><Icon name={s.icon} size={18} className="mt-0.5 text-accent" /><T k={`pages.newmeetup.next.items.${i}.text`} className="min-w-0" /></li>
+        ))}
+      </ul>
+    </aside>
   );
 }
 
@@ -92,7 +108,10 @@ export default function NewMeetup() {
             <button type="submit" data-testid="create-meetup" className={`${btnPrimary} self-start`}><T k="pages.newmeetup.fields.create" /></button>
           </form>
           </div>
-          <div className="lg:sticky lg:top-24"><InvitePreview title={title} description={description} slots={slots} venues={venues.items.filter((v) => picked.includes(v.id))} /></div>
+          <div className="flex flex-col gap-6 lg:sticky lg:top-24">
+            <InvitePreview title={title} description={description} slots={slots} venues={venues.items.filter((v) => picked.includes(v.id))} />
+            <NextSteps />
+          </div>
         </div>
       </div>
     </section>
