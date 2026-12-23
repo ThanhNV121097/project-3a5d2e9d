@@ -21,8 +21,8 @@ function MyDrinks({ mine, items }: { mine: Order[]; items: MenuItem[] }) {
   const text = useChoiceText();
   if (mine.length === 0) return null;
   return (
-    <>
-      <p className="mt-8 text-sm font-medium text-ink-soft"><T k="pages.joinpay.drinks" /></p>
+    <div className="min-w-0">
+      <p className="text-sm font-medium text-ink-soft"><T k="pages.joinpay.drinks" /></p>
       <ul className="mt-3 divide-y divide-line border-y border-line">
         {mine.map((o) => (
           <li key={o.id} className="flex items-start justify-between gap-3 py-3">
@@ -31,7 +31,7 @@ function MyDrinks({ mine, items }: { mine: Order[]; items: MenuItem[] }) {
           </li>
         ))}
       </ul>
-    </>
+    </div>
   );
 }
 
@@ -39,13 +39,15 @@ function MyDrinks({ mine, items }: { mine: Order[]; items: MenuItem[] }) {
 export default function MyShare({ meetup, me, share, paid, entered, mine, items }: Props) {
   const toText = useContent<string>("pages.joinpay.to");
   return (
-    <div className={`${panel} p-6 sm:p-8`} data-testid="my-share">
+    <div className={`${panel} grid grid-cols-[minmax(0,1fr)] gap-8 p-6 sm:p-8 lg:grid-cols-2`} data-testid="my-share">
+      <div className="min-w-0">
       <p className="text-sm font-medium text-ink-soft">{me}</p>
-      <p className="mt-3 text-6xl font-semibold leading-none tabular-nums">{formatPrice(share)}</p>
+      <p className="mt-3 text-6xl font-semibold leading-none tabular-nums lg:text-5xl">{formatPrice(share)}</p>
       <p className="mt-4 break-words text-ink-soft">{fill(toText, { payer: meetup.payer, title: meetup.title })}</p>
       <Status paid={paid} payer={meetup.payer} />
       {!entered && <T k="pages.joinpay.estimate" as="p" className="mt-4 text-sm text-ink-soft" />}
       {me === meetup.payer && <T k="pages.joinpay.youPaid" as="p" className="mt-4 text-sm" />}
+      </div>
       <MyDrinks mine={mine} items={items} />
     </div>
   );
