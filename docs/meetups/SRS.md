@@ -173,7 +173,7 @@ Behaviour:
 3. Sending stores the answer against the meetup, adds the name to the meetup's people if absent, and replaces the form by the confirmation: "Thanks, {name}", "Your answers are saved. We tell you when the time is locked.", "You are free" with the chosen times, "Only you can change your answers." and a button "Change my answers", which reopens the form filled with the saved values.
 4. An invite link whose code matches no meetup shows `h1` "This invite link does not work" and "Ask the organizer for a new one."
 5. The answers of one person are stored once per name per meetup: names are compared ignoring case and surrounding spaces. A name already answered from another device is refused (MTG-005).
-6. Adding an answer without a session is rate limited as in DATA-005. A time that is not one of the meetup's proposed times is refused.
+6. Adding an answer without a session is rate limited as in DATA-005: one survey answer is one add request; changing it afterwards with the edit token is not an add. A time that is not one of the meetup's proposed times is refused.
 7. Once the time is locked the survey is closed: the form is not shown and a write of survey fields is refused with 409 (the page shows MTG-006).
 
 **Acceptance criteria**
