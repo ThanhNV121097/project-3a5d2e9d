@@ -67,11 +67,11 @@ export default function VenuePage() {
       <section className="pb-16 pt-8 lg:pb-24">
         <div className={wrap}>
           <Link to="/venues" className="inline-flex items-center gap-2 text-xs text-ink-soft hover:text-ink"><Icon name="back" size={16} /><T k="pages.venue.back" /></Link>
-          <div data-record={`venues:${v.id}`} className="mt-8 grid grid-cols-[minmax(0,1fr)] items-start gap-10 lg:grid-cols-2 lg:gap-16">
+          <div data-record={`venues:${v.id}`} className="mt-8 grid grid-cols-[minmax(0,1fr)] items-stretch gap-10 lg:grid-cols-2 lg:gap-16">
             <div className="lg:order-2">
-              <ProductGallery images={[v.image, v.image_back]} alt={v.name} aspect="4/3" />
+              <ProductGallery images={[v.image, v.image_back]} alt={v.name} aspect="1/1" />
             </div>
-            <div className="min-w-0">
+            <div className="flex min-w-0 flex-col">
               <p className="text-xs font-medium text-accent">{v.kind}</p>
               <span aria-hidden="true" className="mt-2 block h-[2px] w-[18px] bg-accent" />
               <h1 className={`mt-6 break-words ${h1}`}>{v.name}</h1>
@@ -86,7 +86,7 @@ export default function VenuePage() {
               <ul className="mt-3 flex flex-wrap gap-2">
                 {v.good_for.map((g) => <li key={g} className={`${chip} cursor-default`}>{g}</li>)}
               </ul>
-              <Link to={`/meetups/new?venue=${v.id}`} data-magnetic="" className={`${btnPrimary} mt-8`}><T k="pages.venue.plan" /></Link>
+              <Link to={`/meetups/new?venue=${v.id}`} data-magnetic="" className={`${btnPrimary} mt-8 self-start lg:mt-auto`}><T k="pages.venue.plan" /></Link>
             </div>
           </div>
         </div>
