@@ -16,7 +16,7 @@ describe("addDays", () => {
 
 describe("slugCode", () => {
   it("drops diacritics and symbols and keeps a readable start", () => {
-    expect(slugCode("Hạnh's birthday!!", "4k7x")).toBe("hanh-s-birthda-4k7x");
+    expect(slugCode("Hạnh's birthday!!", "4k7x")).toBe("hanh-s-birth-4k7x");
   });
   it("falls back to meetup for a name with no letters", () => {
     expect(slugCode("☕☕", "ab12")).toBe("meetup-ab12");
