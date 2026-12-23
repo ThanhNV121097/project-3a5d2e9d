@@ -14,7 +14,6 @@ import (
 const (
 	defaultLimit = 12
 	maxLimit     = 100
-	listTimeout  = 10 * 1000 * 1000 * 1000
 )
 
 // The order key of a card is the locked time, else the first proposed time.
