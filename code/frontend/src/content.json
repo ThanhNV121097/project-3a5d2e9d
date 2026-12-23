@@ -301,6 +301,7 @@
       },
       "description": "Your bank account for transfer QR codes and your reminder choices.",
       "eyebrow": "Account",
+      "failed": "The save failed. Your previous values are kept.",
       "lede": "Save the bank account that receives the money once. Every transfer QR code uses it.",
       "reminders": {
         "channel": "Send by",
@@ -653,6 +654,11 @@
     "signin": {
       "description": "Sign in to organize meetups.",
       "email": "Email",
+      "errors": {
+        "invalid": "Email or password is not right.",
+        "limited": "Too many attempts. Try again later.",
+        "unreachable": "Sign-in could not be completed."
+      },
       "eyebrow": "Welcome back",
       "lede": "Organizers sign in. Friends who only answer a survey or order a drink never need an account.",
       "name": "Your name",
@@ -667,6 +673,11 @@
     "signup": {
       "description": "Create an account to organize meetups.",
       "email": "Email",
+      "errors": {
+        "limited": "Too many attempts. Try again later.",
+        "taken": "An account with this email already exists.",
+        "unreachable": "The account could not be created."
+      },
       "eyebrow": "Start organizing",
       "lede": "One account for everything you organize. The people you invite do not need one.",
       "name": "Your name",
