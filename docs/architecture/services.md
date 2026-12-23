@@ -1965,3 +1965,620 @@ Run against a real Postgres (`TEST_DATABASE_URL`), not a fake pool. Each item na
 | SC-23, 24, 29, 30 | §3.3, G6 |
 | SC-36 | G11, test 14 |
 
+
+<!-- story 7: Survey results by time slot and lock time and venue -->
+# Service contract extension — Survey results by time slot and lock time and venue (module `meetups`)
+
+Story: `docs/meetups/stories/survey-results-by-time-slot-and-lock-time-and-venu.md` · Requirements: MTG-008, MTG-009, MTG-010, MTG-011, MTG-012 (channel only), MTG-013 (drawn only) · Tables: `docs/architecture/erd/survey-results-by-time-slot-and-lock-time-and-venu.md`
+
+This file **extends** `docs/architecture/services.md` §3.5. The lock (`POST /v1/meetups/{id}/lock`) and the channel change (`PUT /v1/meetups/{id}/reminder-channel`) are already fixed there with their fields and status codes; they are built as written and this file only closes what the merged text leaves open. It adds one read route and **withdraws one** (S1). It does not redefine the error envelope (§2.3), pagination (§2.4), the validation boundary (§2.5), credentials (§2.2) or the generic collection routes (`site-data-from-the-database.md`). Paths are written as the backend mounts them, **without `/api`**. A failed query is `500 INTERNAL`; `503 UNAVAILABLE` is only a refused connection (`apikit.Fail` already does this).
+
+The mock (`src/lib/mock/survey-results-by-time-slot-and-lock-time-and-venu.ts`, PR #31) was read and judged: it holds only the two writes. Its reads go through the design's data layer. What it got right, what it did in the browser that belongs to the server, and every frontend change are in §1 and §5.
+
+## 1. Decisions and conflicts
+
+| # | Question | Decision | Rejected alternative and its cost |
+|---|---|---|---|
+| S1 | **Conflict with a merged contract.** Merged §3.5 defines `GET /v1/meetups/{id}/results` (server-side tallies: `slots[].free_count/free_names/is_best`, `areas`, `budgets`, `favourites`, `dietary`, `people`, `rsvp_summary`) as the source of MTG-008/009/011. The approved page already computes all of that in the browser from the raw answers with `src/lib/slots.ts` (`tallySlots`, `bestSlot`, `summariseSurvey`), and so do Home's survey band (SITE-005, merged §10: it tallies `GET /v1/responses?meetup=m-sat`) and the guest pages. The story's own assumption allows either side to tally | **`GET /v1/meetups/{id}/results` is not built; it is withdrawn from the contract.** The page reads the raw answers and tallies with the one existing function. No other story calls `/results` (checked: only §3.5 and the traceability table name it), so nothing merged depends on it. The traceability rows for MTG-008/009/011 are replaced by §6 of this file | **Build `/results` and swap the page to it.** Cost: a second tally written in Go that must agree with `slots.ts` on ties, ranking and "answered" (it would drift, the same trap create-story D4 refused), plus rewriting `SlotBars`, `SurveySummary` and `RsvpList` — approved components that Home and the guest page also use — to take pre-tallied props, for no behaviour the criteria ask for. If the habits or suggestion story later needs server-side tallies it adds its own endpoint with its own contract |
+| S2 | SC-4 says the page's data call answers `401` signed out and SC-2 `404` for another organizer's or a missing id. The generic `GET /v1/meetups/{id}` answers **404 for no session** (`data` §3: an unreadable row is 404), so it cannot give SC-4, and it also returns the public projection to anyone holding the code, which is not "the organizer's page data" | **Add `GET /v1/my-meetups/{id}`** beside the existing `POST` / `GET /v1/my-meetups` of the create story (same module, same credential, same serialiser): organizer session required (`401` otherwise), the organizer's own meetup in the **Meetup — full** shape (`404` for another's or an unknown id). The page uses it instead of the generic read for the meetup record. The raw answers and the venue names stay on the generic reads (S3) | Keep the generic read and test 401 elsewhere: SC-4 would have no endpoint that satisfies it. Return answers inside the same call (the story's "one endpoint" wording): a second shape for responses next to the generic list that already applies the `dietary` rule — two implementations of the privacy rule |
+| S3 | Where do the raw answers and venues come from? | **`GET /v1/responses?meetup=<id>&limit=100`** and **`GET /v1/venues`**, unchanged (`data` §4.1, §3). For the meetup's organizer a response carries `dietary`; for anyone else the key is omitted, and the list for another account is `200` with `items: []` (it never answers 403). People are capped at 60 per meetup (responses story E5), so one page of 100 holds every answer | A new organizer-only list of answers: duplicates the visibility rule (S2) |
+| S4 | Credentials on the three organizer routes | Judged exactly as create-story §2: the **organizer session** (`chot_session`) resolves the account; the **admin** session is also accepted on lock and channel (merged text) and then no ownership filter applies; on `GET /v1/my-meetups/{id}` an admin cookie alone is `401` (the `my-` routes are the organizer's). **A guest `X-Edit-Token` is never read on these routes**: with no session the answer is `401`, with a session the header is ignored (create-story D4; it answers SC-18 and the story's "guests' edit tokens never apply") | Answering `403` for a token with no session (merged §2.2): a second status for the same "you are not signed in" meaning on routes of one module |
+| S5 | Order of checks on the two writes | (1) credential → `401`; (2) `Content-Type: application/json`, strict decode, body ≤ 64 KiB → `400`; (3) the meetup by id (and `account_id` for an organizer) → `404`; (4) body validation, **all problems together** → `422`; (5) the write → `409` when the lock's conditional `UPDATE` matches nothing. So a request that is both unknown-meetup and invalid is `404` (nothing about another's meetup is revealed), and a second lock with a bad slot is `422`, with a good one `409` | `409` before `422`: a client could not tell whether its body is wrong while the meetup is already locked |
+| S6 | Which instant counts as "one of the meetup's times" | The sent moment is parsed from RFC 3339 in any offset and compared **as an instant** with `meetup_slots.starts_at` (stored truncated to whole seconds). `2026-12-26T08:00:00Z` equals `2026-12-26T15:00:00+07:00`. Fractional seconds do not match a slot, so they are `NOT_IN_MEETUP`. Stored and returned with `+07:00` | Comparing strings: the mock compares instants already; a string compare would refuse a valid slot sent in another offset |
+| S7 | Venue constraint | Any **existing** venue (ERD E4). The candidate list is not enforced server-side | Requiring a candidate: not in the merged contract, and SC-21 would need a server special case |
+| S8 | No `Idempotency-Key`; retries | The lock is not idempotent by design: a retry after a lost `200` answers `409 ALREADY_LOCKED`. The client treats a `409` as "somebody (this device, a second tab) already locked it", refetches the meetup so the page moves to the locked card, and still rejects the call (F2). The channel change is idempotent | Making the lock return `200` for the same time and venue: hides the real second-organizer-tab case and contradicts SC-27 |
+
+## 2. Endpoints
+
+Universal: `500 INTERNAL` and `503 UNAVAILABLE` on every endpoint; `400 MALFORMED_REQUEST` on the two writes (not JSON, wrong `Content-Type`, body over 64 KiB, wrong JSON type, **any field not in the table** with `details[].code = UNKNOWN_FIELD`, e.g. `status`, `account_id`, `code`). Responses carry `Cache-Control: no-store` and `X-Request-Id`. Moments are RFC 3339 with `+07:00`; money is an integer of VND (all zero on a new meetup).
+
+### 2.1 `GET /v1/my-meetups/{id}` — the organizer's page record
+
+**Purpose** — the meetup behind `/meetups/:id`. **Traces to** — MTG-008 AC-1/AC-11, SC-1…5. **Auth** — organizer session.
+
+| Name | In | Type | Required | Constraints |
+|---|---|---|---|---|
+| `id` | path | string | yes | a meetup id; no other query parameter is defined: any one → `422 UNKNOWN_PARAMETER` |
+
+**Success** — `200`, **Meetup — full** serialised by the one meetup serialiser `data` exports (`final_slot` and `venue` omitted while the meetup is `polling`):
+
+```json
+{
+  "id": "6f1c…", "code": "saturday-ca-4k7x", "title": "Saturday catch-up", "description": "",
+  "organizer": "Linh", "payer": "Linh", "status": "polling",
+  "slots": ["2026-12-26T15:00:00+07:00", "2026-12-27T10:00:00+07:00", "2026-12-28T19:00:00+07:00"],
+  "candidate_venues": ["hem-24"], "people": ["Linh", "Lan", "Khanh", "Mai", "Tuan"],
+  "bill_total": 0, "ship": 0, "discount": 0, "tip": 0,
+  "split_mode": "orders", "paid": [], "reminder_channel": "email",
+  "updated_at": "2026-12-23T10:19:32+07:00"
+}
+```
+
+| Code | HTTP | `details[]` | Trigger |
+|---|---|---|---|
+| `UNAUTHENTICATED` | 401 | — | no, unknown, expired or signed-out organizer session; only an admin cookie; only a guest token |
+| `NOT_FOUND` | 404 | — | unknown id, or another organizer's meetup, or a meetup with no account (a sample): one answer, nothing tells them apart |
+| `VALIDATION_FAILED` | 422 | `UNKNOWN_PARAMETER` | an undefined query parameter |
+
+Read-only; answers a signed-in owner for a `settled` meetup too.
+
+### 2.2 `POST /v1/meetups/{id}/lock` — lock the time and the venue
+
+**Purpose** — fix one proposed time and one venue; `polling` → `scheduled`. **Traces to** — MTG-010 (SC-19…29). **Auth** — organizer of `{id}`, or admin (S4). Merged §3.5 is the base; this section adds every code.
+
+| Field | Type | Required | Rule | Failure `details[]` |
+|---|---|---|---|---|
+| `final_slot` | string, RFC 3339 moment, any offset | yes | valid; equal as an instant to one of the meetup's `slots` (S6) | `final_slot` `REQUIRED` (absent, `null` or blank); `INVALID_FORMAT`; `NOT_IN_MEETUP` |
+| `venue` | string, venue id | yes | an existing venue (S7) | `venue` `REQUIRED`; `UNKNOWN_REFERENCE` |
+
+**Success** — `200`, **Meetup — full** as the lock left it: `status: "scheduled"`, `final_slot` (with `+07:00`), `venue`, everything else unchanged. The lock writes only the three columns and `updated_at` (ERD §2.1). Everyone who holds the invite code sees the locked plan on their next read of `GET /v1/meetups?code=` (SC-29), and any guest write after it answers `409 SURVEY_CLOSED`.
+
+| Code | HTTP | `details[]` | Trigger |
+|---|---|---|---|
+| `UNAUTHENTICATED` | 401 | — | no organizer or admin session |
+| `NOT_FOUND` | 404 | — | unknown meetup or another organizer's; **nothing is changed** (SC-24) |
+| `MALFORMED_REQUEST` | 400 | `UNKNOWN_FIELD` where applicable | above |
+| `VALIDATION_FAILED` | 422 | the table above; `field` is `final_slot` or `venue` | one or more rules broken; the meetup stays `polling` (SC-25, SC-26) |
+| `CONFLICT` | 409 | `ALREADY_LOCKED` | the status is not `polling`; of two simultaneous locks the first commits and the second is refused (ERD E2, SC-27). Nothing is changed |
+| `INTERNAL` | 500 | — | a query failed (SC-28: the client shows "could not be locked", no locked card) |
+
+Concurrency and safety: validation reads (Q1, Q3, Q4) are advisory; the conditional `UPDATE` is the only decision about state (ERD E2). It waits for any guest write that holds the row's `FOR SHARE` lock (ERD E1), so the locked tally contains every answer committed before the lock. A `23503` raised at commit (a slot or venue removed by the admin between the check and the write) is mapped to `422` on its field, never `500`. The legal-move table of merged §3.0 is the one place `polling → scheduled` is defined: the lock calls the same `canMove` the status machine uses, but writes the status together with `final_slot` and `venue_id` in one statement, which `SetStatus` (status only) cannot, so it does not go through `SetStatus`.
+
+### 2.3 `PUT /v1/meetups/{id}/reminder-channel` — how reminders will go out
+
+**Purpose** — save the channel on the meetup. Nothing is sent and no address is collected (AFTER LAUNCH). **Traces to** — MTG-012 pt 1, pt 2 (SC-38, SC-40). **Auth** — organizer of `{id}`, or admin (S4).
+
+| Field | Type | Required | Rule | Failure `details[]` |
+|---|---|---|---|---|
+| `reminder_channel` | string | yes | `email` or `zalo`, exactly (no trimming or case folding) | `reminder_channel` `REQUIRED` (absent or `""`); `NOT_ALLOWED` (any other value, e.g. `sms`) |
+
+**Success** — `200`, **Meetup — full** with the new `reminder_channel`. Any status accepts it. Idempotent (same value → `200`).
+
+| Code | HTTP | `details[]` | Trigger |
+|---|---|---|---|
+| `UNAUTHENTICATED` | 401 | — | no organizer or admin session |
+| `NOT_FOUND` | 404 | — | unknown meetup or another organizer's; nothing changes |
+| `MALFORMED_REQUEST` | 400 | `UNKNOWN_FIELD` where applicable | above; a non-string `reminder_channel` is a wrong JSON type → `400` |
+| `VALIDATION_FAILED` | 422 | `reminder_channel` `REQUIRED` / `NOT_ALLOWED` | above; the stored value is unchanged (SC-40) |
+
+## 3. Package seams (`internal/meetups`)
+
+```go
+// Register already mounts POST and GET /v1/my-meetups (create story). This story adds three routes to it.
+// The literal /v1/my-meetups/{id} and /v1/meetups/{id}/lock are more specific than /v1/{collection}/{id}
+// and /v1/{collection}, so ServeMux selects them; there is no pattern conflict. Nothing is mounted under /api.
+//   GET /v1/my-meetups/{id}
+//   POST /v1/meetups/{id}/lock
+//   PUT  /v1/meetups/{id}/reminder-channel
+type Deps struct {
+    Pool     *pgxpool.Pool
+    Sessions interface{ Account(r *http.Request) (accountID string, ok bool, err error) } // auth.Sessions
+    Admin    interface{ IsAdmin(r *http.Request) (bool, error) }                          // the same adapter data.Credentials uses
+}
+```
+
+- **Files:** `one.go` (the read), `lock.go`, `channel.go` and their tests. No change to `create.go` or `list.go`.
+- **Ownership** is one helper `ownedMeetup(ctx, caller, id)` that runs Q1 and returns `ErrNotFound` for a missing row and for another account's row alike; the three handlers call it, nothing else decides who may touch a meetup.
+- **Serialiser and batched child loader:** the exported ones of `internal/data` (S4 of the data design). These routes never build a meetup's JSON by hand, so the omitted-key rule (`final_slot`, `venue` absent while `polling`) and the `+07:00` output exist once.
+- **Clock:** `bizclock.Now()` for `updated_at`; `now()` appears in no SQL. Random bytes are not needed.
+- **Validation:** `apikit.Decode` (strict) for the bodies; a small allow-list for the one query check; every problem of one request is collected before answering.
+- **Errors:** `apikit.E(...)` with the catalog codes only; no new code is added (`ALREADY_LOCKED`, `NOT_IN_MEETUP`, `UNKNOWN_REFERENCE`, `NOT_ALLOWED`, `REQUIRED`, `INVALID_FORMAT`, `UNKNOWN_PARAMETER`, `UNKNOWN_FIELD` exist). A failed query is `apikit.Fail` → `500 INTERNAL`.
+
+## 4. What the page reads, call by call (no new contract)
+
+| Call | Used for | Source |
+|---|---|---|
+| `GET /v1/my-meetups/{id}` | the meetup record, the `404` state, `401` signed out | §2.1 |
+| `GET /v1/responses?meetup={id}&limit=100` | the answers behind the bars, the four tiles, the "answered" line and the who-is-coming list | `data` §4.1 (the organizer sees `dietary`) |
+| `GET /v1/venues?limit=50` | the venue names for the selector, the locked card and the candidate list | `data` §4.1 |
+| `POST /v1/meetups/{id}/lock`, `PUT /v1/meetups/{id}/reminder-channel` | the two writes | §2.2, §2.3 |
+
+Nothing for the invite link (the record's `code`, built into an address in the browser), the calendar buttons (`src/lib/calendar.ts`, responses story), the reminder moments (`reminderTimes(final_slot)` in the browser, SC-36), or the Google Calendar block and "Send a test reminder" (drawn inside `AfterLaunch`, no request, no key: SC-30, 31, 39).
+
+## 5. What changes in the frontend
+
+The swap is meant to be one file for the writes. Pages keep their names, props and content keys. Every difference from the approved UI is listed; nothing else moves.
+
+| # | Change | Why |
+|---|---|---|
+| F1 | New client `src/lib/meetup-results.ts` (the story text's name) exports the mock's names and signatures: `lockMeetup(meetup, finalSlot, venue): Promise<void>` and `setReminderChannel(meetup, channel): Promise<void>`, plus the new hook `useMyMeetup(id)` returning `{ item?: Meetup, loading: boolean }`. `LockPanel` and `ReminderPanel` change **one import line each**; `src/lib/mock/survey-results-by-time-slot-and-lock-time-and-venu.ts` is deleted | the mock's names were chosen to make this one file |
+| F2 | `lockMeetup` sends `POST {VITE_API_URL ?? "/api"}/v1/meetups/{id}/lock` with `Content-Type: application/json`, same-origin cookies and the body `{ final_slot, venue }` (the slot string exactly as in `meetup.slots`, which already carries `+07:00`). `setReminderChannel` sends `PUT …/reminder-channel` with `{ reminder_channel }`. **No retry.** On `2xx` they put the returned Meetup — full into the data layer's `meetups` record, using the write-through the data story's client provides (the one `saveRecord` used), so `useMyMeetup` and every page that reads the record re-render at once: the lock panel gives way to the locked card (SC-23). Any non-`2xx` or a rejected `fetch` **rejects**: `LockPanel` and `ReminderPanel` already turn a rejection into their "not locked" / "not saved" message and keep the previous option (SC-28, SC-40). A `409` also refetches the record first, so a lock made on another tab shows as locked; a `401` calls `sessionLost()` (create-story F3) | no new wording; the panels already do the rest |
+| F3 | The mock's **client-side rules are deleted**: the `status !== "polling"` check and the `final_slot` membership check. One source of truth for the rules is the server (S5, S6). The mock sent the whole row; the real calls send only the fields in §2.2 and §2.3 (the strictness of §2.5 would refuse more) | the rules moved |
+| F4 | `Meetup.tsx` replaces `useRecord("meetups", id)` with `useMyMeetup(id)`: `GET /v1/my-meetups/{id}` on mount, aborted on unmount, **no module-level cache** (a guest answer is counted after the organizer reloads, SC-5). `loading` is true until the first answer; `item` is undefined after a `404` (the existing "We could not find this meetup" state, which already waits for `loading`); a `401` calls `sessionLost()` and `RequireSignIn` redirects to `/sign-in?next=/meetups/<id>` (SC-4). The answers and venues reads stay `useCollection("responses" / "venues")` | SC-2, SC-4, SC-5 |
+| F5 | Tally, ranking, "Best", preselection, "k of n" and the dietary tile keep running in `src/lib/slots.ts` on the raw answers. `SlotBars`, `SurveySummary`, `RsvpList`, `LockedCard`, `CopyLink`, `content.json` and `src/theme.css` do not change | S1 |
+| F6 | Demo/Studio: when `useDemo()` is true (never set on the deployed site) `useMyMeetup` returns the sample meetup from the generic `meetups` collection and the two writes use the in-memory `saveRecord` exactly as the mock does; the same path create-story F6 and auth F4 keep. Dead on the deployed site | the Studio and the walk draw the page without a session |
+| F7 | Tests: `src/test/` gains `meetup-results.test.ts` for the client with `fetch` stubbed — the `200` mapping, a `409` refetch, a `422` and a `500` rejecting, "no retry", the body sent. The rules themselves are tested on the backend (§6) | the rules moved |
+
+## 6. Test obligations (backend) and traceability
+
+Run against a real Postgres (`TEST_DATABASE_URL`), not a fake pool, with the organizer and admin credentials as fakes of the `Deps` interfaces until the real adapters are wired.
+
+1. `GET /v1/my-meetups/{id}`: the owner gets the full record with `+07:00` slots and no `final_slot`/`venue` keys while `polling`; another organizer, an unknown id and a sample meetup are `404`; no cookie, only an admin cookie, only `X-Edit-Token` are `401`; an unknown query parameter is `422 UNKNOWN_PARAMETER` (SC-1, 2, 4).
+2. Raw answers: with 4 answers the owner's `GET /v1/responses?meetup=` returns 4 rows with `dietary`; another organizer gets `items: []`, `total: 0`; a guest token returns only its own row (SC-5, 16, 18).
+3. Lock happy path: slot B and venue "Hem 24" → `200`, `status` `scheduled`, `final_slot` B, `venue` its id, `updated_at` moved, other columns identical; the guest read `GET /v1/meetups?code=` then shows the locked plan; a later guest `POST /v1/responses` is `409 SURVEY_CLOSED` (SC-22, 29).
+4. Lock validation: a slot that was not proposed, a slot with fractional seconds, an invalid string, a missing field, an unknown venue — each `422` naming `final_slot` or `venue`, **all problems together**, the meetup still `polling`; the same instant in another offset is accepted; an unknown field (`status`) is `400 UNKNOWN_FIELD` (SC-25, 26).
+5. Lock access and state: another organizer `404` and the row unchanged; no session `401`; the admin session may lock any meetup; a second lock on a `scheduled` meetup `409 ALREADY_LOCKED` and the stored time and venue unchanged; **two simultaneous locks** (two goroutines, a barrier) — exactly one `200`, one `409`, one stored result; a lock racing a guest answer — the answer either is in the tally before the lock or is refused `SURVEY_CLOSED`, never lost between (SC-24, 27).
+6. Lock with a failing store: a cancelled context / killed connection answers `500` or `503` and leaves `polling` (SC-28).
+7. Channel: `zalo` → `200` and the next read shows `zalo`; `email` again → `200`; `sms`, `""`, absent → `422` naming `reminder_channel` and the stored value unchanged; a number → `400`; another organizer `404`; no session `401`; allowed on a `scheduled` and a `settled` meetup (SC-38, 40).
+8. Contract: no route is mounted under `/api`; `GET /v1/meetups/{id}/results` answers `404` (withdrawn, S1).
+
+| Story criteria | Where |
+|---|---|
+| SC-1, 2, 4, 5 (page, 404, 401, reload) | §2.1, F4 |
+| SC-3, 10, 11, 30–32, 39 (copy link, selection, drawn blocks) | browser only: no endpoint |
+| SC-6…9, 12…15, 33…35, 37 (tallies, who is coming, reminder moments) | §4 raw answers + `src/lib/slots.ts` (S1); no endpoint |
+| SC-16…18 (dietary) | §4, test 2 |
+| SC-19…29 (lock panel, lock, errors, guest page) | §2.2, F2, tests 3–6 |
+| SC-36, 38, 40 (reminders, channel) | §2.3, test 7 |
+
+This file's traceability **replaces** the rows of merged §10 for MTG-008, MTG-009 and MTG-011 (`GET /v1/meetups/{id}/results`), MTG-010 and MTG-012 are unchanged.
+
+
+<!-- story 8: Drink orders with size, sugar, ice and Lock orders: orders -->
+# Service contract extension — Drink orders with size, sugar, ice and Lock orders: orders (guest side, module `orders`)
+
+Story: `docs/orders/stories/drink-orders-with-size-sugar-ice-and-lock-orders-o.md` · Requirements: ORD-001, ORD-002, ORD-003, ORD-004, DATA-005 · Tables: `docs/architecture/erd/drink-orders-with-size-sugar-ice-and-lock-orders-o.md`
+
+This file **extends** `docs/architecture/services.md` §3.6, which already fixes the guest order routes (`POST /v1/orders`, `PUT /v1/meetups/{id}/orders/{name}`) and their line rules. It **adds one route** (`DELETE /v1/meetups/{id}/orders/{name}`, §3.3), **narrows** the order of checks the merged text leaves open, and **amends one merged rule** (`name-checks`, §3.4). It does not redefine the error envelope (§2.3), pagination (§2.4), the validation boundary (§2.5), credentials (§2.2), the generic collection routes or the public adds baseline (`site-data-from-the-database.md` §4.8), nor the guest routes of the responses story (`invite-page-survey-answers-rsvp-add-to-calendar-re.md`). Out of this file, deliberately: `GET …/order-totals` and `POST …/lock-orders` (ORD-005, ORD-006: the organizer lock story). Paths are written as the backend mounts them, **without `/api`**. A failed query is `500 INTERNAL`; `503 UNAVAILABLE` is only a refused connection (`apikit.Fail` already does this).
+
+## 1. Decisions and conflicts
+
+| # | Question | Decision | Rejected alternative and its cost |
+|---|---|---|---|
+| S1 | **Mock vs. contract.** PR #34's `OrderPanel` reads all orders of the meetup, sends `price`, issues N writes and writes the meetup | All three go (ERD O1–O3). The panel calls the story's own client (§5) which sends one request per send. The merged shapes win everywhere: no response shape is changed to suit the mock; the **frontend changes** are the list in §5 | Reshaping the API to the mock: needs generic write access for guests |
+| S2 | **Where in the order of checks does the menu-dependent 422 sit?** Merged §3.6 says "422 → 409 `NOT_LOCKED_YET`/`ORDERS_LOCKED` → 409 `NAME_TAKEN`". A `422` on `lines[i].item` or `lines[i].size` cannot be decided without the meetup's venue, which exists only after the meetup is read | Two families of 422. **No-database 422s** (shape, closed sets, lengths, counts, merged `qty`) come first, before the limiter. **Menu-dependent 422s** (`lines[i].item`, `lines[i].size`, `meetup`, `person` past 60 people) come **after** the state gate and before `NAME_TAKEN`. Order inside the transaction: meetup → state `409` → menu `422` → person → `NAME_TAKEN`. So SC-9 holds (a `polling` meetup has no venue: every item would be "unknown"; the guest is told `NOT_LOCKED_YET`, not a misleading 422) and a guest composing while the organizer locks gets `ORDERS_LOCKED` | Menu 422 before the state: a locked or not-yet meetup answers a confusing `UNKNOWN_REFERENCE` |
+| S3 | **Limiter position** (G8 of the responses story prefers "limiter last"; `data` S6 fixes "limiter before the transaction" for public adds) | **`data` S6 stands for `POST /v1/orders`:** (A) no-database checks → (B) `Adds.Allow` → (C) transaction. A request refused in (C) (`ORDERS_LOCKED`, `NOT_LOCKED_YET`, `NAME_TAKEN`, an unknown meetup, a menu 422) **has used one add**; a request refused in (A) (`person` 31 chars, `qty` 21, 21 lines, bad `sugar`) has not (SC-33). `PUT` and `DELETE` are not adds and never touch the limiter (SC-37). The `GET` of own lines and `name-checks` are not limited | Limiter last: one extra read of `meetups` before every refusal and an attacker probing ids for free |
+| S4 | **`edit_token` in the 201** — merged §3.6 says "only when this call created the person"; the responses story (G7) says "whenever this call issued a token (a new person, or the organizer's own row that had none)" | **G7 wins** (it is the later, wider statement and the organizer must be able to order as a guest on the same footing as in the survey). The key is present only in the body of the call that issued the token, never on a read, never on a `PUT` | Two rules for the same key |
+| S5 | **404 vs 403 on a replacement** — merged §3.6 lists "`NOT_FOUND`: the name is not on the meetup **or has no lines yet**" | 404 for "no lines yet" is given **only to the owner of the name**. A caller who does not own a name that is on the meetup gets `403` whether or not the person has lines (ERD §2.2). Otherwise the split would answer "who has ordered?" to anyone holding the invite code | Merged order: leaks order status of every name |
+| S6 | **Removing lines.** The brief and SRS open question 2 say the server lets the token holder delete their own lines until the lock; the merged contract has no such route and the generic `DELETE /v1/orders/{id}` is admin-only (`401`, ORD-004 pt 3) | Add **`DELETE /v1/meetups/{id}/orders/{name}`** (§3.3), no body, no screen, same credential rule and state gates as the `PUT`. A guest who wants "fewer lines" still sends the `PUT` | Not adding it: SC-39's "remove" is untestable on its own and the stated rule is false |
+| S7 | **Admin on these routes.** Merged text: the admin's `POST` is "without the limit and without a token issued"; the lock "refuses every write… not the admin's generic routes" | On `POST /v1/orders` with the cart body, `PUT` and `DELETE`: the **status gates bind every caller, the admin included**; the admin skips only the limiter and is never issued a token (the person is created with `edit_token_hash NULL`, ERD §2.4). The admin's flat single-line `POST` and the generic `PUT`/`DELETE` of `data` are untouched (baseline writer: no gates). Tests for the admin are one `POST` (no limit, no token) and one refused `PUT` after the lock | Admin bypass on the guest routes: the one caller who is allowed to bypass already has the generic routes |
+| S8 | **Name check for the organizer.** Merged `name-checks` answers `YOURS` only when the token owns the name, so the organizer, opening the guest page signed in, types their own name, gets `TAKEN`, and the design disables Send. The server would have accepted the order (credential rule, organizer's tokenless row) | **Amend merged §3.5 `name-checks` (additive):** `name_state` is also `YOURS` when the request carries the organizer's session and the name is the organizer's own row of this meetup **and that row has no token yet**. Everything else is unchanged. The change is one branch in the `meetups` package, made by this story's BE (the function already holds the caller) and tested here (§6, test 13). The responses story's survey page benefits too | Leaving it: the organizer can never order through the invite link, contradicting SRS §2 |
+| S9 | **Own-lines read page size.** `GET /v1/orders` defaults to `limit` 12; a person may hold 20 lines | The client **always sends `limit=100`** (the clamp of §2.4) on this read, so one page holds every line (≤ 20). No new route, no change to `data` | A bounded non-paged list endpoint: a second read path next to the generic one |
+| S10 | **A menu of one venue** is read with the public `GET /v1/menu_items?venue={id}` (already in `data`), `limit` ≤ 100 | Unchanged. A venue's menu of up to 100 items fits one page; the UI's `pageSize: 60` becomes `100` only if a venue exceeds 60 (today the largest has 6–8). Not a new route | `GET /v1/meetups/{id}/menu`: a duplicate of a public list |
+
+## 2. Shapes and cross-cutting rules for the guest order routes
+
+**Order line** (merged §3.0, restated because the page renders exactly this):
+
+```json
+{
+  "id": "9c1f…",
+  "meetup": "6f1c…",
+  "person": "Khanh",
+  "item": "ca-phe-sua",
+  "size": "L",
+  "sugar": 30,
+  "ice": "less",
+  "note": "extra shot",
+  "qty": 2,
+  "price": 45000,
+  "updated_at": "2026-12-23T10:19:32+07:00"
+}
+```
+
+`price` is VND **per cup** (an integer, `size_up` included for `L`); the page shows `price × qty`. `person` is the name as stored (the first spelling typed, case and inner spaces kept). `source`, `_source`, `person_id` and `edit_token_hash` never appear. Lines come back in the order they were sent.
+
+**Request line** (the same four rules on `POST` and `PUT`):
+
+| Field | Type | Required | Rule (detail code) |
+|---|---|---|---|
+| `item` | string | yes | `REQUIRED` when blank. Must be an item of **the meetup's locked venue** (`UNKNOWN_REFERENCE`, menu-dependent) |
+| `size` | string | yes | `M` or `L` (`NOT_ALLOWED`); `L` only when the item's `size_up > 0` (`NOT_ALLOWED`, menu-dependent) |
+| `sugar` | integer | yes | one of 0, 30, 50, 70, 100 (`NOT_ALLOWED`) |
+| `ice` | string | yes | `none`, `less`, `regular`, `hot` (`NOT_ALLOWED`) |
+| `note` | string | no (`""`) | trimmed, ≤ 50 characters (`TOO_LONG` at 51); a control character is `INVALID_FORMAT` |
+| `qty` | integer | yes | 1–20 (`OUT_OF_RANGE`) |
+
+`details[].field` is `lines[i].<name>` (`lines[2].qty`), `person`, `lines` or `meetup`. **All problems of one request are returned together** within the stage that found them (no-database stage, then menu-dependent stage). A wrong JSON type (`"qty": "2"`, `"sugar": 45.5`) is `400 MALFORMED_REQUEST`.
+
+**Cart rules.** `lines` is required: missing or `[]` → `422 REQUIRED` on `lines`; more than 20 **as sent** → `422 TOO_MANY` on `lines`, refused in the no-database stage with nothing stored and no add used (SC-33). Lines with the same `item`, `size`, `sugar`, `ice` and trimmed `note` are **merged** into one stored line by summing `qty`; a merged `qty` over 20 → `422 OUT_OF_RANGE` on the later line's `qty` (SC-31 for a single line of 21 is the same code). Cart order is kept for the first occurrence of each merged line.
+
+**`person`** — trimmed, 1–30 characters (`REQUIRED` when blank, `TOO_LONG` at 31 — SC-28, `INVALID_FORMAT` for a control character); compared by `name_key`. In the `PUT`/`DELETE` path it is the `{name}` (URL-encoded; a `/` arrives as `%2F`; the handler never splits the raw path); over 30 → `422 TOO_LONG` on `name`.
+
+**Prices.** `price`, `id`, `source`, `_source`, `created_at`, `updated_at` sent at the top level or inside a line of a `POST` are **accepted and ignored** (merged §2.5 second exception; SC-17). Any other undefined field, and **any** undefined field on `PUT`/`DELETE`, is `400 MALFORMED_REQUEST` (`UNKNOWN_FIELD`). `DELETE` takes no body.
+
+**Strictness and limits.** Body ≤ 64 KiB; `Content-Type: application/json` required on `POST` and `PUT`. Every response of these routes carries `Cache-Control: no-store` and `X-Request-Id`. The limiter is the one shared `Deps.Adds` (`ratelimit.New(20, time.Hour)`, key `ratelimit.ClientIP(r)`) used by `data` and `meetups`; the 429 is written with `apikit.Write(w, r, apikit.E(429, apikit.CodeRateLimited, "Too many requests. Try again later."))` plus `Retry-After`, never `ratelimit.Refuse` (no `request_id` in its body). Logging: never the token, a name, a note or a request body.
+
+**Credential rule** — merged §3.5, applied by `meetups.ResolvePerson` (ERD §2.4): allowed when `sha256(X-Edit-Token)` equals the person's stored hash (constant-time), or the caller is the admin, or the caller is the meetup's organizer and the person is the organizer's own row **while it has no token yet**. Anything else is `403 PERMISSION_DENIED`, nothing written; a guest never gets `401`. The generic `PUT`/`DELETE` of `orders` answer a guest `401` (SC-37 refusals, §3.7).
+
+## 3. Endpoints
+
+Universal: `500 INTERNAL`, `503 UNAVAILABLE`; `400 MALFORMED_REQUEST` on every route with a body (not JSON, wrong `Content-Type`, over 64 KiB, a field of the wrong JSON type, an undefined field with `UNKNOWN_FIELD`). Not repeated per route.
+
+### 3.1 `POST /v1/orders` — a guest sends their order (cart form)
+
+**Purpose** — store every line of a cart under a name, all or none. **Traces to** — ORD-002 pt 5, ORD-003 pt 6, ORD-004 (Not yet / Locked), DATA-005 pt 1–2. **Auth** — none; an organizer session is a visitor for the limiter and may own the organizer's own tokenless row (ERD §2.4); an admin session skips the limiter and is never issued a token (S7). **Not idempotent**: a retry after a lost `201` is `409 NAME_TAKEN` (the person now has lines), and the token that `201` carried is lost, so the guest uses another name or the organizer reads it (the same accepted limit as the survey, responses G12).
+
+Request body:
+
+```json
+{ "meetup": "6f1c…", "person": "Khanh",
+  "lines": [ { "item": "ca-phe-sua", "size": "L", "sugar": 30, "ice": "less", "note": "", "qty": 2 } ] }
+```
+
+`meetup` is required (`REQUIRED` / `UNKNOWN_REFERENCE`). The flat single-line body of the admin's generic form (no `lines`) from a visitor is `422 REQUIRED` on `lines` (merged §3.6, `data` §4.8). Optional header `X-Edit-Token`: the token of a person who already exists under that name **without lines** (a guest who answered the survey first, or the organizer who holds one). Then no new token is issued.
+
+Order of work: (1) `Content-Type`, strict decode → `400`; (2) no-database rules of §2 (all collected) → `422`; (3) **limiter** (skipped for the admin) → `429`; (4) the transaction of ERD §2.1: meetup `422` → state `409` → menu `422` → person (`TOO_MANY` `422` / `NAME_TAKEN` `409`) → has-lines `409` → insert.
+
+**Success** — `201`, body `{"items": [Order line…], "edit_token": "…"}`; `edit_token` (43 base64url characters) appears only when this call issued a token (S4). The name is added to the meetup's `people` in the same transaction if absent; present once afterwards (SC-30).
+
+| Code | HTTP | `details[]` | Trigger |
+|---|---|---|---|
+| `VALIDATION_FAILED` | 422 | `person` `REQUIRED` / `TOO_LONG` / `INVALID_FORMAT` / `TOO_MANY` (past 60 people); `lines` `REQUIRED` / `TOO_MANY`; `lines[i].item` `REQUIRED` / `UNKNOWN_REFERENCE`; `lines[i].size`, `.sugar`, `.ice` `NOT_ALLOWED`; `lines[i].note` `TOO_LONG` / `INVALID_FORMAT`; `lines[i].qty` `OUT_OF_RANGE`; `meetup` `REQUIRED` / `UNKNOWN_REFERENCE` | the rules of §2; nothing stored |
+| `CONFLICT` | 409 | `NOT_LOCKED_YET` | meetup status `polling` (no venue): SC-9 |
+| `CONFLICT` | 409 | `ORDERS_LOCKED` | status `orders-locked` or `settled`: SC-39 |
+| `CONFLICT` | 409 | `NAME_TAKEN` | the name is on the meetup and the caller does not own it; or the caller owns it and the person already has lines (use the `PUT`); two devices claiming one free name at once: the second (the unique index is the arbiter, ERD §2.4) |
+| `RATE_LIMITED` | 429 | — | the 21st add request in an hour from the address (the whole cart counts as one); `Retry-After` |
+| `MALFORMED_REQUEST` | 400 | `UNKNOWN_FIELD` | an undefined field |
+
+Nothing is stored on any non-2xx.
+
+### 3.2 `PUT /v1/meetups/{id}/orders/{name}` — a guest replaces their own order
+
+**Purpose** — replace every earlier line of one person in one step. **Traces to** — ORD-004 pt 2–3. **Auth** — the credential rule (§2). **Not an add**: no limiter (SC-37). Idempotent (same body, same lines; ids and `updated_at` move).
+
+`{id}` a meetup id; `{name}` the person's name. Request `{"lines": [ line… ]}`, 1–20, the line rules and cart merge of §2 (an order can never be sent empty: `[]` is `422 REQUIRED` on `lines`). No other field is allowed (`UNKNOWN_FIELD`).
+
+Order of work: `400` → no-database `422` of §2 → transaction of ERD §2.2: meetup `404` → person `404` → credential `403` → state `409` → has-lines `404` → menu `422` → replace.
+
+**Success** — `200`, `{"items": [Order line…]}`, in cart order. Old lines deleted and new ones inserted in one transaction, priced from the menu at that moment (ERD O6). No `edit_token`.
+
+| Code | HTTP | `details[]` | Trigger |
+|---|---|---|---|
+| `NOT_FOUND` | 404 | — | unknown meetup; the name is not on it; the caller owns the name and it has no lines yet (the first send is the `POST`) |
+| `PERMISSION_DENIED` | 403 | — | no token, wrong token, malformed token, or the organizer's session on a guest's name (S5: even when the person has no lines); lines unchanged (SC-37) |
+| `CONFLICT` | 409 | `NOT_LOCKED_YET` / `ORDERS_LOCKED` | status `polling` / `orders-locked` or `settled`; lines unchanged (SC-39) |
+| `VALIDATION_FAILED` | 422 | as §3.1 minus `meetup` and `person` (the name is the path's) | nothing replaced, the old lines are all still present (SC-36) |
+
+### 3.3 `DELETE /v1/meetups/{id}/orders/{name}` — remove one's own order
+
+**Purpose** — delete every line of one person until the lock (S6). **Traces to** — ORD-004 pt 3, SRS open question 2. **Auth** — the credential rule. **Not an add.** No body (a body is `400`). Idempotent.
+
+**Success** — `204`, no body. The person stays on the meetup. Order of work: meetup `404` → person `404` → credential `403` → state `409` → delete (an owner with no lines also gets `204`).
+
+| Code | HTTP | `details[]` | Trigger |
+|---|---|---|---|
+| `NOT_FOUND` | 404 | — | unknown meetup; the name is not on it |
+| `PERMISSION_DENIED` | 403 | — | as §3.2 |
+| `CONFLICT` | 409 | `NOT_LOCKED_YET` / `ORDERS_LOCKED` | as §3.2; lines unchanged |
+
+The page never calls it (no control is drawn); it exists for the rule and for SC-39.
+
+### 3.4 `GET /v1/meetups/{id}/name-checks` — the early "taken" warning (existing; amended by S8)
+
+`?name=<typed name>&code=<invite code>` and the token for **this name** in `X-Edit-Token` if the device has one. `200` `{"name":"Khanh","name_state":"FREE"|"TAKEN"|"YOURS"}` — `YOURS` when the token owns the name **or, new in this story, when the request carries the organizer's session and the name is the organizer's own row of this meetup with no token yet** (S8); `TAKEN` when the name is on the meetup otherwise (it does **not** say whether the person ordered, ERD O5); `FREE` when it is not on it. Errors, rate and auth as merged §3.5 (`404` unknown meetup or wrong code, `422` name missing/over 30, `UNKNOWN_PARAMETER`). The panel calls it debounced (400 ms), only when the typed name differs from the name already saved on this device and is not blank; `TAKEN` shows `pages.joinorder.panel.taken` and disables Send (SC-27). It is a **hint**, not a gate: the `409 NAME_TAKEN` on the send is the authority.
+
+### 3.5 `GET /v1/orders?meetup={id}` — a guest reads their own lines (existing, `data` §4.1)
+
+No new behaviour; this story depends on it and tests it through the real stack. With `X-Edit-Token` for the guest's name: `200 {"items":[Order line…],"total":n,"page":1,"limit":100}` holding only the lines whose `person_id` the token owns, in `position, id` order (cart order). The client sends **`limit=100`** (S9). With no token, a wrong token, a malformed token or another meetup's token: `200`, `items: []`, `total: 0` — a list never answers 401 or 403. The generic `GET /v1/orders/{id}` follows the same predicate (`404` for anyone else). Readable regardless of the meetup's status: after the lock the guest still sees "Your order is final" lines (SC-38). The organizer and the admin read every line of their meetups through the same route (not used by this page).
+
+### 3.6 The reads the page needs besides orders (existing, `data` §4.1)
+
+| Call | Used for | Notes |
+|---|---|---|
+| `GET /v1/meetups?code={code}` | the meetup's `id`, `status`, `venue`, `organizer`, `people`, `code` | public projection; empty `items` is the "This invite link does not work" state (SC-7). Already read by `useJoin` |
+| `GET /v1/venues?limit=…` | the venue's name for the lede | already read by `useJoin` |
+| `GET /v1/menu_items?venue={venue id}&limit=100` | the menu, grouped by `kind` in the client, in `position, id` order | public; **only that venue's items** (SC-8). Sent only when `meetup.venue` is set; the page shows the not-yet state otherwise (SC-5) and no request is made |
+
+### 3.7 Routes that must refuse a guest (tests only)
+
+`PUT /v1/orders/{id}` and `DELETE /v1/orders/{id}` with or without a token → `401 UNAUTHENTICATED` (`data` §4.4–4.5: the credential is judged before the id is looked up; SC-37). `POST /v1/meetups` and `PUT /v1/meetups/{id}` from a guest → `401`. A visitor's flat single-line `POST /v1/orders` → `422 REQUIRED` on `lines`.
+
+## 4. Package seams (`internal/orders`)
+
+```go
+// Deps: what the guest order routes need. Adds is the same instance data and meetups use (data S5).
+type Deps struct {
+    Pool   *pgxpool.Pool
+    Admin  interface{ IsAdmin(r *http.Request) (bool, error) }                           // data.Credentials
+    Sessions interface{ Account(r *http.Request) (accountID string, ok bool, err error) } // auth.Sessions
+    Adds   *ratelimit.Limiter
+}
+
+// Register mounts PUT and DELETE /v1/meetups/{id}/orders/{name}. They have more path segments than
+// data's /v1/{collection}/{id}, so ServeMux selects them; no pattern conflict. The lock story adds its two
+// routes (order-totals, lock-orders) to the same function.
+func Register(mux *http.ServeMux, d Deps)
+
+// OrderWriter is registered by server as data.Deps.Writers["orders"]: the cart form of POST /v1/orders (§3.1).
+// The admin's flat single-line form, and admin create/replace/delete, are delegated to the baseline writer it wraps (S7).
+func OrderWriter(d Deps, baseline data.Writer) data.Writer
+```
+
+- **One serialiser** for the Order line: the exported one of `internal/data` (the key set of §2 exists once). The response of `POST`/`PUT` is built from the `RETURNING` rows, not from a second read.
+- **Person and token** only through `meetups.ResolvePerson` and `meetups.IssueToken` (ERD §2.4); `orders` has no `crypto/rand` and no `INSERT INTO meetup_people`.
+- **Pricing** is one function `priceOf(item, size) int64` (`price`, plus `size_up` for `L`), used by the insert and by the tests; money is `int64`, never `float`.
+- **Status gate** is one function `gate(status) error` returning the `NOT_LOCKED_YET` / `ORDERS_LOCKED` conflicts, used by `POST`, `PUT` and `DELETE`, so the three cannot disagree. The lock story's endpoint writes the status through `meetups.SetStatus`; this story never writes `meetups`.
+- **Limiter use:** `d.Adds.Allow(ratelimit.ClientIP(r))` exactly where §3.1 puts it; a request refused earlier never calls it; the admin never reaches it.
+- **Clock:** `bizclock.Now()` for `created_at`/`updated_at`; no `now()` in SQL.
+- **Transaction helper:** one `inTx(ctx, pool, fn)` with the 5 s statement timeout; a `pgconn` `23505` on `uq_meetup_people_meetup_id_name_key` inside `ResolvePerson` is `NAME_TAKEN`; any other unexpected constraint error is `apikit.Fail` (`23514` → 422, `23505` → 409, the rest `500 INTERNAL`).
+
+## 5. What changes in the frontend
+
+The swap is one new file plus edits to `OrderPanel`. Pages keep their names and content keys; every difference from the approved UI is listed. `JoinOrder`, `MenuList`, `DrinkOptions`, `GuestSteps`, `lib/cart.ts` (draft, badge) and `lib/drinks.ts` are **untouched**.
+
+| # | Change | Why |
+|---|---|---|
+| F1 | New client `src/lib/drink-orders-with-size-sugar-ice-and-lock-orders-o.ts` (the story's own; same basename as the story slug). It exports `sendOrder(meetup, person, lines)` (`POST`), `replaceOrder(meetup, name, lines)` (`PUT`) and `useMyOrder(meetup, name)` (`GET /v1/orders?meetup={id}&limit=100` with the device's token for that name; no request and `[]` when there is no name or no token). Lines go out as `{item, size, sugar, ice, note, qty}` decoded from the cart variant by `decodeChoice`; **`price` is not sent** (O1). Every request goes to `${VITE_API_URL ?? "/api"}/v1/…` with `credentials: "include"`, `Content-Type: application/json` and `X-Edit-Token` when the device holds a token for the name. Results are a plain union `{ok: true, items, token?} | {ok: false, status, code, field?}`; the client never throws for a 4xx | the story's single swap point |
+| F2 | **Token and name check are the responses story's, reused.** `tokenFor(code, name)`, `rememberToken(code, name, token)` and `checkName(meetup, name)` come from `src/lib/invite-page-survey-answers-rsvp-add-to-calendar-re.ts` (map `chot:token:{code}` = `{ [name_key]: token }`). This story **depends on that file**; if it has not merged when the orders UI-swap starts, the swap waits rather than writing a second token store | one token store per device (responses G4) |
+| F3 | `OrderPanel.send`: replaces the three `saveRecord`/`deleteRecord` blocks and the meetup write with **one call**: `replaceOrder` when the device has a token for the name **and** `mine` is non-empty, otherwise `sendOrder`. On success: `rememberToken` first when `edit_token` came back, then `saveGuest(meetup.code, {name: items[0].person, contact: guest.contact})`, `setActiveCode`, `clearCart`, `setEditing(false)`, then refetch `mine` and the meetup (so `people` and the sent panel are current). The send button is disabled while a request is in flight (a double click must not make a second `POST`, which would be `NAME_TAKEN` before the first response's token is stored) | O3, S4 |
+| F4 | `OrderPanel` error mapping, from the panel's own message keys: `409 NAME_TAKEN` → `pages.joinorder.panel.taken` (draft kept; if the device holds a token for the name the panel first refetches `mine`, because the order may already exist from another tab); `403` (a `PUT`) → new `pages.joinorder.panel.elsewhere`; `429` → new `pages.joinorder.panel.limited`; `409 ORDERS_LOCKED` or `NOT_LOCKED_YET` → no message: refetch the meetup and let `JoinOrder`/`OrderPanel` render the locked or not-yet wording of SC-5/SC-38 (the draft stays in `agentteam:cart`); `422`, `5xx`, a rejected `fetch`, an unreadable body → the existing `pages.joinorder.panel.failed` (SC-34) with the draft kept and nothing cleared | SC-26, 27, 32, 34, 37, 39 |
+| F5 | The "taken" warning: `taken` comes from `checkName` (debounced, §3.4) instead of `orders.items.some(...)`. The `orders` collection read and `same()` for other people's lines are removed from `OrderPanel`; `mine` comes from `useMyOrder(meetup, guest.name)`. `aria-describedby`, the message and the disabled Send are unchanged | O2, SC-27 |
+| F6 | **The draft is priced from the menu, never from the past.** (a) `change()` ("Change my order") loads each line with `unitPrice(menuItem, o.size)` from the `items` prop, falling back to the stored `o.price` only if the item is absent; (b) when the panel mounts with a loaded menu it removes from the draft any line whose item id is not on this venue's menu (the cart is one `localStorage` key for the whole device, ERD O10). The sent state keeps showing the **server's** `price × qty` | O6, O10, SC-17 |
+| F7 | New strings in `content.json`, English, under `pages.joinorder.panel`: `limited` "Too many orders from this connection for now. Try again in a little while.", `elsewhere` "This order was sent from another device, so you cannot change it from here." Nothing else is added | SC-32, SC-37 |
+| F8 | `useJoin` is **not** changed by this story. Its `answers`/`mine` rewrite belongs to the responses story (its F6); `JoinOrder` reads only `meetup`, `venue`, `loading` from it | stories stay independent |
+| F9 | `JoinPay`/`useShare` (the "See my share" page) read the `orders` collection to compute a share. After this story a guest's `GET /v1/orders` returns only their own lines, so that read cannot show other people's cups. Replacing it is the **billing** story's work (its token-gated share endpoint); this story's only touch is the link `/join/{code}/pay` (SC-40), which is unchanged | cross-story consequence, named so billing is not surprised |
+| F10 | The frontend tests for the panel are rewritten against the client with `fetch` stubbed (one `POST`, the F3/F4 tables, token stored, no `saveRecord`, no `price` in the body). The rules themselves (lengths, closed sets, pricing, gates) are tested on the backend (§6) | the rules moved |
+
+## 6. Test obligations (backend)
+
+Run against a real Postgres (`TEST_DATABASE_URL`), not a fake pool, through the real `server.Handler`. Each item names the story criteria it proves. A locked meetup is built by `UPDATE meetups SET status = 'orders-locked'` on a meetup that already holds `final_slot` and `venue_id`.
+
+1. **Send** (SC-26, 30): `POST` a cart of 3 lines → `201`, `items` in cart order with server prices, `edit_token` of 43 characters when the person is new; the stored hash is `sha256(token)` and the raw token is in no table; `people` holds the name once; a cart of three identical lines → one stored line with `qty` 3; a second `POST` with the token → `409 NAME_TAKEN`.
+2. **Pricing** (SC-17, 20): a body with `"price": 1` at the top and in a line → stored price is the menu's (`L` adds `size_up`); change `menu_items.price` afterwards → the stored lines are unchanged; a `PUT` after the change re-prices at the new menu price (O6).
+3. **Validation** (SC-18, 19, 28, 31, 33): `sugar` 45, `ice` `crushed`, `size` `XL`; `L` on an item with `size_up = 0` (`lines[i].size`); an item of another venue (`lines[i].item`); `note` of 50 accepted and 51 → `422`; `person` 30 accepted and 31 → `422` on `person`; `qty` 0 and 21 → `lines[0].qty`; two lines that merge to 21 cups → `OUT_OF_RANGE`; 20 lines accepted, 21 → `TOO_MANY` on `lines`; `lines` missing and `[]` → `REQUIRED`; every problem of one request returned together; nothing stored in any case; `"qty": "2"` → `400`; an unknown field → `400 UNKNOWN_FIELD`; a flat single-line body from a visitor → `422 REQUIRED` on `lines`.
+4. **State** (SC-9, 39): `POST`, `PUT`, `DELETE` on `polling` → `409 NOT_LOCKED_YET`; on `orders-locked` and on `settled` → `409 ORDERS_LOCKED`; lines unchanged; the admin session is refused the same on the guest routes (S7); the check order of S2 (a locked meetup with an unknown item answers `409`, not `422`).
+5. **Ownership** (SC-36, 37): `PUT` with the token → `200`; no token, wrong token, malformed token, the organizer's session on a guest's name, and a token of another person → `403` with the stored lines byte-identical (ids and `updated_at` included); `403` is the same for a name on the meetup that has **no** lines (S5); `404` for a name not on the meetup and for the owner with no lines; `DELETE` by the owner → `204`, the person still in `people`; `DELETE` by another → `403`.
+6. **Replacement is atomic** (SC-36): a `PUT` whose third line is invalid leaves the old lines untouched; a forced failure after the `DELETE` and before the `INSERT` (a test hook on the transaction helper) rolls back to the old lines; `people` holds the name once after three replacements.
+7. **Reads** (SC-35, 37, 38): two guests ordered; guest 1's token → `total` 1 person's lines in cart order, `limit` 100 returns all 20 lines of a full order; no token and wrong token → `items: []`; `GET /v1/orders/{id}` of another's line → `404`; reads work after the lock.
+8. **Limit** (SC-32): 19 adds used, a cart of 3 lines → `201`, stored 3, counted as one; the next add → `429` with `Retry-After` and a body with `request_id`; replacements, `DELETE`s, `403`s and every no-database `422` (SC-33's 21 lines) use no allowance; a refusal in the transaction (`ORDERS_LOCKED`, `NAME_TAKEN`) has used one (S3); the limiter is the **same instance** `POST /v1/responses` uses; the admin session is never limited.
+9. **Concurrency** (SC-27, 39): two goroutines `POST` the same free name → one `201`, one `409 NAME_TAKEN`, one `meetup_people` row, one set of lines; a lock committed in a second real transaction while orders are in flight: every order either commits before it or answers `409`, and no line commits after it (O4); two first orders of different new names on one meetup both succeed with distinct `position`s.
+10. **Organizer as guest** (S4, S8): the organizer's session ordering under the organizer's name → `201` with `edit_token` and the token stored on the row; a later `PUT` with that token → `200`; the name check as the organizer with no token → `YOURS`; as a visitor → `TAKEN`.
+11. **People cap** (responses E5): the 61st new name → `422 TOO_MANY` on `person`.
+12. **Paths**: a name with `/`, `%`, a space and a Vietnamese diacritic round-trips through the `PUT` and `DELETE` paths; a 31-character path name → `422 TOO_LONG` on `name`; no route is mounted under `/api` (the route table is asserted).
+13. **Name check** (SC-27): `FREE`, `TAKEN`, `YOURS`; the answer for a person who answered the survey but has no lines is the same as for one who ordered (O5).
+14. **Refusals** (SC-37): generic `PUT`/`DELETE /v1/orders/{id}` with and without a token → `401`.
+15. **Performance** (NFR): with 10,000 stored orders, a 10-line `POST` and a 10-line `PUT` answer within 500 ms at p95 over 200 runs on the test database.
+16. **Logging**: a captured log of the whole suite contains no token, no guest name and no note.
+
+## 7. Requirement coverage
+
+| Story criteria | Where |
+|---|---|
+| SC-9, SC-39 | §3.1–§3.3 `409`, S2, S7, test 4 |
+| SC-17, SC-20 | §2 prices, ERD O1/O6, tests 1–2 |
+| SC-18, SC-19, SC-28, SC-31, SC-33 | §2 rules, §3.1 table, test 3 |
+| SC-26, SC-30, SC-32 | §3.1, S3, tests 1, 8 |
+| SC-27 | §3.4, S8, ERD O5, tests 9–10, 13 |
+| SC-34 | F3, F4 (client; the server answers a clean `5xx`/`4xx`) |
+| SC-35, SC-36, SC-37, SC-38 | §3.2, §3.5, F3–F5, tests 5–7 |
+| SC-8 | §3.6, §3.1 menu `422`, test 3 |
+| SC-1 … SC-7, SC-10 … SC-16, SC-21 … SC-25, SC-29, SC-40 | frontend only (F1–F10 touch none of them): the reads of §3.6, the draft in `lib/cart.ts` |
+
+
+<!-- story 9: Split the bill, QR transfer and mark paid -->
+# Service contract extension — Split the bill, QR transfer and mark paid (module `billing`)
+
+Story: `docs/billing/stories/split-the-bill-qr-transfer-and-mark-paid.md` · Requirements: BILL-001 … BILL-005 · Tables: `docs/architecture/erd/split-the-bill-qr-transfer-and-mark-paid.md`
+
+This file **extends** `docs/architecture/services.md` §3.7, which already fixes the four billing routes (`GET`/`PUT /v1/meetups/{id}/split`, `PUT /v1/meetups/{id}/payments/{name}`, `GET /v1/meetups/{id}/shares/{name}`), their bodies and the share rule. It **adds no route**. It narrows the order of checks the merged text leaves open, **clarifies one ambiguous sentence of the share rule**, adds one validation rule (`to_pay` bound), fixes the exact VietQR algorithm for the Go side, and lists the frontend changes the swap needs. It does not redefine the error envelope (§2.3), pagination (§2.4), the validation boundary (§2.5), credentials (§2.2), or the routes of other modules. Paths are written as the backend mounts them, **without `/api`**. A failed query is `500 INTERNAL`; `503 UNAVAILABLE` is only a refused connection (`apikit.Fail` already does this).
+
+## 1. Decisions and conflicts
+
+| # | Question | Decision | Rejected alternative and its cost |
+|---|---|---|---|
+| S1 | **Mock vs. contract.** PR #37 reads and writes the generic `meetups` record, builds the QR in the browser from `lib/mock/profile` and computes a guest's share from every order | All three go (ERD B1, B2). The pages call the story's own client (§5). **The merged shapes win everywhere: no response shape is changed to suit the mock**; the frontend changes are the list in §5 | Reshaping the API to the mock: needs generic write access for guests and a guest read of all orders |
+| S2 | **Order of checks.** The merged text lists the errors of each route but not which one wins when several apply | §4: *credential → existence (404) → body shape (400) → no-database 422 → state gate (409) → people-dependent 422*. A guest or a stranger is refused **before** any state or name is revealed; a polling meetup answers `409 NOT_LOCKED_YET` before a name that is not on it answers `422 NOT_IN_MEETUP` (same reasoning as orders S2) | Name check before the state gate: a polling meetup would answer a misleading 422 to a tick that is simply too early |
+| S3 | **"Ties: lower in `people` first"** (merged §3.7) can be read as "nearer the start of the list". BILL-002 AC-13 (5.000 ₫ over [payer, A, B, C] → A 2.000, B 2.000, C 1.000) and AC-14 (1.000 ₫ over [payer, A, B] → A 1.000, B 0) are only true if *lower* means *further down the list* (a higher `position`) | **Clarified, not changed:** among equal round-ups the person with the **larger `position`** gives back first. The two acceptance vectors are the normative statement; the sentence was ambiguous, the vectors are not | Reading it the other way: A would be asked for 1.000 and C for 2.000, contradicting AC-13 |
+| S4 | **`to_pay` above 999.999.999.999** (each field may be at the cap, so the sum can be three times it) | `422 OUT_OF_RANGE` on `bill_total` with message "What is to pay must not be more than 999.999.999.999 ₫"; nothing saved (ERD B3). The page shows the message under the Bill field and keeps the previous figures (SC-12) | Raising the column cap: a `CHECK` rewrite on a populated table for a bill nobody splits |
+| S5 | **Where does the "settled" decision live?** Merged §1.1 says billing moves status "through `meetups.SetStatus`"; no such function has been designed (the lock story writes status itself, with `canMove`), and billing must change the status **in the same transaction** as the ticks and shares | Billing issues the two guarded `UPDATE`s of ERD §2.1 step 8 itself, inside its transaction, with the status predicate in the `WHERE` (so a concurrent admin edit cannot be overwritten). The legal moves are those of merged §3.0 — `scheduled`/`orders-locked` → `settled`, `settled` → `orders-locked`/`scheduled` — and billing writes no other. If `meetups` exports a `SetStatus(ctx, tx, id, from, to)` by the time the BE is written, billing may call it instead **only if it takes the caller's `pgx.Tx`**; otherwise the two statements stay | A separate transaction for the status: a crash between the tick and the status leaves "everyone paid, not settled" |
+| S6 | **Guest share when it cannot be read.** BILL-005's failure table says "not applicable"; the page must still draw | The page shows the person's name and the "Waiting for {payer} to confirm" pill **without an amount** for any answer that is not `200` (`403`, `404`, `409 NOT_LOCKED_YET`, `500`, offline). No separate error state is drawn (SRS open question 3) | A new error panel: a state the design did not draw |
+| S7 | **A guest page that sends a request for every name** | `JoinPay` always requests `GET …/shares/{name}` for the chosen name with `X-Edit-Token` when the device has one and without it otherwise, and lets `403` render the no-amount state. One code path; SC-37 is then the API's refusal, not a branch in the browser. The organizer opening the page for their own name is the same request, authorised by the session cookie | Skipping the request when no token is stored: a second branch that SC-37 would not exercise against the real refusal |
+| S8 | **Settle on a prefilled bill.** The Bill field starts at the sum of the orders when no bill is saved (SC-7); that figure is **not saved** until the organizer types | Unchanged and made explicit: `is_bill_saved` is `false` until a `PUT` with `bill_total > 0`; ticking everyone before that does **not** settle (SC-28). The page never auto-saves the prefilled figure | Saving the prefill on first tick: the organizer would "enter" a bill nobody typed |
+| S9 | **Rapid typing** (every change is a `PUT` of the whole panel, merged §3.7) | The client **debounces 400 ms**, sends only the latest panel, and **ignores the answer of any request that is not the newest sent** (a sequence number in the client). The preview of §5 F3 keeps the screen live meanwhile. `PUT` is idempotent, so a repeat is harmless | One request per keystroke with no ordering: an older answer could overwrite a newer figure |
+| S10 | **Response caching.** The bodies hold money and a QR payload | Every response of these four routes carries `Cache-Control: no-store`, `Vary: Cookie, X-Edit-Token` and `X-Request-Id` | Default caching: a shared proxy could replay one guest's payload to another |
+
+## 2. The share rule, as the Go side implements it
+
+The merged text (§3.7) is normative; this section adds only precision. All arithmetic is `math/big` (a product of two 10¹²-scale numbers overflows `int64`; `float64` is wrong above 2⁵³, so the browser's `Math.ceil(pool * w / total / unit)` is wrong in the upper range — §5 F9).
+
+```
+to_pay   = max(0, bill_total + ship − discount + tip)           // bill_total is order_sum when no bill is saved
+W        = Σ w_i   where w_i = ordered_i in "orders" mode (all w_i = 0 → every w_i = 1), else w_i = 1
+exact_i  = to_pay × w_i / W                                      // a rational, never rounded early
+round_i  = ceilDiv(to_pay × w_i, W × 1000) × 1000                // every person except the payer
+payer    = to_pay − Σ round_i
+```
+
+If `payer` is negative: set the payer's share to `0`, `excess = Σ round_i − to_pay`, and order the non-payers by `key_i = round_i × W − to_pay × w_i` **descending** (an exact integer comparison, never a float), ties by **larger `position` first** (S3). Take `1.000` off each in that order, one step per person, until `Σ round_i ≤ to_pay`; the payer's share is `to_pay − Σ round_i` (`0 ≤ it < 1.000`). Because every `round_i − exact_i < 1.000` and `payer_exact ≥ 0`, `excess < 1.000 × (number of non-payers whose round-up is not 0)`, so one step per such person is always enough and no share goes below `0` (a person with `key_i = 0` has `round_i = exact_i` and is never reached before one with a larger key). The result **always sums to `to_pay`** and is never negative.
+
+| Vector (normative, BILL-002) | Result |
+|---|---|
+| 850.000 over [payer, A, B, C], equal | A, B, C 213.000, payer 211.000 |
+| 100.000, orders Lan 70.000 / Khanh 30.000 | Lan 70.000, Khanh 30.000 |
+| 5.000 over [payer, A, B, C], equal | A 2.000, B 2.000, C 1.000, payer 0 |
+| 1.000 over [payer, A, B], equal | A 1.000, B 0, payer 0 |
+| 100.500 over [payer, A], equal | A 51.000, payer 49.500 |
+| `to_pay` 0 | every share 0 |
+| one person (the payer) | the whole amount |
+
+`custom` mode: `share_i = custom_share_i` as typed, nothing adjusted; `gap = to_pay − Σ share_i` (positive = short, negative = over). Outside `custom`, `gap` is always `0`.
+
+**The payer** is the person whose `name_key` equals `lower(btrim(meetups.payer))`, else the person at `position = 1` (ERD B5). A person with `has_paid` and the payer both count as paid; `collected = Σ share_i` over paid people (the payer included); `unpaid_count` = non-payers not paid.
+
+**Settle decision** (evaluated after every `PUT …/split` and `PUT …/payments/{name}`):
+`settled = (to_pay > 0) ∧ (bill_total > 0) ∧ (gap = 0) ∧ (every non-payer has has_paid)`. Moves: `settled` true and `status ∈ {scheduled, orders-locked}` → `settled`; `settled` false and `status = settled` → `orders-locked` when `meetups.orders_locked_at IS NOT NULL`, else `scheduled`. Nothing else changes status.
+
+**VietQR payload** — the same algorithm as `src/lib/vietqr.ts` (EMVCo, NAPAS `A000000727`, service `QRIBFTTA`, CRC-16/CCITT-FALSE). With `f(id, v) = id + two-digit decimal len(v) + v` (length in bytes; every character is ASCII):
+
+```
+account  = digits of bank_account_number                  // stored digits only (ERD accounts CHECK)
+bin      = auth.BankByCode(bank_code).BIN
+merchant = f("38", f("00","A000000727") + f("01", f("00", bin) + f("01", account)) + f("02","QRIBFTTA"))
+amount   = f("54", decimal(share))                         // share > 0 always when a payload is made
+note     = fold(meetup title)                              // below
+extra    = note == "" ? "" : f("62", f("08", note))
+body     = "000201" + f("01","12") + merchant + "5303704" + amount + "5802VN" + extra + "6304"
+payload  = body + CRC16(body)                              // 4 upper-case hex digits, zero-padded
+```
+
+`fold(title)`: Unicode NFD, drop every combining mark (`unicode.Mn`), `đ → d`, `Đ → D`, drop every rune that is not `[A-Za-z0-9 ]`, trim spaces, keep the first 25 characters (cut **after** trimming, as the browser does; a trailing space left by the cut stays). Use `golang.org/x/text/unicode/norm` (already an indirect dependency of `pgx`; `run_go_mod_tidy` records it). **One shared test vector is committed on both sides:** the expected string is produced once by the browser's `vietQrPayload` from fixed inputs (bank `VCB`, BIN `970436`, account `0123456789`, amount `213000`, title `Cà phê sáng thứ Bảy`) and pasted into a Go test and a Vitest test; a second pair pins `CRC16("123456789") = "29B1"`.
+
+## 3. Endpoints
+
+Universal: `500 INTERNAL`, `503 UNAVAILABLE`; `400 MALFORMED_REQUEST` on `PUT` routes (not JSON, wrong `Content-Type`, over 64 KiB, a field of the wrong JSON type — `"bill_total": "5"` —, an undefined field with `UNKNOWN_FIELD`; a `GET` with a body or any query parameter is `422 UNKNOWN_PARAMETER`). Not repeated per route. The routes keep the bodies of merged §3.7; this section states what the merged text left open.
+
+### 3.1 `GET /v1/meetups/{id}/split`
+
+**Auth** — organizer of `{id}` or admin. No lock; computed live (ERD §2.3). **Success** `200` — the body of merged §3.7, field for field. Added precision:
+
+| Field | Rule |
+|---|---|
+| `meetup`, `title`, `payer`, `status` | as stored; `payer` is the display name in `meetups.payer` |
+| `bill_total`, `ship`, `discount`, `tip`, `split_mode` | as stored |
+| `is_bill_saved` | `bill_total > 0` |
+| `order_sum` | Σ `price × qty` of every line of the meetup — what the **Bill** field starts at when `is_bill_saved` is `false` (SC-7) |
+| `to_pay`, `shares_total`, `gap`, `collected`, `unpaid_count` | §2 |
+| `shares[]` | in `position` order; `name` is the name as stored; `is_payer`, `ordered_amount`, `custom_share` (what was typed, `0` if nothing), `share`, `is_paid` (the payer is always `true`), `qr_state`, `qr_payload` (`string` or `null`) |
+| `qr_state` | `NOTHING_TO_TRANSFER` (payer, `is_paid`, or `share = 0`) → `MISSING_ACCOUNT` (no `bank_code`/number, or a `bank_code` `BankByCode` no longer knows) → `READY`, tested in that order (BILL-005 pt 4). `qr_payload` is non-`null` only for `READY` |
+
+The organizer's `status` is shown by the page ("Settled"). The bank, account number and holder are **not** fields of this body. A `polling` meetup answers `200` with the estimate (the page is reachable, the `PUT` is not).
+
+| Code | HTTP | Trigger |
+|---|---|---|
+| `UNAUTHENTICATED` | 401 | no organizer or admin session and no edit token |
+| `PERMISSION_DENIED` | 403 | a well-formed `X-Edit-Token` and no session (a guest) |
+| `NOT_FOUND` | 404 | unknown meetup, or another organizer's (`We could not find this meetup`, SC-8); also a meetup with no `account_id` for a non-admin |
+
+### 3.2 `PUT /v1/meetups/{id}/split`
+
+**Auth** — as `GET`. Body and success as merged §3.7 (whole panel replaced; success body = the `GET` body). Field rules, all problems of one stage returned together in `details`:
+
+| Field | Rule | Detail code |
+|---|---|---|
+| `bill_total`, `ship`, `discount`, `tip` | required (missing or `null`); a JSON integer token `0 … 999999999999`; a negative, a fraction (`12.5`), an exponent form (`1e3`) or a value above the cap | `REQUIRED` / `OUT_OF_RANGE` |
+| `split_mode` | required; `orders` \| `equal` \| `custom` | `REQUIRED` / `NOT_ALLOWED` |
+| `custom_shares` | required (may be `[]`); at most 60 items | `REQUIRED` / `TOO_MANY` |
+| `custom_shares[i].amount` | required; integer `0 … 999999999999` (SC-23: a negative is `OUT_OF_RANGE` on this field) | `REQUIRED` / `OUT_OF_RANGE` |
+| `custom_shares[i].name` | required; trimmed, ≤ 60 chars; a name on the meetup (matched by `name_key`); not repeated | `REQUIRED` / `TOO_LONG` / `NOT_IN_MEETUP` / `NOT_UNIQUE` (people-dependent stage) |
+| `bill_total` (second rule) | `to_pay` above 999999999999 after the extras (S4) | `OUT_OF_RANGE` (message names the sum, not a field the user typed alone) |
+
+People **not listed** in `custom_shares` get `custom_share = 0`. `custom_shares` of names in `orders`/`equal` mode are validated and stored the same way (so switching mode loses nothing). Allowed in `scheduled`, `orders-locked`, `settled`; `polling` → `409`. After saving, the status is re-evaluated (§2); the answer carries the new `status`. **Idempotent.**
+
+| Code | HTTP | Trigger |
+|---|---|---|
+| `UNAUTHENTICATED` | 401 | no session and no token |
+| `PERMISSION_DENIED` | 403 | a guest edit token and no session |
+| `NOT_FOUND` | 404 | unknown meetup or another organizer's |
+| `VALIDATION_FAILED` | 422 | any row of the table above, `details[].field` = `bill_total`, `ship`, `discount`, `tip`, `split_mode`, `custom_shares`, `custom_shares[i].amount`, `custom_shares[i].name` |
+| `CONFLICT` | 409 | `NOT_LOCKED_YET` — still `polling` (SC-9) |
+
+### 3.3 `PUT /v1/meetups/{id}/payments/{name}`
+
+**Auth** — organizer of `{id}` or admin; a guest token without a session answers `403` (SC-30), another organizer `404`. **Request** `{"is_paid": true | false}`; nothing else is accepted. `{name}` is URL-encoded, matched by `name_key`, longer than 60 characters is simply not on the meetup. **Success** `200` — the `GET …/split` body after the change, so the progress line and the status are the server's (SC-26, SC-27). Re-evaluates settled / unsettled (§2). **Idempotent** (the same tick twice changes nothing and answers `200`). The payer's own tick is stored and changes nothing.
+
+| Code | HTTP | Trigger |
+|---|---|---|
+| `UNAUTHENTICATED` | 401 | no session and no token |
+| `PERMISSION_DENIED` | 403 | a guest edit token and no session (SC-30) |
+| `NOT_FOUND` | 404 | unknown meetup or another organizer's |
+| `VALIDATION_FAILED` | 422 | `is_paid` missing or `null` (`REQUIRED`); `{name}` not on the meetup — field **`paid`**, `NOT_IN_MEETUP` (SC-30) |
+| `CONFLICT` | 409 | `NOT_LOCKED_YET` — still `polling` |
+
+A wrong JSON type for `is_paid` (`"yes"`) is `400 MALFORMED_REQUEST`.
+
+### 3.4 `GET /v1/meetups/{id}/shares/{name}` — "My share"
+
+**Auth** — one of, judged in this order: the admin session; the organizer's session **when `{name}` is the payer** (the payer's own card); `X-Edit-Token` whose sha256 equals the stored `edit_token_hash` of `{name}` (constant-time). Anything else on a meetup that has that name is `403`. **Success** `200` — the body of merged §3.7 (`meetup`, `title`, `payer`, `name`, `amount`, `is_paid`, `is_payer`, `is_bill_saved`, `lines`, `qr_state`, `qr_payload`). Added precision:
+
+| Field | Rule |
+|---|---|
+| `name` | as stored (first spelling typed), not as requested |
+| `amount` | this person's share by §2, computed live from the current orders (the estimate of SC-34 when `is_bill_saved` is `false`) |
+| `is_paid`, `is_payer` | `is_paid` is `true` for the payer |
+| `lines[]` | this person's order lines in sent order: `item_name`, `size`, `sugar`, `ice`, `note`, `qty`, `price` (per cup, VND, `size_up` included); `[]` when nothing was ordered. **`item_name` is a departure from the mock's `item` id** — the page then needs no `menu_items` read (§5 F6) |
+| `qr_state`, `qr_payload` | as §3.1, for **this person's amount**; `NOTHING_TO_TRANSFER` for the payer, a paid person or an amount of `0`; `qr_payload` is `null` unless `READY` |
+
+**No** bank, account number, holder, other person's name, amount or paid state, and no `status`, appears in this body (SC-43). Not rate-limited. A request whose credential does not own `{name}` is refused with `403` **before** the state gate, so a stranger learns nothing about whether the bill exists.
+
+| Code | HTTP | Trigger |
+|---|---|---|
+| `PERMISSION_DENIED` | 403 | missing, malformed or wrong token for this name and no admin/payer session (SC-37, SC-43 — no amount, no payload) |
+| `NOT_FOUND` | 404 | unknown meetup, or `{name}` is not on it |
+| `CONFLICT` | 409 | `NOT_LOCKED_YET` — still `polling` |
+
+There is no `401` on this route: a guest has no sign-in to be asked for (merged §2.2).
+
+## 4. Order of checks
+
+For every route: (1) **credential** — a request with no session and no well-formed `X-Edit-Token` is `401` (not on `GET …/shares/{name}`, which has no `401`); a well-formed token without a session on an organizer route is `403`; (2) **existence and ownership** — unknown meetup, or another organizer's, is `404`; on `GET …/shares/{name}` the credential for `{name}` is checked here and a name not on the meetup is `404`, a name the caller does not own is `403`; (3) **body** — `400` (shape, unknown field), then the **no-database `422`s** (types and ranges, closed sets, counts, lengths); (4) **state gate** — `polling` → `409 NOT_LOCKED_YET`; (5) **people-dependent `422`s** (`custom_shares[i].name`, `paid`) and `to_pay` bound; (6) the write and the settle decision, one transaction. No billing route touches the add-limiter (it is not an add). A request refused at step 1–4 changes nothing and takes no row lock past the meetup read.
+
+## 5. Frontend changes (the swap)
+
+The mock is deleted when this lands, not merged with it. The story's own client **`src/lib/split-the-bill-qr-transfer-and-mark-paid.ts`** (same basename as the story slug) is the single swap point; every request goes to `${VITE_API_URL ?? "/api"}/v1/…` with `credentials: "include"`, `Content-Type: application/json` on writes and `X-Edit-Token` from `tokenFor(code, name)` (the responses story's token store, `src/lib/invite-page-survey-answers-rsvp-add-to-calendar-re.ts`; this story depends on that file and waits for it rather than writing a second token store).
+
+| # | Change | Why |
+|---|---|---|
+| F1 | **Client.** Exports `useSplit(id)` (the `GET …/split` read with `reload()`), `saveSplit(id, panel)` (the `PUT`), `setPaid(id, name, isPaid)` (the tick) and `useMyShare(meetupId, code, name)` (the guest read). Each write returns the server's body and replaces the page's state with it | The page renders what the server returns (BILL-002 pt 8) |
+| F2 | **`MeetupSplit`** stops reading `useRecord("meetups")`, `useCollection("orders")` and `useProfile()`, and no longer imports `BANKS` or `vietQrPayload`. Title and payer come from `useSplit`. `401` → the existing `RequireSignIn` redirect with `next`; `404` → the "We could not find this meetup" `h1`; the page is mounted behind `RequireSignIn` already | One read replaces three (B2) |
+| F3 | **`SplitTool`** takes the server's `shares` as its figures and keeps its own `computeSplit` **only as a preview** between a keystroke and the answer (and as the whole engine of `/split`, which has no server). When an answer arrives it replaces the preview; a later answer than the newest sent is ignored (S9). The preview takes as payer the person the server flags `is_payer`. `custom` amounts come from `shares[].custom_share` so a reload shows what was typed (SC-6) | The browser's *last person* fallback differs from the server's (B5) |
+| F4 | **`togglePaid`** calls `setPaid`, shows the tick at once, **returns it to its earlier state and shows a message when the call fails** (SC-31), and takes `status`, `collected` and `unpaid_count` from the answer. **The "everyone paid → settled" code that PR #37 added to the page is deleted**; the server decides (S5) | B1 |
+| F5 | **Save failure** (SC-12): a failed `saveSplit` leaves the previous figures and shows a message that the bill was not saved; `422` on `bill_total` shows the server message under the Bill field. Two new words in `content.json`: `pages.msplit.saveFailed` ("The bill was not saved. Check your connection and try again.") and `pages.msplit.tickFailed` ("That tick was not saved. Try again."), rendered with `role="alert"` and the existing danger token. PR #37 did not build these (the mock cannot fail) | SC-12, SC-31 |
+| F6 | **`JoinPay` / `MyShare`.** `useShare.ts` is **deleted**. `JoinPay` reads `useMyShare(meetup.id, code, name)` and no longer reads `orders` or `menu_items`; `MyShare` takes `{amount, is_paid, is_payer, is_bill_saved, lines}`; `MyDrinks` renders `lines` (`item_name`, the choices through `useChoiceText`, `price × qty`). Any non-`200` answer renders the name with no amount and the "Waiting for {payer} to confirm" pill (S6, S7) | B2 |
+| F7 | **`QrCard`** keeps its props. Both pages map `qr_state`: `NOTHING_TO_TRANSFER` → `nothing`, `MISSING_ACCOUNT` → `payload = null`, `READY` → `payload = qr_payload`. The page never builds a payload and `QrCard` never shows a number as text (SC-43) | The server decides which of the three cards, so the three tests of BILL-005 pt 4 run in one place |
+| F8 | `src/lib/mock/profile.ts` stays for the Account page until the auth swap removes it; **billing no longer imports it** | Import boundary |
+| F9 | **`src/lib/split.ts`** is made to follow §2 so `/split` and the preview agree with the server: (a) amounts are computed with `BigInt` (inputs up to 12 digits make `pool × weight` exceed 2⁵³); (b) the give-back step for a negative payer share is added (the current code gives the payer `max(0, …)` and leaves the others' shares **above** `to_pay`, which breaks BILL-002 AC-13/14); (c) among equal round-ups the person lower in the list (larger index) gives back first (S3). The existing `src/test/split.test.ts` gains the AC-13/14/15 vectors and a property run of SC-19 | BILL-006 uses "the same rules" |
+
+## 6. Go seams (module `billing`)
+
+Package `internal/billing`, one `Register(mux, deps)` mounted by `internal/server` with one added line. Files: `rules.go` (the share rule and the settle decision — **pure functions, no database, no `net/http`**, so the SC-19 property test runs thousands of cases quickly), `vietqr.go` (§2), `store.go` (the four queries of ERD §4 and the two guarded status updates), `handlers.go` (the four routes), `refresh.go`. Dependencies are narrow interfaces so tests use fakes:
+
+```go
+// auth's exported functions (merged auth contract); billing never reads accounts directly.
+type Bank struct{ Code, Name, BIN string }
+type Profile struct{ BankCode, Number, Holder string }
+type Accounts interface {
+    Profile(ctx context.Context, accountID string) (Profile, error)
+    BankByCode(code string) (Bank, bool)
+}
+
+// Refresh is the seam the lock story calls inside its own transaction after it sets orders-locked.
+func Refresh(ctx context.Context, tx pgx.Tx, meetupID string, now time.Time) error
+```
+
+- **Credentials.** Resolved with the project's `data.Caller` and `Credentials` (the data story). `PersonIDs` is resolved from `X-Edit-Token` for the shares route only; the comparison is `subtle.ConstantTimeCompare` on the two sha256 digests; a header that is not 43 base64url characters counts as no token (never a `400`).
+- **Transactions.** One `inTx(ctx, pool, fn)` with the 5 s statement timeout, as in the orders story; a `pgconn` `23514` (a `CHECK`) is `apikit.Fail` → `422`, `23505` → `409`, the rest `500 INTERNAL`. The `to_pay` bound is checked **before** the `UPDATE`, so `ck_meetup_people_money_range` is never the first line of defence.
+- **Logging.** Per request: `request_id`, route pattern, status, duration, caller kind. **Never** a name, an amount, the bank number, the holder, a payload, a token or a body (merged §7).
+- **Rounding functions take and return `*big.Int`** and convert to `int64` only at the edge, where the bound of S4 makes it safe.
+
+## 7. Test obligations
+
+| Level | What |
+|---|---|
+| Unit, pure (`rules.go`) | Every vector of §2; a **property test** (SC-19): for random `to_pay` in `0 … 999.999.999.999`, 1 to 30 people, random orders, both modes, a random payer position — Σ shares = `to_pay`, no share < 0, the payer's share < 1.000 when anyone else was rounded up; the S3 tie-break; `W = 0` falls back to equal; `custom` gap sign |
+| Unit, `vietqr.go` | The shared vector and `CRC16("123456789") = "29B1"` of §2; a title with `Đ`, tone marks and punctuation; a 40-character title is cut at 25; an empty note leaves out tag 62 |
+| Integration (real Postgres, `TEST_DATABASE_URL`) | SC-1…SC-12 (404 not-own, 409 polling, 422 naming each field incl. `bill_total` over the `to_pay` bound), SC-25…SC-31 (settle, unsettle to `orders-locked` and to `scheduled`, guest 403 / other organizer 404, name not on meetup → 422 `paid`), SC-32…SC-44 server half (token required, 403 for another name, payload present but **no `bank`, `account` or `holder` key** in the JSON — assert on the decoded key set —, `MISSING_ACCOUNT` makes no payload, `NOTHING_TO_TRANSFER` for payer, paid and 0 share). A concurrency test: two simultaneous ticks of the last two people settle the meetup exactly once and leave a consistent `share_amount` |
+| Contract | The four routes' response key sets match §3 exactly; every error `details[].field` named in §3 is produced by at least one case |
+| Frontend (Vitest) | `split.ts` vectors and the property run (F9); `useMyShare` renders the no-amount state on `403`; the tick returns on a failed `setPaid` |
+
+## 8. Traceability
+
+| Requirement | Route(s) |
+|---|---|
+| BILL-001 | `GET`, `PUT /v1/meetups/{id}/split` |
+| BILL-002 | `PUT /v1/meetups/{id}/split` (mode, custom shares), §2 |
+| BILL-003 | `PUT /v1/meetups/{id}/payments/{name}`, the settle decision of §2 |
+| BILL-004 | `GET /v1/meetups/{id}/shares/{name}` |
+| BILL-005 | `qr_state` / `qr_payload` of `GET …/split` and `GET …/shares/{name}` |
+| BILL-006 | none (browser only, `src/lib/split.ts`) |
+

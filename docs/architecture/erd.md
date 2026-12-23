@@ -1147,3 +1147,359 @@ Numbering: after #7 (`20260104000100_meetups_code_immutable`); it depends only o
 | SC-23, SC-24, SC-29, SC-30 (RSVP, name-only response, settled) | E4, §2.4 |
 | SC-9 (limit), SC-5 (lengths) | services file §3 |
 
+
+<!-- story 7: Survey results by time slot and lock time and venue -->
+# ERD extension — Survey results by time slot and lock time and venue (module `meetups`)
+
+Story: `docs/meetups/stories/survey-results-by-time-slot-and-lock-time-and-venu.md` · Requirements: MTG-008, MTG-009, MTG-010, MTG-011, MTG-012 (channel only) · Engine: PostgreSQL 16
+
+This file **extends** the project ERD. `meetups`, `meetup_slots`, `meetup_candidate_venues`, `meetup_people`, `responses`, `response_free_slots` and `venues` are already fully specified (columns, CHECKs, foreign keys with `ON DELETE`, indexes and the query each serves) in the merged ERD §4.3–4.11 and the earlier story files. They are **not restated**. This story adds **no table, no column, no index and no constraint**. It records how the lock and the channel change write the existing tables, what the page reads, the one concurrency rule, and the migration plan (there is nothing to migrate).
+
+The mock (`src/lib/mock/survey-results-by-time-slot-and-lock-time-and-venu.ts`) was read and judged. It writes one whole `meetups` record through `saveRecord` with `status`, `final_slot`, `venue` (lock) or `reminder_channel` (channel). Every one of those fields already has a column, and the merged `ck_meetups_locked_has_time_venue` and the deferred FK `(id, final_slot) → meetup_slots(meetup_id, starts_at)` already state the invariants the mock checks by hand in the browser. Nothing in the schema changes to suit it.
+
+## 1. Conflicts found and how they are resolved
+
+| # | Question | Decision | Rejected alternative and its cost |
+|---|---|---|---|
+| E1 | Two guest writes can race the lock: an answer committed one millisecond after the lock would be missing from the tally the organizer locked on, and a guest could still write after `scheduled` | **No new mechanism: the lock is the writer the `responses` design already waits for.** Every guest write opens with `SELECT status FROM meetups WHERE id = $1 FOR SHARE` (responses story E2). The lock's `UPDATE meetups …` takes the row's exclusive lock, so it waits for guest writes in flight and every later guest write sees `scheduled` and answers `409 SURVEY_CLOSED` | A second lock table or an advisory lock: another object to keep in step with E2 for no gain |
+| E2 | Two simultaneous locks (SC-27): the first must win, the second must answer `409 ALREADY_LOCKED` | **The conditional `UPDATE … WHERE id = $1 AND status = 'polling'` is the arbiter**, as the merged contract says. The second statement waits for the first's row lock, re-evaluates `status = 'polling'` on the committed row, matches nothing and returns 0 rows → `409`. No pre-check `SELECT` decides it (it would be racy) | `SELECT … FOR UPDATE` then `UPDATE`: serialises the same way but costs a round trip and invites a state check made on stale data |
+| E3 | `final_slot` must be one of the meetup's proposed times. The merged ERD enforces it with the deferred composite FK, but a violated FK is a `23503` with no field name | **The handler checks first and names the field** (`SELECT 1 FROM meetup_slots WHERE meetup_id = $1 AND starts_at = $2` → `422 NOT_IN_MEETUP` on `final_slot`); the FK stays as the second line. A `23503` that still reaches the handler (an admin removed the slot between check and commit) is mapped to the same `422` on `final_slot`, never `500` | Relying on the FK alone: the user would see a generic error instead of "that time was not proposed" |
+| E4 | Must the locked venue be one of `meetup_candidate_venues`? The UI offers only the candidates (or every venue when there are none, SC-21), but the merged contract refuses only an **unknown** venue | **Any existing venue is accepted.** The candidate list is a suggestion made at creation, not a constraint: no column or CHECK ties `venues` to `meetup_candidate_venues`, and the organizer may legitimately change their mind to a venue the group did not vote on if the page is later given a free choice. The server's job is referential: an unknown id is `422 UNKNOWN_REFERENCE` on `venue` | Requiring membership: needs a second existence query and would make SC-21 (no candidates → any venue) a special case on the server too |
+| E5 | The "answered" count and the per-slot denominator | **`answered` is the number of `responses` rows of the meetup**, including name-only rows made by pressing an RSVP or ordering first (responses story E4: an empty answer and a name-only answer are the same row). A person with no `responses` row is "waiting" and does not count as answered. No stored counter (create story E3) | A flag for "answered the survey": a second state for every reader, which nothing in the SRS shows |
+
+## 2. How the writes touch the existing tables
+
+Written by module `meetups` (the only writer of these rows, merged services §1.1). Each runs under the request context and the 5 s statement timeout; `now` is `bizclock.Now()` and `now()` appears in no SQL.
+
+### 2.1 Lock — one statement
+
+```sql
+UPDATE meetups
+   SET status = 'scheduled', final_slot = $2, venue_id = $3, updated_at = $4
+ WHERE id = $1 AND status = 'polling'          -- organizer: AND account_id = $5
+RETURNING id
+```
+
+| Column | Value |
+|---|---|
+| `status` | `'scheduled'` (the polling → scheduled move of the merged status machine; written together with the two columns below so `ck_meetups_locked_has_time_venue` holds at every instant) |
+| `final_slot` | the matching `meetup_slots.starts_at` instant, exactly as stored |
+| `venue_id` | the sent venue id (`REFERENCES venues(id)` `RESTRICT`: the venue can no longer be deleted, which is the existing 409 `REFERENCED`) |
+| `updated_at` | `bizclock.Now()` |
+
+No other column of `meetups` is touched; no row of `meetup_slots`, `meetup_candidate_venues`, `meetup_people`, `responses` or `response_free_slots` is written. After the `UPDATE` the handler re-reads the meetup with the exported `data` loader and serialiser (so `final_slot` and `venue` appear, `data` S4).
+
+### 2.2 Reminder channel — one statement
+
+```sql
+UPDATE meetups SET reminder_channel = $2, updated_at = $3 WHERE id = $1   -- organizer: AND account_id = $4
+```
+
+`ck_meetups_reminder_channel` (`IN ('email','zalo')`) is the second line behind the handler's closed-set check. Allowed in every status (the panel is drawn in all three states). Setting the value it already has is a normal success (idempotent). Nothing is stored for sending: no reminder row, no job, no Zalo or email address (merged ERD: reminders are AFTER LAUNCH).
+
+### 2.3 What the page reads (no write)
+
+| Need | Source | Visibility rule |
+|---|---|---|
+| The meetup with its lists (`slots`, `candidate_venues`, `people`, `paid`) and the organizer fields | the batched loader of `data` | `meetups.account_id = caller`; another account's or a missing id is `404` |
+| Raw answers with `dietary` | the generic list `GET /v1/responses?meetup=<id>` (`data` §3: the meetup's organizer sees `dietary`; nobody else does) | unchanged |
+| Venue names | `GET /v1/venues` | public |
+
+The tallies (per slot, areas, budgets, favourites, dietary, going / not going / waiting) are **not** computed in SQL: see the services file §1 S1. The merged ERD's indexes cover every read: PK on `meetups`, `idx_responses_meetup_id` for the answers, the batched child loaders.
+
+## 3. Deltas to the merged tables
+
+None. No column added, removed or retyped; no constraint loosened; no index added.
+
+## 4. Queries this story runs, and the index each uses
+
+| # | Query | Serves | Index / plan |
+|---|---|---|---|
+| Q1 | `SELECT … FROM meetups WHERE id = $1 AND account_id = $2` (admin: no `account_id`) | ownership and the page read; the `404` | PK |
+| Q2 | child lists of that one meetup: slots, candidate venues, people, paid names (one query each, `meetup_id = $1`) | the Meetup — full shape | PKs / `uq_meetup_people_meetup_id_name_key` |
+| Q3 | `SELECT 1 FROM meetup_slots WHERE meetup_id = $1 AND starts_at = $2` | `NOT_IN_MEETUP` | PK `(meetup_id, starts_at)` |
+| Q4 | `SELECT 1 FROM venues WHERE id = $1` | `UNKNOWN_REFERENCE` | PK |
+| Q5 | the conditional `UPDATE` of §2.1 | the lock; `409` when it matches nothing | PK |
+| Q6 | the `UPDATE` of §2.2 | the channel | PK |
+| Q7 | the generic `responses` list `WHERE meetup_id = $1` with its batched `response_free_slots` read | the answers behind the tallies | `idx_responses_meetup_id`, PK of the ticks |
+
+Statement count is fixed (the lock is Q1–Q5 plus the re-read), whatever the number of answers. At most 60 people per meetup (responses story E5) keeps the answers to one page of the generic list (`limit` 100).
+
+## 5. Migration plan
+
+**No migration file.** The story has no DDL.
+
+| Direction | What | Safe on a populated table? |
+|---|---|---|
+| Forward | none — the endpoints are code only and write columns that exist since `20260102000100_collections` | n/a |
+| Backward | none — reverting the code leaves every locked meetup exactly as it is: `status = 'scheduled'`, `final_slot`, `venue_id` are ordinary columns the generic reads, the guest invite page and the admin already understand | n/a |
+
+**Rollout order.** The frontend pull request (mock) merges first; this story's backend removes the mock. Between the two the page keeps working on the mock, and after the swap a meetup locked through the real endpoint is the same row the guest page (`GET /v1/meetups?code=`) reads, which is SC-29. A meetup locked by the admin through the generic `PUT /v1/meetups/{id}` is indistinguishable from one locked here.
+
+**Irreversibility.** A lock cannot be undone from the screens (merged contract). That is a product rule, not a schema one: the admin's generic `PUT` can still set `status` back, bound only by `ck_meetups_locked_has_time_venue`.
+
+## 6. Requirement coverage
+
+| Story criteria | Where |
+|---|---|
+| SC-1…15, SC-33, SC-34 (page, tallies, summary, who is coming) | §2.3, E5; tallies computed by the client from raw answers |
+| SC-16…18 (dietary visible to the organizer only) | §2.3 (`data` §3 rule) |
+| SC-19…23, SC-25, SC-26 (lock and its checks) | §2.1, E3, E4 |
+| SC-24, SC-27 (other organizer, two locks) | Q1 (`404`), E2 (`409`) |
+| SC-29 (guest invite page shows the locked plan) | §5 rollout order; the `data` public projection |
+| SC-36, SC-37 (reminder moments) | no storage: derived in the browser from `final_slot` |
+| SC-38, SC-40 (channel) | §2.2 |
+
+
+<!-- story 8: Drink orders with size, sugar, ice and Lock orders: orders -->
+# ERD extension — Drink orders with size, sugar, ice and Lock orders: orders (guest side, module `orders`)
+
+Story: `docs/orders/stories/drink-orders-with-size-sugar-ice-and-lock-orders-o.md` · Requirements: ORD-001, ORD-002, ORD-003, ORD-004 · Engine: PostgreSQL 16
+
+This file **extends** the project ERD. `orders`, `menu_items`, `meetup_people` and `meetups` are already fully specified (columns, CHECKs, foreign keys with `ON DELETE`, indexes and the queries they serve) in the merged ERD §4.4, §4.6, §4.9 and §4.12, and `data` already added `idx_orders_position_id` and `idx_orders_updated_at_id`; `meetups` already added `uq_meetup_people_edit_token_hash`. They are **not restated**. This story adds **no table, no column, no index and no migration**. It records how the guest order endpoints write the existing tables (statements, lock order, concurrency), the decisions the mock left open, and the queries it runs.
+
+There is no mock module of server data. The frontend's "mock" for this story is what PR #34's `OrderPanel` does today: it reads **every** order of the meetup through the generic collection hook, deletes the guest's old rows one by one, then `saveRecord`s each new row **with a browser-computed `price`**, then writes the whole **meetup** to add the name to `people`. It also keeps the draft in `src/lib/cart.ts` (`localStorage`, `agentteam:cart`) and the guest's name in `src/lib/mock/guest.ts`. All three were read and judged; the last two are device-only data and stay. What the schema takes from the first, and what it refuses, is in §1.
+
+## 1. Conflicts found and how they are resolved
+
+| # | Question | Decision | Rejected alternative and its cost |
+|---|---|---|---|
+| O1 | **The mock writes `price`** (`price: l.price`, the browser's number) and the stored price must come from the menu (ORD-002 pt 5, SC-17) | The server prices every line in the transaction from `menu_items` (`price`, plus `size_up` when `size = 'L'`) and ignores a `price` that arrives. The frontend stops sending it. Nothing in the schema changes: `orders.price bigint` already exists and is already "set by the server". The stored value is never recomputed by a later menu change (SC-20) | Trusting the browser and re-checking: two sources of truth for money |
+| O2 | **The mock reads every order of the meetup** (`useCollection("orders", {where:{meetup}})`) and derives "this name has ordered" from it | A guest can never read another person's lines (data §3 read rule: `person_id = ANY(caller.PersonIDs)`). The real read returns **only the caller's own lines**, so the client-side "taken" test cannot work and is **moved to the server**: the authority is `409 NAME_TAKEN` on the send; the early warning (SC-27) is the existing `GET /v1/meetups/{id}/name-checks`, which answers only `FREE`/`TAKEN`/`YOURS`. `OrderPanel` loses its `orders` collection read | Letting guests read all lines to keep the mock's logic: leaks who ordered what, and breaks ORD-004 pt 3 |
+| O3 | **The mock sends N+1 writes** (delete each old row, insert each new row, then write the meetup). A crash leaves half an order, and a guest would need write access to `meetups` | One request per send: `POST /v1/orders` (cart) or `PUT /v1/meetups/{id}/orders/{name}` (replacement), one transaction each, all lines or none (ORD-003 pt 6, NFR Integrity). The server adds the person to `meetup_people` inside the same transaction; a guest client never writes `meetups` or deletes a generic `orders` row (both answer `401`, `data` §4.4–4.5) | Keeping per-row writes: not atomic (SC-36) and needs the generic `PUT`/`DELETE` opened to guests |
+| O4 | **`FOR UPDATE` or `FOR SHARE` on the meetup row.** The merged ERD §4.12 says `FOR UPDATE`; the responses story (E2) uses `FOR SHARE` for answers | **`FOR UPDATE` for every order write, as the merged ERD says.** Reasons: (1) the lock endpoint's `UPDATE meetups SET status = 'orders-locked'` must serialise with an order in flight, and `FOR UPDATE` conflicts with the lock's row lock and with the responses story's `FOR SHARE` alike; (2) a new person takes `MAX(position)+1` in `meetup_people`, which two concurrent first-time orderers would both compute — `FOR UPDATE` makes orders of one meetup take turns, so `uq_meetup_people_meetup_id_position` cannot be hit by two orders. Cost: orders of one meetup are serialised (≤ 60 people, ≤ 20 lines each, a few statements per send: microseconds of waiting). No deadlock is possible: every writer takes the `meetups` row first and takes no other lock before it | `FOR SHARE` like answers: two simultaneous first orders can collide on `position` and a late order can slip past the lock |
+| O5 | **What "taken" means.** ORD-003 pt 5 says "has already ordered"; the merged `POST /v1/orders` says `NAME_TAKEN` when the name is on the meetup and the token does not own it, **or** the person already has lines | **Merged rule kept.** The name check cannot say "ordered" without revealing who ordered, so `TAKEN` means "the name is on this meetup and this device's token does not own it" — a person who only answered the survey is also `TAKEN` for a *different* device. The page wording ("Someone with this name has already ordered…") is the approved design's and stays; it is accurate for the case the story tests (SC-27) and merely conservative for the other | Making `TAKEN` depend on having lines: lets anyone with the invite code probe who ordered |
+| O6 | **Does a replacement re-price lines already sent?** SC-20: "a later menu price change does not alter lines already sent" | **A replacement is a new send and prices every line it carries at the menu's price at that moment.** A menu change never touches a stored line (nothing recomputes `orders.price`), but a guest who presses "Change my order" and sends again is sending new lines. The draft that "Change my order" loads is priced from the **current menu**, so the total the guest sees before sending is the total stored after it | Keeping each line's old price when the line is unchanged: needs per-line identity across a replace, a second pricing path, and shows the guest a total that differs from the draft |
+| O7 | **Identical lines in one cart.** The merged contract merges them (summing `qty`); should the database forbid duplicates (`UNIQUE (person_id, menu_item_id, size, sugar, ice, note)`)? | **No constraint.** Merging is done by the application inside the send. A unique index would make the data migration fail on any seeded or admin-entered repeat, would turn an admin's second flat line into a `409`, and protects nothing the totals depend on: a repeated line adds up to the same cups and VND. The order write is already serialised per meetup (O4), so the app-side merge cannot race | A unique index: a populated-table migration that can fail, for a display nicety |
+| O8 | **`meetups.orders_locked_at`** is promised by merged services §3.0/§10 to "the `orders` story's migration". The plan has split orders into two items | **It belongs to the item that writes it: "Organizer drink totals and Lock orders" (`POST …/lock-orders`, ORD-006).** This story only *reads* `meetups.status`; adding a column here that nothing in it reads or writes is scope without a criterion, and two stories adding it would collide. Until that story merges, `settled` reverts to `scheduled`, as the merged text already says | Adding it here: an unused column and a second migration if the lock story also adds it |
+| O9 | **Lines per person.** Nothing in the schema bounds the number of `orders` rows of one person; the guest endpoint takes ≤ 20 lines per send and replaces the whole set | The bound is the send: a person's rows are **always replaced as a set**, so a person never holds more than 20 rows via guest routes. Admin generic adds are not bounded and need not be. No CHECK or trigger (cross-row) | A trigger counting rows: a cross-row lock for a size guard |
+| O10 | **Cart lines of another meetup.** `src/lib/cart.ts` is one `localStorage` key for the device; a draft built for meetup A is still there on meetup B's page, whose venue has other menu items | The send would answer `422 UNKNOWN_REFERENCE` for `lines[i].item`. The frontend drops draft lines whose item is not on this venue's menu when the panel mounts with a loaded menu (§5 F6). Not a schema matter; recorded so nobody "fixes" it on the server by accepting items from any venue | Accepting any menu item on the server: breaks SC-19 (item not on the meetup's venue menu is refused) |
+
+## 2. How the guest order endpoints write the existing tables
+
+Written by module `orders`, the only writer of `orders` rows (merged services §1.1). `meetup_people` is written only through the exported `meetups.ResolvePerson` (§2.4): module `orders` never runs its own `INSERT INTO meetup_people`. Every statement below runs in one transaction under the request context and the 5 s statement timeout. `now` is `bizclock.Now()`; `now()` appears in no SQL. Identifiers are constants; values are `$n` arguments.
+
+### 2.1 First send — `POST /v1/orders` (cart form)
+
+Checks that need no database (shape, closed sets, lengths, counts, merged-line `qty`) and the add-limiter run **before** the transaction, in the order of `data` S6; the table below is the transaction (C).
+
+| Step | Statement / rule |
+|---|---|
+| 1 | `SELECT status, venue_id, account_id FROM meetups WHERE id = $1 FOR UPDATE` (O4). No row → `422 UNKNOWN_REFERENCE` on `meetup` |
+| 2 | State gate: `polling` → `409 NOT_LOCKED_YET`; `orders-locked` or `settled` → `409 ORDERS_LOCKED`. `scheduled` continues. (Status `scheduled` guarantees `venue_id` is set: `ck_meetups_locked_has_time_venue`) |
+| 3 | Menu: `SELECT id, price, size_up FROM menu_items WHERE venue_id = $1 AND id = ANY($2)`. An id not returned → `422 UNKNOWN_REFERENCE` on `lines[i].item`; `size = 'L'` with `size_up = 0` → `422 NOT_ALLOWED` on `lines[i].size`. All problems of the request are returned together |
+| 4 | Person: `meetups.ResolvePerson(tx, meetup, person, caller, create = true)` (§2.4). More than 60 people already → `422 TOO_MANY` on `person`. The caller does not own the name → `409 NAME_TAKEN` |
+| 5 | `SELECT 1 FROM orders WHERE person_id = $1 LIMIT 1`; a row exists → `409 NAME_TAKEN` (the owner must use the `PUT`) |
+| 6 | One statement, all lines: `INSERT INTO orders (id, meetup_id, person_id, menu_item_id, size, sugar, ice, note, qty, price, source, position, created_at, updated_at) SELECT … FROM unnest($arrays…)` with `price` taken from step 3 (`price + size_up` for `L`), `source 'app'`, `position = base + ordinal` where `base = COALESCE(MAX(position), -1) + 1` (data C4; two orders of *different* meetups may share a base, which is harmless: `position` is not unique and every list breaks ties by `id`), `created_at = updated_at = now`. `RETURNING` the rows in cart order |
+| 7 | Commit. The raw token (when `ResolvePerson` issued one) is returned in the body once |
+
+### 2.2 Replacement — `PUT /v1/meetups/{id}/orders/{name}`
+
+Same lock and the same menu read, then, in this order:
+
+| Step | Statement / rule |
+|---|---|
+| 1 | `SELECT status, venue_id FROM meetups WHERE id = $1 FOR UPDATE`; none → `404` |
+| 2 | Person: `meetups.ResolvePerson(tx, meetup, name, caller, create = false)`. The name is not on the meetup → `404`. On the meetup and the caller does not own it → `403`, **whether or not the person has lines** (otherwise the 404/403 split would tell anyone with the invite code who has ordered, O5) |
+| 3 | State gate as §2.1 step 2 (`409`), applied to every caller |
+| 4 | `SELECT 1 FROM orders WHERE person_id = $1 LIMIT 1`; none → `404` (the first send is the `POST`) |
+| 5 | Menu read and the `422`s of §2.1 step 3 |
+| 6 | `DELETE FROM orders WHERE person_id = $1` then the one multi-row `INSERT` of §2.1 step 6, new ids, prices from the **current** menu (O6). Any failure rolls the whole transaction back: the earlier lines are all still present (ORD-004 pt 2, NFR Integrity) |
+| 7 | Commit |
+
+`person_id` and `name`/`name_key` of the person are never touched: the person is not renamed and `people` keeps the name once however often the order is replaced (SC-30).
+
+### 2.3 Removal — `DELETE /v1/meetups/{id}/orders/{name}`
+
+Steps 1–3 of §2.2, then `DELETE FROM orders WHERE person_id = $1` and commit; `204`. The person row stays (the name is still on the meetup and still owned by the token). It has no screen (the design draws no cancel control, SRS open question 2); it exists so that the rule "the edit-token holder may delete their own lines until the lock" is a tested server rule and so that SC-39's "remove" has a route to be refused on.
+
+### 2.4 The person seam (owned by `meetups`)
+
+```go
+// ResolvePerson finds or (create = true) makes the meetup_people row of a name inside the caller's transaction.
+// It is the logic of the responses ERD §2.1 steps 4–5, exported so orders does not write a second copy.
+func ResolvePerson(ctx context.Context, tx pgx.Tx, meetupID, name string, c data.Caller, create bool) (Person, error)
+
+type Person struct {
+    ID       string
+    Name     string // as stored; the response's `person`
+    Owned    bool   // the caller's token, the organizer session on the organizer's own tokenless row, or the admin
+    Created  bool   // this call inserted the row
+    Token    string // the raw token, set only when this call issued one (new row, or the organizer's own tokenless row); never read back
+}
+```
+
+`Created` → the new row takes `position = MAX+1` of the meetup and `edit_token_hash = sha256(newToken)` through the exported `meetups.IssueToken`; an organizer session on the organizer's own tokenless row stores a token on it and returns it (merged services §3.5 credential rule, responses G7). The insert is `INSERT … ON CONFLICT (meetup_id, name_key) DO NOTHING RETURNING id`: no row returned means someone holds the name and the function reads that row to decide `Owned`. If the responses story's BE has not exported this function when the orders BE starts, the orders BE extracts it from there (one function, two callers) rather than copying it.
+
+## 3. Deltas to the merged tables
+
+None. No table, column, constraint or index is added, changed or dropped. The indexes the queries below rely on already exist:
+
+| Index | Defined in | Used here by |
+|---|---|---|
+| `uq_meetup_people_edit_token_hash` | responses ERD §3 | Q1 (token → person on every guest request) |
+| `uq_meetup_people_meetup_id_name_key` | merged ERD §4.9 | Q3 (name → person), the `ON CONFLICT` arbiter |
+| `idx_orders_person_id` | merged ERD §4.12 | Q5, Q7, Q8 (a person's lines) |
+| `idx_orders_meetup_id` | merged ERD §4.12 | the generic `GET /v1/orders?meetup=` |
+| `idx_orders_position_id` | data ERD §3 | Q6 (`MAX(position)`) |
+| `idx_menu_items_venue_id_position` | merged ERD §4.4 | Q4 (the venue's menu) |
+
+## 4. Queries this story runs, and the index each uses
+
+| # | Query | Serves | Index / plan |
+|---|---|---|---|
+| Q1 | `SELECT id FROM meetup_people WHERE edit_token_hash = $1` | token → person (`Caller.PersonIDs`) on every guest request | `uq_meetup_people_edit_token_hash` |
+| Q2 | `SELECT status, venue_id, account_id FROM meetups WHERE id = $1 FOR UPDATE` | the gate and the lock (O4) | PK |
+| Q3 | `SELECT id, name, edit_token_hash, position FROM meetup_people WHERE meetup_id = $1 AND name_key = lower(btrim($2))` | resolve a name | `uq_meetup_people_meetup_id_name_key` |
+| Q4 | `SELECT id, price, size_up FROM menu_items WHERE venue_id = $1 AND id = ANY($2)` | server-side pricing and the venue/size rules | `idx_menu_items_venue_id_position` (venue prefix, ≤ 100 rows) then PK |
+| Q5 | `SELECT 1 FROM orders WHERE person_id = $1 LIMIT 1` | "has this person ordered" (`NAME_TAKEN` / `404`) | `idx_orders_person_id` |
+| Q6 | `SELECT COALESCE(MAX(position), -1) + 1 FROM orders` | base position of the new rows | `idx_orders_position_id` (one backward index probe) |
+| Q7 | `DELETE FROM orders WHERE person_id = $1` | replace / remove | `idx_orders_person_id` |
+| Q8 | `INSERT … SELECT … FROM unnest(…) RETURNING …` | all lines of a send in one statement | none needed |
+| Q9 | Guest read of own lines: the generic list of `data` (`orders` where `meetup_id = $1 AND person_id = ANY($2)`, `limit 100`) | `GET /v1/orders?meetup=` on page load and after each write | `idx_orders_person_id` |
+| Q10 | Count of people before a new insert (`SELECT count(*) FROM meetup_people WHERE meetup_id = $1`), inside `ResolvePerson`, only when a new person would be made | the 60-person cap (responses E5) | `uq_meetup_people_meetup_id_name_key` prefix |
+
+The number of statements per send is fixed (Q1–Q8 and Q10: at most ten round trips) whatever the number of lines or people; there is no per-line query. This is what keeps a 10-line send inside the 500 ms p95 budget at 10,000 stored orders (NFR Performance): every statement is a primary-key, unique-index or `person_id` probe.
+
+## 5. Privacy and integrity notes
+
+- `orders` rows carry no secret; the only personal data is the person's name (already public in `people`) and the free-text `note` (≤ 50). A guest-reachable body never contains another person's lines: the read rule is the single `data` predicate and this story adds **no second reader**.
+- The raw edit token appears only in the body of the response that issued it. It, the guest's name and the notes never appear in a log line or an error `message`.
+- Enforced by the database: reference integrity (`(person_id, meetup_id)`, `menu_item_id` `RESTRICT`), `size`, `sugar`, `ice`, `qty` ranges, `price` range, note length. Enforced by the application inside the locked transaction (cross-row or clock-dependent): the item is on the meetup's locked venue's menu, `L` only with `size_up > 0`, the status gate, identical-line merge, ≤ 20 lines per send, ≤ 60 people.
+- The `menu_items` row an order points at is `RESTRICT`ed, so a menu item that was ordered can never vanish and the sent state can always print its name.
+
+## 6. Migration plan
+
+**No migration file is added by this story.**
+
+| Direction | What | Safe on a populated table? |
+|---|---|---|
+| Forward | Nothing to apply. The code relies on tables and indexes that earlier migrations already create (`20260102000100_collections`; the responses story's `uq_meetup_people_edit_token_hash`) | n/a |
+| Backward | Nothing to undo. Rolling the story back is a code deploy only; order rows written by it are ordinary `orders` rows, valid under the merged constraints | Yes — no schema change, no data change |
+
+Prerequisites, in the order they must be merged: `data` (tables, seed, generic reads, shared limiter), `meetups` create/list and the responses story (edit token, `ResolvePerson`, name-checks), then this story. If `uq_meetup_people_edit_token_hash` is missing at run time, Q1 degrades to a scan; nothing breaks. `meetups.orders_locked_at` is **not** added here (O8). Tests that need a locked meetup set `meetups.status = 'orders-locked'` directly and must also hold `final_slot` and `venue_id` (the CHECK `ck_meetups_locked_has_time_venue`).
+
+## 7. Requirement coverage
+
+| Story criteria | Where |
+|---|---|
+| SC-9, SC-39 (409 not yet / locked, nothing stored) | §2.1 steps 1–2, §2.2 step 3, §2.3, O4 |
+| SC-17, SC-20 (server price, price change) | O1, O6, §2.1 step 3 and 6 |
+| SC-18, SC-19, SC-28, SC-31, SC-33 (422s) | services file §2–§3 (validation), §2.1 step 3 |
+| SC-26, SC-30, SC-32 (one request, person once, one add) | O3, §2.1 step 4 and 6, services file §3.1 |
+| SC-27 (taken) | O2, O5, services file §3.4 |
+| SC-35, SC-36, SC-37 (read back, atomic replace, ownership) | §2.2, Q9, O2 |
+| SC-8 (only the venue's items) | the menu read is the public `menu_items?venue=` list (services file §3.6); the write refuses other venues' items (§2.1 step 3) |
+| SC-1 … SC-7, SC-10 … SC-16, SC-21 … SC-25, SC-29, SC-34, SC-38, SC-40 | frontend only over the reads of services file §3.5–§3.7 |
+
+
+<!-- story 9: Split the bill, QR transfer and mark paid -->
+# ERD extension — Split the bill, QR transfer and mark paid (module `billing`)
+
+Story: `docs/billing/stories/split-the-bill-qr-transfer-and-mark-paid.md` · Requirements: BILL-001 … BILL-005 (BILL-006 is client-side and stores nothing) · Engine: PostgreSQL 16
+
+This file **extends** the project ERD. `meetups` (§4.6), `meetup_people` (§4.9) and `orders` (§4.12) already hold every column billing writes — `bill_total`, `ship`, `discount`, `tip`, `split_mode`, `has_paid`, `custom_share`, `share_amount`, `status` — with their types, `CHECK`s, `ON DELETE` behaviour and indexes. They are **not restated**. This story adds **no table, no index and one nullable column** (`meetups.orders_locked_at`, §3). It records how billing writes the existing tables, the decisions the mock left open, the queries it runs and the migration.
+
+**The mock was read and judged.** PR #37 adds no mock module of server data. Its "mock" is: (1) the generic `meetups` record read and written through `useRecord` / `saveRecord` (`paid`, `bill_total`, `ship`, `discount`, `tip`, `split_mode`, `status`); (2) `src/lib/mock/profile.ts` (the organizer's bank and account, in `localStorage`) and `src/lib/vietqr.ts` used by the page to build the QR; (3) `computeSplit` in `src/lib/split.ts`, run in the browser, and `src/lib/useShare.ts`, which makes a guest's share from every order of the meetup. What the schema takes from each, and what it refuses, is in §1; the frontend changes that follow are in the services file §5.
+
+## 1. Conflicts found and how they are resolved
+
+| # | Question | Decision | Rejected alternative and its cost |
+|---|---|---|---|
+| B1 | **The mock writes the whole meetup** (`saveRecord("meetups", {...m, paid, status})`) from the browser, including `status: "settled"` decided by the page | Billing writes only its own columns (`bill_total`, `ship`, `discount`, `tip`, `split_mode` on `meetups`; `has_paid`, `custom_share`, `share_amount` on `meetup_people`) and the one status move to/from `settled`, **in one transaction, on the server**. The page no longer decides "everyone paid" (the code PR #37 added to `MeetupSplit.togglePaid` is deleted); it shows the `status` the server answers | Keeping the generic write: an organizer's browser (or a guest's, if a route were opened) could set `settled` without the ticks, and the stored `share_amount` would never be refreshed |
+| B2 | **The mock computes shares in the browser** (`computeSplit`, `useShare`) and a guest's page needs *every* order of the meetup to do it | A guest can never read another person's lines (data §3). Shares are computed **on the server** from `meetup_people`, `orders` and the meetup's money fields; `GET …/shares/{name}` returns only that person's amount and lines. `src/lib/useShare.ts` is deleted. The browser keeps `computeSplit` only as an instant preview while the organizer types and for the stand-alone `/split` (BILL-006); the server's answer replaces the preview | Letting a guest read every order to keep the mock: leaks who ordered what and breaks BILL-004 pt 6 |
+| B3 | **Money columns are capped at 999.999.999.999 but `to_pay` is not.** `to_pay = bill_total + ship − discount + tip` can reach 2.999.999.999.997 while `ck_meetup_people_money_range` bounds `share_amount` and `custom_share` to 999.999.999.999: a one-person meetup with bill and delivery both at the cap would violate the `CHECK` and answer a confusing 500/422 on a stored column | **`to_pay` itself is bounded: a `PUT …/split` whose `to_pay` is above 999.999.999.999 is `422 OUT_OF_RANGE` on `bill_total`** ("What is to pay must not be more than 999.999.999.999 ₫"), nothing saved. Every share is then ≤ `to_pay` ≤ the column cap in `orders` and `equal` mode, so SC-19 holds for the whole allowed range. In `custom` mode each typed amount is its own `OUT_OF_RANGE` (SC-23). No schema change | Widening `ck_meetup_people_money_range` to 3.000.000.000.000: a `CHECK` rewrite on a populated table and a second money bound in the conventions (`0..999999999999` everywhere else) for a bill nobody splits |
+| B4 | **Custom per-person amounts have no field in the stored meetup** (SRS open question 2) | Already decided by the merged ERD: `meetup_people.custom_share bigint NOT NULL DEFAULT 0` holds what the organizer typed, kept in every mode so switching mode does not lose typing (SC-6, SC-17). **No new column.** The seed and meetup creation already write `0` | A JSON blob on `meetups`: a second, unchecked copy of per-person money that the paid and share columns would have to agree with |
+| B5 | **Who is the payer?** The plan says "choose who paid"; the story and SRS fix it to the organizer; `meetups.payer` is free text (an admin can edit it) | The payer of a meetup is **the person whose `name_key` equals `lower(btrim(meetups.payer))`**; if none matches (an admin renamed it to a stranger, or it is `''`), **the person at `position = 1` (the organizer's own row, ERD §4.9)**. No new column and no payer selector. The browser's `computeSplit` fallback (the *last* person) was a guess; the server's rule wins, and the page passes the person the server flags `is_payer` | A `payer_person_id` FK: a column nothing in this story lets anyone choose, with a backfill to design |
+| B6 | **`meetups.orders_locked_at`.** Merged services §3.0 needs it so that "a tick removed on a settled meetup returns to `orders-locked` if orders were locked, else `scheduled`" is decidable (SC-29); the orders story left it to the lock story (its decision O8); that story's design has not merged | **Billing's migration adds the column itself with `ADD COLUMN IF NOT EXISTS`** and backfills it for meetups already `orders-locked` or `settled`. Billing only **reads** it. The lock story keeps **writing** it (set once by `lock-orders`, never cleared) and must declare it with the same `IF NOT EXISTS` statement, so whichever migration runs first creates the column and the other is a no-op — no collision, no ordering dependency between the two merges | Waiting for the lock story: SC-29 would have no way to tell the two return states apart, and the "scheduled" fallback of the merged text would silently put an order-locked meetup back to a state where guests can order again. Adding it unconditionally: the second migration to run fails |
+| B7 | **Stored `share_amount` vs. live shares.** The SRS says shares are saved on every change; orders can still change after a bill is saved (until "Lock orders") | Settled in merged §9 and kept: the two reads (`GET …/split`, `GET …/shares/{name}`) **compute shares live** from the current orders; the stored `share_amount` is refreshed by `PUT …/split`, `PUT …/payments/{name}` and — through the exported `billing.Refresh` (services §6) — by `lock-orders`; it is what `habits` and the admin `outstanding_vnd` read and is final once orders are locked. A person who joins after the last billing write has `share_amount 0` until the next one | Recomputing on every order write: couples `orders` to billing's rounding rule for a number no screen of this story reads |
+| B8 | **A one-person meetup settles as soon as a bill is saved** (every non-payer — none — is ticked, `to_pay > 0`, `gap = 0`) | Accepted: BILL-003 pt 4 is satisfied vacuously and the payer owes nothing to anyone. A settled meetup closes guest RSVPs (`MEETUP_SETTLED`), which is moot for a meetup of one. Stated so a test author does not read it as a bug | Requiring at least one non-payer: departs from the SRS wording for a degenerate case |
+| B9 | **An admin can set `settled` by hand** with no bill and no ticks (generic route, DATA-004) | Not blocked. The first billing write on that meetup (a tick, a bill save) re-evaluates and moves it back to `orders-locked` / `scheduled` if the condition does not hold. The admin figures already count such a meetup in `of_settled` and not in `count` (admin SC-18) | A `CHECK` tying `settled` to `bill_total > 0`: breaks the admin's by-hand edit and the seeded data |
+
+## 2. How billing writes the existing tables
+
+Written by module `billing`, the only writer of the columns listed in merged services §1.1. Every statement runs in **one transaction** under the request context and the 5 s statement timeout. `now` is `bizclock.Now()`; `now()` appears in no SQL. Identifiers are constants; values are `$n` arguments.
+
+**Lock order.** Every billing write takes the meetup row first: `SELECT id, status, payer, bill_total, ship, discount, tip, split_mode, orders_locked_at, account_id FROM meetups WHERE id = $1 FOR UPDATE`, then touches `meetup_people`. This is the same order as the orders story (its O4) and the lock story, so no two writers can deadlock, and a billing write waits for an order or answer in flight and sees the status they left. Reads (`GET`) take no lock.
+
+### 2.1 Save the bill — `PUT /v1/meetups/{id}/split`
+
+| Step | Statement / rule |
+|---|---|
+| 1 | The meetup row `FOR UPDATE` (above). Not found, or `account_id` is not the caller's and the caller is not the admin → `404`. |
+| 2 | State gate: `status = 'polling'` → `409 NOT_LOCKED_YET`. `scheduled`, `orders-locked`, `settled` continue. |
+| 3 | People: `SELECT id, name, name_key, position, has_paid FROM meetup_people WHERE meetup_id = $1 ORDER BY position` (≤ 60 rows). Every `custom_shares[i].name` is matched by `name_key` against this list (`NOT_IN_MEETUP`, `NOT_UNIQUE`). |
+| 4 | Ordered amounts: `SELECT person_id, SUM(price * qty) FROM orders WHERE meetup_id = $1 GROUP BY person_id`. The sum is read as `numeric` and converted to `big.Int` (a person's lines can total more than a `bigint` can hold only with admin-written prices, which the cap forbids, but the arithmetic below needs `big` anyway). |
+| 5 | Compute with the share rule (services §3.7): `to_pay`, one share per person, `gap`, `collected`, the settle decision. `to_pay > 999999999999` → `422 OUT_OF_RANGE` on `bill_total` (B3), nothing written. |
+| 6 | `UPDATE meetups SET bill_total=$2, ship=$3, discount=$4, tip=$5, split_mode=$6, updated_at=$7 WHERE id=$1`. |
+| 7 | One statement for all people: `UPDATE meetup_people p SET custom_share = v.custom, share_amount = v.share FROM unnest($2::uuid[], $3::bigint[], $4::bigint[]) AS v(id, custom, share) WHERE p.id = v.id AND p.meetup_id = $1`. `custom_share` is the typed amount (`0` when the person was not listed); `share_amount` is the computed share, **or `0` for everyone when `bill_total = 0`** (no bill saved: nothing is stored, merged §3.7). |
+| 8 | Status: when the settle decision is true and `status IN ('scheduled','orders-locked')`: `UPDATE meetups SET status='settled', updated_at=$2 WHERE id=$1 AND status IN ('scheduled','orders-locked')`; when false and `status = 'settled'`: `UPDATE meetups SET status = CASE WHEN orders_locked_at IS NOT NULL THEN 'orders-locked' ELSE 'scheduled' END, updated_at=$2 WHERE id=$1 AND status = 'settled'`. Both keep `ck_meetups_locked_has_time_venue` true because the meetup is already past `polling`. |
+| 9 | Commit; the answer is the same body as `GET` (rebuilt from the values in memory, not re-read). |
+
+`has_paid` is never written by this statement: saving the bill does not clear anyone's tick (a tick says "this transfer arrived", whatever the bill later becomes). If the bill changes so that a paid person's share changes, the tick stays and `collected` follows the new share.
+
+### 2.2 Tick or untick — `PUT /v1/meetups/{id}/payments/{name}`
+
+Steps 1–2 as above (organizer of the meetup or admin; `polling` → `409`). Then `UPDATE meetup_people SET has_paid = $3 WHERE meetup_id = $1 AND name_key = lower(btrim($2))` — **0 rows → `422 NOT_IN_MEETUP` on `paid`** (served by `uq_meetup_people_meetup_id_name_key`). Then steps 3–5 and 7–9 (shares are re-stored because orders may have changed since the last write — B7). The payer's own `has_paid` may be stored and changes nothing (BILL-003 pt 2): the evaluation treats the payer as paid whatever the column says.
+
+### 2.3 Reads
+
+`GET …/split` and `GET …/shares/{name}` run steps 3–5 without a lock and without writing; they read the organizer's bank through `auth.Profile` / `auth.BankByCode` (merged auth contract) and build the VietQR payload in memory. `has_paid` and `custom_share` come from `meetup_people`; every other figure is computed. Nothing is cached; every response carries `Cache-Control: no-store`.
+
+### 2.4 The exported seam for the lock story
+
+`func Refresh(ctx context.Context, tx pgx.Tx, meetupID string, now time.Time) error` — recomputes and stores `share_amount` of one meetup **only when `bill_total > 0`**, inside the caller's transaction, changing no status and no tick. `lock-orders` calls it after it sets `orders-locked` (merged §9: "final once orders are locked"). If the lock story does not call it, the live reads stay correct and only the stored copy read by `habits` and the admin overview may lag until the organizer's next billing write.
+
+## 3. Deltas to the merged tables
+
+| Table | Change | Type | Null | Default | Why |
+|---|---|---|---|---|---|
+| `meetups` | **add** `orders_locked_at` | `timestamptz` | yes | none | The moment "Chốt order" locked the orders; `NULL` = never locked. Absent is meaningful (it picks the `scheduled` return state of SC-29), so no `''`/epoch sentinel. Set once by `lock-orders`, never cleared; billing only reads it (B6) |
+
+Nothing else changes: **no new `CHECK`** (the settle rules are cross-row; B9), **no new index** (§4), **no new foreign key**. `meetups.orders_locked_at` is not part of any API shape of this story.
+
+## 4. Queries this story runs, and the index each uses
+
+| # | Query | Serves | Index |
+|---|---|---|---|
+| Q1 | `SELECT … FROM meetups WHERE id = $1 [FOR UPDATE]` | Every billing request | PK `meetups(id)` |
+| Q2 | `SELECT … FROM meetup_people WHERE meetup_id = $1 ORDER BY position` | People, ticks, custom amounts, the payer (B5) | `uq_meetup_people_meetup_id_position` / `uq_meetup_people_meetup_id_name_key` (prefix `meetup_id`) |
+| Q3 | `SELECT person_id, SUM(price * qty) FROM orders WHERE meetup_id = $1 GROUP BY person_id` | "By orders" weights, `order_sum`, a guest's estimate | `idx_orders_meetup_id` |
+| Q4 | `SELECT o.menu_item_id, m.name, o.size, o.sugar, o.ice, o.note, o.qty, o.price FROM orders o JOIN menu_items m ON m.id = o.menu_item_id WHERE o.person_id = $1 ORDER BY o.position, o.id` | "Your drinks" of one guest (≤ 20 rows) | `idx_orders_person_id`; PK of `menu_items` |
+| Q5 | Credential: `SELECT 1 FROM meetup_people WHERE id = $1 AND edit_token_hash = $2` (constant-time compare in Go on the stored hash) | Token of `{name}` on the guest share read | PK of `meetup_people` after resolving `{name}` by Q6 |
+| Q6 | `SELECT id, … FROM meetup_people WHERE meetup_id = $1 AND name_key = lower(btrim($2))` | `{name}` in a path | `uq_meetup_people_meetup_id_name_key` |
+| Q7 | `UPDATE meetup_people SET has_paid = $3 WHERE meetup_id = $1 AND name_key = lower(btrim($2))` | A tick | `uq_meetup_people_meetup_id_name_key` |
+| Q8 | The bulk `UPDATE … FROM unnest(…)` of §2.1 step 7 | Store shares and custom amounts | PK of `meetup_people` (≤ 60 rows) |
+
+All run on a meetup of at most 60 people and a few hundred order lines, so each is index-probed and small; the 300 ms write target of merged §6 is met with margin. The share arithmetic is in Go on `math/big`.
+
+## 5. Privacy and integrity notes
+
+- `bill_total`, `ship`, `discount`, `tip`, `split_mode`, `has_paid`, `custom_share`, `share_amount` stay private columns (merged §8): they appear only in the organizer's and admin's `GET …/split` and in a guest's own share. The public meetup read still lists columns explicitly, never `*`.
+- `accounts.bank_code`, `bank_account_number` and `bank_account_holder` are read through `auth`'s exported functions, **never joined into a billing query**, never put in a response struct, never logged. The only place the number leaves the process is inside a VietQR payload string, which billing builds in memory per request and does not store.
+- Not enforced by a `CHECK` (application, inside the billing transaction): shares add up exactly to `to_pay` in `orders`/`equal` mode and none is negative; the payer counts as paid; `to_pay` ≤ 999.999.999.999 (B3).
+- A billing request never changes `final_slot`, `venue_id`, `people`, `orders` rows or a guest's token.
+
+## 6. Migration plan
+
+One file, applied on boot by `internal/db.Migrate`, number after the last merged migration; `20260107000000_meetups_orders_locked_at` (if another story already used the prefix, the file name is the tie-break and nothing here depends on its position).
+
+| Direction | Statements | Safe on a populated table? |
+|---|---|---|
+| **Forward** (`.up.sql`) | `ALTER TABLE meetups ADD COLUMN IF NOT EXISTS orders_locked_at timestamptz NULL;` then `UPDATE meetups SET orders_locked_at = updated_at WHERE orders_locked_at IS NULL AND status IN ('orders-locked','settled');` | **Yes.** Adding a nullable column with no default is a catalogue-only change in PostgreSQL 16 (no rewrite, no long lock). The backfill touches only locked or settled meetups (tens to low thousands), changes no other column (`updated_at` is read, not written), and runs inside the migration's transaction. **Assumption stated:** a meetup already `settled` is taken to have had its orders locked (a bill follows the lock in every screen), so a tick removed on it later returns to `orders-locked`; a `settled` meetup an admin set by hand from `scheduled` would be given the wrong return state once, which the admin can correct by hand. Re-running is a no-op (`IF NOT EXISTS`; the `UPDATE` only matches `NULL`) |
+| **Backward** (`.down.sql`) | `ALTER TABLE meetups DROP COLUMN IF EXISTS orders_locked_at;` | **Yes, with a stated loss.** Dropping a column is catalogue-only. The data lost is the "was locked" fact of existing meetups; it is derived (backfilled above) so a later `up` restores it for meetups still `orders-locked`/`settled`. Run only after the lock story's code that reads the column is rolled back too, because both depend on the same column |
+
+No data migration for shares: `share_amount` and `custom_share` already exist; seeded meetups already hold the shares the data story wrote (`share_amount` literals computed with the same rule), and their `custom_share` is `0`.
+
+## 7. Requirement coverage
+
+| Requirement | Where it lands |
+|---|---|
+| BILL-001 pt 3–7, AC-6, AC-7, AC-10 | `meetups.bill_total/ship/discount/tip` (existing), §2.1, B3 |
+| BILL-001 pt 9, AC-9 | State gate in §2.1 step 2 (`status = 'polling'`) |
+| BILL-002 pt 2–5, AC-1…AC-15 | Share rule in services §3.7; `custom_share`, `share_amount` (existing) |
+| BILL-002 pt 7 (custom gap) | Computed, not stored: `gap = to_pay − Σ shares` |
+| BILL-003 pt 1–6 | `meetup_people.has_paid`, §2.2; settle/unsettle in §2.1 step 8 and `meetups.orders_locked_at` (§3) |
+| BILL-004, BILL-005 | §2.3 reads; no table; payload built in memory from `accounts` through `auth` |
+| Open question 2 (custom storage) | B4 |
+
