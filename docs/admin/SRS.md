@@ -122,7 +122,7 @@ Behaviour:
 |---|---|---|---|
 | AC-1 | 7 meetups of which 3 are settled | `/admin` loads as admin | The "Meetups" card shows 7 and "4 in progress" |
 | AC-2 | 12 orders totalling 30 cups | The page loads | "Cups ordered" shows 30 and "across 12 orders" |
-| AC-3 | 3 settled meetups, 2 with every share paid | The page loads | "Bills fully paid" shows 2 and "of 3 settled" |
+| AC-3 | 3 settled meetups, 2 with every share paid (the third was set to settled in the admin meetups list without ticks) | The page loads | "Bills fully paid" shows 2 and "of 3 settled" |
 | AC-4 | Two organizers have created meetups | The page loads | "Organizers" shows 2 |
 | AC-5 | 250 meetups exist | The page loads | "Meetups" shows 250 (not capped at a page size) |
 | AC-6 | Orders of 4 coffee cups and 2 tea cups | The page loads | "Cups by kind of drink" ranks coffee 4 above tea 2 |
