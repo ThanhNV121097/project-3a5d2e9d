@@ -25,7 +25,7 @@ export default function AuthPage({ page }: { page: "signin" | "signup" }) {
 
   return (
     <section className="pb-16 pt-10 lg:pb-24">
-      <div className={`${wrap} grid items-center gap-12 lg:grid-cols-[minmax(0,460px)_minmax(0,1fr)] lg:gap-20`}>
+      <div className={`${wrap} grid grid-cols-[minmax(0,1fr)] items-center gap-12 lg:grid-cols-[minmax(0,460px)_minmax(0,1fr)] lg:gap-20`}>
         <div>
           <Eyebrow k={`pages.${page}.eyebrow`} />
           <T k={`pages.${page}.title`} as="h1" className={`mt-6 ${h1}`} />
@@ -51,10 +51,10 @@ export default function AuthPage({ page }: { page: "signin" | "signup" }) {
               <input id="auth-password" type="password" maxLength={60} autoComplete={page === "signin" ? "current-password" : "new-password"} value={password} onChange={(e) => setPassword(e.target.value)} className={field} />
             </div>
             <button type="submit" data-testid="auth-submit" className={btnPrimary}><Icon name="login" size={16} /><T k={`pages.${page}.submit`} /></button>
-            <p className="text-sm text-ink-soft"><T k={`pages.${page}.switchText`} /> <Link to={switchHref} className="font-semibold text-accent underline-offset-4 hover:underline"><T k={`pages.${page}.switchLink`} /></Link></p>
+            <p className="text-sm text-ink-soft"><T k={`pages.${page}.switchText`} /> <Link to={switchHref} className="font-semibold text-ink underline decoration-accent decoration-2 underline-offset-4"><T k={`pages.${page}.switchLink`} /></Link></p>
           </form>
         </div>
-        <div className="hidden lg:block"><DrinkGrid /></div>
+        <div><DrinkGrid /></div>
       </div>
     </section>
   );
