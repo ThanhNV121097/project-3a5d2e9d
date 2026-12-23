@@ -290,7 +290,7 @@ Behaviour:
 
 | Open question | Proposed default | Who decides |
 |---|---|---|
-| 1. Are the sample meetups, responses and orders seeded? | Yes, so the home band and the guest pages have something to show; the owner can delete them in the management area | Stakeholder |
+| 1. Are the sample meetups, responses and orders kept in the first release? | Yes, so the home band and the guest pages have something to show; the owner can delete them in the management area | Stakeholder |
 | 2. Deleting a venue or menu item that other records reference | Refuse with 409 | TL |
 
 ## 8. Traceability
