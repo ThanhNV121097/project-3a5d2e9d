@@ -17,10 +17,11 @@ import type { MenuItem, Meetup, Venue } from "../lib/types";
 interface Step { icon: IconName; title: string; text: string }
 
 function Hero() {
+  const facts = useContent<{ icon: IconName; text: string }[]>("hero.facts");
   return (
     <section className="relative">
       <Swoosh className="-right-20 bottom-0 hidden h-[340px] w-[660px] lg:block" />
-      <div className="relative mx-auto grid max-w-page items-center gap-12 px-[var(--gutter)] pb-16 pt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,520px)] lg:gap-16 lg:pb-20 lg:pt-10">
+      <div className="relative mx-auto grid max-w-page grid-cols-[minmax(0,1fr)] items-center gap-12 px-[var(--gutter)] pb-16 pt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)] lg:gap-16 lg:pb-20 lg:pt-10">
         <div>
           <Eyebrow k="hero.eyebrow" />
           <SplitHeading k="hero.headline" as="h1" className="mt-6 max-w-[10.5em] text-[length:var(--size-h1)] leading-[1.2]" />
@@ -28,6 +29,9 @@ function Hero() {
           <Link to={useContent<string>("hero.cta.href")} data-magnetic="" data-testid="hero-cta" className={`${btnPrimary} mt-10`}>
             <T k="hero.cta.label" />
           </Link>
+          <ul className="mt-14 flex flex-wrap gap-x-8 gap-y-3 text-sm text-ink-soft">
+            {facts.map((f, i) => <li key={f.text} className="flex items-center gap-2"><Icon name={f.icon} size={16} className="text-accent" /><T k={`hero.facts.${i}.text`} /></li>)}
+          </ul>
         </div>
         <DrinkGrid />
       </div>
@@ -42,7 +46,7 @@ function About() {
   const menu = useCollection<MenuItem>("menu_items", { pageSize: 1 });
   return (
     <section className="relative py-16 lg:py-24">
-      <div className="mx-auto grid max-w-page items-center gap-12 px-[var(--gutter)] lg:grid-cols-[minmax(0,460px)_minmax(0,1fr)] lg:gap-20">
+      <div className="mx-auto grid max-w-page grid-cols-[minmax(0,1fr)] items-center gap-12 px-[var(--gutter)] lg:grid-cols-[minmax(0,460px)_minmax(0,1fr)] lg:gap-20">
         <div className="relative aspect-square overflow-hidden rounded bg-(--tile) shadow-[var(--shadow-md)]">
           <Picture src="/images/about-table.webp" alt={alt} motion="parallax" sizes="(min-width: 1024px) 460px, 100vw" className="absolute inset-0 h-full w-full object-cover" />
         </div>
@@ -102,7 +106,7 @@ function Band() {
   const meetup = useCollection<Meetup>("meetups", { where: { id: "m-sat" }, pageSize: 1 }).items[0];
   return (
     <section className="relative bg-(--accent-soft) py-16 lg:py-24">
-      <div className="mx-auto grid max-w-page gap-12 px-[var(--gutter)] lg:grid-cols-2 lg:items-center lg:gap-20">
+      <div className="mx-auto grid max-w-page grid-cols-[minmax(0,1fr)] gap-12 px-[var(--gutter)] lg:grid-cols-2 lg:items-center lg:gap-20">
         <div>
           <Eyebrow k="band.eyebrow" />
           <T k="band.heading" as="h2" className="mt-6 text-[length:var(--size-h2)] leading-[1.2]" />
