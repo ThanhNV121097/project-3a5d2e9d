@@ -44,14 +44,16 @@ export default function Meetup() {
             <p className="mt-4 inline-flex items-center gap-2 text-xs font-medium text-accent"><Icon name="info" size={14} />{status[m.status]}</p>
             {m.description && <p className="mt-3 max-w-[56ch] break-words text-ink-soft">{m.description}</p>}
           </div>
-          <div className="flex flex-wrap gap-3">
-            <Link to={`/meetups/${m.id}/orders`} className={btnOutline}><Icon name="cart" size={16} /><T k="pages.meetup.orders" /></Link>
-            <Link to={`/meetups/${m.id}/split`} className={btnPrimary}><Icon name="qr" size={16} /><T k="pages.meetup.split" /></Link>
+          <div className="flex w-full flex-col gap-4 rounded bg-surface p-5 shadow-[var(--shadow-md)] lg:w-[440px]">
+            <CopyLink code={m.code} />
+            <div className="flex flex-wrap gap-3">
+              <Link to={`/meetups/${m.id}/orders`} className={btnOutline}><Icon name="cart" size={16} /><T k="pages.meetup.orders" /></Link>
+              <Link to={`/meetups/${m.id}/split`} className={btnPrimary}><Icon name="qr" size={16} /><T k="pages.meetup.split" /></Link>
+            </div>
           </div>
         </div>
-        <div className="mt-8"><CopyLink code={m.code} /></div>
 
-        <div className="mt-12 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="mt-12 grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
           <div className="flex min-w-0 flex-col gap-8">
             <div className="rounded bg-(--accent-soft) p-6 shadow-[var(--shadow-md)] sm:p-8">
               <T k="pages.meetup.survey.title" as="h2" className="text-xl font-semibold" />
