@@ -96,7 +96,10 @@ Behaviour:
 2. By orders: each person's share is what to pay × (their ordered amount ÷ everyone's ordered amount). If nobody has ordered anything the mode behaves as "Equally".
 3. Equally: each share is what to pay ÷ the number of people.
 4. Custom: the organizer types an amount per person (whole VND, right-aligned, placeholder 0, up to 12 characters); the typed amounts are the shares.
-5. In "By orders" and "Equally" every share is rounded up to the next 1.000 ₫ for everyone except the payer; the payer covers the rounding, so the shares add up exactly to what is to pay (the payer's share is what is left and is never below 0).
+5. In "By orders" and "Equally" the server works each person's exact share in whole VND with integer arithmetic and then applies one fixed rule, so the shares always add up exactly to what is to pay and none is negative:
+   a. every person other than the payer is rounded up to the next 1.000 ₫ (a share already a multiple of 1.000 stays);
+   b. the payer's share is what is left: what is to pay minus the others' shares;
+   c. when that left-over would be negative, the payer's share is 0 and the excess is taken back from the others in steps of 1.000 ₫, one step per person, beginning with the person whose round-up was largest (ties: the one lower in the list first), until the others' shares no longer exceed what is to pay. What is then left over is the payer's share, and it is under 1.000 ₫.
 6. The list shows, per person: their initial, name, the ordered amount in VND when the mode is "By orders" (from 640 px up), the share in VND and a paid tick. "Total to collect" shows the sum of the shares in VND.
 7. In "Custom" the shares need not add up while the organizer types: a line "{n} still to assign (short)" or "(over)" shows the amount missing or in excess in VND, and disappears when the shares add up exactly.
 8. Shares are computed and saved by the server; the screen's figures are what the server returns.
