@@ -199,6 +199,8 @@ Behaviour:
 | AC-2 | A row | It renders | Date, title, venue name, number of people, bill in VND and status show |
 | AC-3 | No settled meetup | The page loads | No history section shows |
 | AC-4 | A locked time `2026-12-26T23:30:00+07:00` on a device in UTC | The row renders | The date is 26 December |
+| AC-5 | A settled meetup with every non-payer share ticked | The row renders | Status "All paid" |
+| AC-6 | A settled row the admin set to settled with 1 share unticked | The row renders | Status "1 still owes" |
 
 **Failure, boundary and permission behaviour**
 
