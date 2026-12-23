@@ -44,7 +44,7 @@ Chốt is a web app that takes a group of friends or colleagues from "when can w
 
 Behaviour:
 
-1. Every public page (everything except `/admin*`) shows a sticky header with the Chốt logo, five links in this order — Home, Venues, Meetups, Habits, Split tool — an outline call-to-action "Start a meetup" linking to `/meetups/new`, a cart icon button labelled "Your drink order", and an account icon button labelled "Your account".
+1. Every public page (everything except `/admin*`) shows a sticky header with the Chốt logo, five links in this order — Home, Venues, Meetups, Habits, Split tool — an outline call-to-action "Start a meetup" linking to `/meetups/new`, a cart icon link labelled "Your drink order" and an account icon link labelled "Your account" (labelled "Sign in" when nobody is signed in). The cart link goes to `/join/<code>/order` of the invite the visitor last opened, or to `/venues` when there is none, and shows a round count badge of the cups in the order being made when that count is above zero. The account link goes to `/account` when signed in and to `/sign-in` otherwise.
 2. The link of the page the visitor is on is shown in the accent colour.
 3. Below 1024 px the five links and the call-to-action move into a full-screen menu opened by a toggle labelled "Open menu" and closed by one labelled "Close menu"; the menu closes on Escape and when the route changes, and the page behind does not scroll while it is open.
 4. The footer shows the line "Plan the meetup, order the drinks, split the bill.", three link groups — "Plan" (New meetup, Venues, Split tool), "You" (Sign in, Create account, Habits), "Small print" (Privacy, Terms, Refunds, Delivery) — an "Admin" link to `/admin/sign-in`, and the photo-credits line ("Photos").
