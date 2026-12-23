@@ -227,7 +227,7 @@ Check: fetch_url
 **Given**: Khanh's answer created on device 1 (token `T_K`); device 2 is a fresh browser context
 **When**: device 2 opens `/join/sat-4k7x`, types " khanh " into "Your name", ticks the first time and presses "Send my answers"
 **Then**: No confirmation shows; the page shows a message that someone with this name has already answered and that a different name should be used.
-Traces: SC-15 (MTG-005 AC-3)
+Traces: SC-15 (MTG-005 AC-3), SC-20 (MTG-005 conflict, the second device's view)
 Check: interact_page
 
 **Scenario**: A guest reading responses sees only their own answer
