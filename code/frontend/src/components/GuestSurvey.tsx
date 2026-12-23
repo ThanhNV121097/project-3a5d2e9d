@@ -43,7 +43,7 @@ export default function GuestSurvey({ meetup, guest, mine, onDone }: { meetup: M
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
           <label htmlFor="guest-name" className={fieldLabel}><T k="pages.join.form.name" /></label>
-          <input id="guest-name" required maxLength={60} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={field} />
+          <input id="guest-name" required maxLength={30} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={field} />
         </div>
         <div>
           <label htmlFor="guest-contact" className={fieldLabel}><T k="pages.join.form.contact" /></label>
