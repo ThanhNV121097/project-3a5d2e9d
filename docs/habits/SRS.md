@@ -14,7 +14,7 @@ Chốt keeps the history of every meetup, so each signed-in person can see their
 
 | Actor | Who they are | What they may do in this module |
 |---|---|---|
-| Organizer | Signed-in account (`auth`) | Open `/habits`; read only their own statistics; read the suggestion (HAB-008) |
+| Organizer | Signed-in account (`auth`) | Open `/habits`; read only their own statistics; read the suggestion (HAB-007) |
 | Visitor / guest | Not signed in | Nothing: `/habits` sends them to sign-in. Guests who joined by link have no account and no Habits page |
 
 ## 3. Scope
@@ -210,7 +210,7 @@ Behaviour:
 
 ### 4.2 Suggest time and venue for the next meetup
 
-**Requirement HAB-008 — Suggested time and venue (later, read-only)**
+**Requirement HAB-007 — Suggested time and venue (later, read-only)**
 
 *As an* organizer, *I want to* be shown a suggested time and venue for my next meetup with the reason, *so that* I can propose them to the group.
 
@@ -251,7 +251,7 @@ Behaviour:
 | Screen | Section in the design | Functions it serves | States that must exist |
 |---|---|---|---|
 | Habits | `/habits` — Habits, HeatGrid, BarList, HistoryTable | HAB-001 … HAB-006 | default with data; empty (no orders, no venues, "—" in the money lists, empty grid); history section only when a settled meetup exists |
-| Suggestion panel | Not in the approved design | HAB-008 | None until it is designed (open question 2) |
+| Suggestion panel | Not in the approved design | HAB-007 | None until it is designed (open question 2) |
 
 ## 6. Non-functional requirements
 
@@ -281,4 +281,4 @@ Behaviour:
 | Plan item | Requirement ids | Test cases |
 |---|---|---|
 | Habits: basic personal statistics | HAB-001, HAB-002, HAB-003, HAB-004, HAB-005, HAB-006 | `test-cases/habits-basic-personal-statistics.md` |
-| Suggest time and venue for the next meetup | HAB-008 | `test-cases/suggest-time-and-venue-for-the-next-meetup.md` |
+| Suggest time and venue for the next meetup | HAB-007 | `test-cases/suggest-time-and-venue-for-the-next-meetup.md` |
