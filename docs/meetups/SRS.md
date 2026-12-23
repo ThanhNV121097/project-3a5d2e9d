@@ -33,7 +33,7 @@ This module is the heart of Chốt: an organizer opens a meetup with proposed ti
 - Sending the reminders (1 day and 1 hour before) by email or Zalo, and the "Send a test reminder" button — AFTER LAUNCH: it needs the owner's email and Zalo accounts. Only the choice of channel is saved here (MTG-012).
 - Ordering drinks and locking orders — `orders` module. Bill and QR — `billing`. Habit statistics — `habits`.
 - Sign-in — `auth`. The generic list/record API and its rate limit — `data`.
-- Suggestions for a next time or venue — `habits` (HAB-006).
+- Suggestions for a next time or venue — `habits` (HAB-007).
 - Remembering a guest's drink and free times at the next meetup from the optional contact on another device — deliberately not built (open question 3).
 
 ## 4. Functional requirements
