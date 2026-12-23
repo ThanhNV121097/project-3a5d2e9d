@@ -22,13 +22,13 @@ function modules(text: string): string {
  * VietQR payload; without one the card says so over a greyed placeholder —
  * an account number is never made up.
  */
-export default function QrCard({ payload, name, amount, testId = "qr-code" }: { payload: string | null; name: string; amount: number; testId?: string }) {
+export default function QrCard({ payload, name, amount, testId = "qr-code", preview = false }: { payload: string | null; name: string; amount: number; testId?: string; preview?: boolean }) {
   const [size, path] = modules(payload ?? GHOST).split("|");
   const n = Number(size);
   return (
     <div className={`${panel} flex flex-col items-center gap-4 p-6 text-center`} data-testid={testId} data-ready={payload ? "yes" : "no"}>
-      <p className="text-xs font-medium text-ink-soft"><T k="qr.for" /> {name}</p>
-      <p className="text-3xl font-semibold tabular-nums">{formatPrice(amount)}</p>
+      {!preview && <p className="text-xs font-medium text-ink-soft"><T k="qr.for" /> {name}</p>}
+      {!preview && <p className="text-3xl font-semibold tabular-nums">{formatPrice(amount)}</p>}
       <div className="relative rounded-sm bg-ink p-3">
         <svg viewBox={`0 0 ${n} ${n}`} width={176} height={176} shapeRendering="crispEdges" role="img" aria-label={name}
           className={`text-ground ${payload ? "" : "opacity-15 blur-[2px]"}`}>
