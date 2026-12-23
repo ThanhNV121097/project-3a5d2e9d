@@ -3,6 +3,11 @@ import { Motion } from "./motion";
 import SiteLayout from "./components/SiteLayout";
 import Home from "./pages/Home";
 import NotFound from "./pages/NotFound";
+import SignIn from "./pages/SignIn";
+import SignUp from "./pages/SignUp";
+import Splitter from "./pages/Splitter";
+import VenuePage from "./pages/VenuePage";
+import Venues from "./pages/Venues";
 
 /**
  * The router. Every public page shares SiteLayout (starfield, header, footer);
@@ -17,6 +22,11 @@ export default function App() {
       <Routes>
         <Route element={<SiteLayout />}>
           <Route path="/" element={<Home />} />
+          <Route path="/venues" element={<Venues />} />
+          <Route path="/venues/:id" element={<VenuePage />} />
+          <Route path="/split" element={<Splitter />} />
+          <Route path="/sign-in" element={<SignIn />} />
+          <Route path="/sign-up" element={<SignUp />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
