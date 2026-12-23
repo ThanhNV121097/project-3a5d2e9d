@@ -159,7 +159,7 @@ Behaviour:
 | Invalid input | Empty name, no lines, a cup count outside 1–20 | Send disabled in the panel; the server answers 422 naming the field |
 | Taken name | Another device's name | Message above and 409 from the server |
 | Locked | Orders are locked while the guest is composing | The send is refused with 409 and the panel shows the locked wording of ORD-004 after a reload |
-| Rate limit | More than 20 adds an hour | 429 and a message to try later |
+| Rate limit | More than 20 add requests an hour | 429 and a message to try later |
 | Upstream failure | The send fails | The draft stays and a message says the order was not sent |
 
 **Data touched** — orders (meetup, person, item, size, sugar, ice, note, qty, price), the meetup's people.
