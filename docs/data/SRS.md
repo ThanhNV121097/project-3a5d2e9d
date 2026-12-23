@@ -185,6 +185,8 @@ Behaviour:
 | AC-6 | The owner's session | A 25-character `drinks.name` | 422 naming `name` |
 | AC-7 | The owner's session | A body with field `colour` | 422 naming `colour` |
 | AC-8 | The owner's session | `POST /v1/menu_items` with `venue` pointing nowhere | 422 naming `venue` |
+| AC-9 | An organizer's session | `PUT /v1/venues/<id>` | 403 and the record is unchanged |
+| AC-10 | A guest's valid edit token, no session | `PUT /v1/responses/<id>` on the generic route | 401 and the record is unchanged (the guest's change goes to the guest endpoint, MTG-005) |
 
 **Failure, boundary and permission behaviour**
 
