@@ -1,6 +1,6 @@
 import { useContent } from "../editable";
 import { formatDate, formatPrice } from "../lib/format";
-import type { AdminOverview } from "../lib/mock/admin-sign-in-and-overview-figures-dashboard";
+import type { AdminOverview } from "../lib/admin-sign-in-and-overview-figures-dashboard";
 import { fill } from "../lib/text";
 import { useAdminNav } from "../lib/useAdminNav";
 import BarList from "./BarList";
