@@ -68,7 +68,7 @@ Check: fetch_url
 **Scenario**: Empty name stores nothing and the browser asks for the name
 **Given**: F1; a fresh device
 **When**: the visitor leaves "Your name" empty, ticks a time and presses "Send my answers"
-**Then**: The browser refuses to submit and shows its required-field message on "Your name"; no confirmation shows; and a following `GET /v1/meetups/m-sat` (or `GET /v1/responses?meetup=m-sat` with `X-Edit-Token: T_QUAN`) shows no new response for an empty name, `total` still 2 for the token-holder's view.
+**Then**: The browser refuses to submit and shows its required-field message on "Your name"; no confirmation shows; and a following `GET /v1/meetups/m-sat` (or `GET /v1/responses?meetup=m-sat` with `X-Edit-Token: T_QUAN`) shows no new response: a following `GET /v1/responses?meetup=m-sat` with `X-Edit-Token: T_QUAN` returns `total` 1 (Quân's own answer only).
 Traces: SC-4 (MTG-004 AC-4)
 Check: interact_page
 
