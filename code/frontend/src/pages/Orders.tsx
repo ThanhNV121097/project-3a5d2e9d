@@ -5,6 +5,7 @@ import { saveRecord, useCollection, useRecord, type Row } from "../data";
 import { useRecordMeta } from "../seo";
 import { cupsOf, ordersLocked, totalOf } from "../lib/drinks";
 import { formatPrice } from "../lib/format";
+import { fill } from "../lib/text";
 import { btnOutline, btnPrimary, btnSoft, chip, chipOn, h1, panel, wrap } from "../lib/ui";
 import type { Meetup, MenuItem, Order } from "../lib/types";
 import Eyebrow from "../components/Eyebrow";
@@ -20,7 +21,8 @@ export default function Orders() {
   const [view, setView] = useState<"person" | "item">("person");
   const [asking, setAsking] = useState(false);
   const views = useContent<Record<"person" | "item", string>>("pages.orders.views");
-  useRecordMeta(m ? { name: m.title } : null, "pages.orders.description");
+  const tab = useContent<string>("pages.orders.tab");
+  useRecordMeta(m ? { name: fill(tab, { title: m.title }) } : null, "pages.orders.description");
   if (!m) return <section className={`${wrap} py-24`}><T k="pages.orders.missing" as="h1" className={h1} /></section>;
 
   const locked = ordersLocked(m.status);
