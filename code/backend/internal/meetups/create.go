@@ -228,6 +228,15 @@ func convert(err error) error {
 	return err
 }
 
+// ordinals is 1..n, the positions a list is stored in.
+func ordinals(n int) []int32 {
+	out := make([]int32, n)
+	for i := range out {
+		out[i] = int32(i + 1)
+	}
+	return out
+}
+
 func (h *handler) attempt(ctx context.Context, account string, c cleaned) (string, error) {
 	tx, err := h.pool.Begin(ctx)
 	if err != nil {
@@ -255,22 +264,17 @@ func (h *handler) attempt(ctx context.Context, account string, c cleaned) (strin
 		return "", err
 	}
 
-	positions := make([]int32, len(c.slots))
-	for i := range positions {
-		positions[i] = int32(i + 1) //nolint:gosec // at most 10
-	}
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO meetup_slots (meetup_id, starts_at, position)
-		SELECT $1, s.t, s.p::smallint FROM unnest($2::timestamptz[], $3::int[]) AS s(t, p)`,
-		id, c.slots, positions); err != nil {
+		SELECT $1::text, s.t, s.p::smallint FROM unnest($2::timestamptz[], $3::int[]) AS s(t, p)`,
+		id, c.slots, ordinals(len(c.slots))); err != nil {
 		return "", err
 	}
 	if len(c.venues) > 0 {
-		vp := positions[:len(c.venues)]
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO meetup_candidate_venues (meetup_id, venue_id, position)
-			SELECT $1, s.v, s.p::smallint FROM unnest($2::text[], $3::int[]) AS s(v, p)`,
-			id, c.venues, vp); err != nil {
+			SELECT $1::text, s.v, s.p::smallint FROM unnest($2::text[], $3::int[]) AS s(v, p)`,
+			id, c.venues, ordinals(len(c.venues))); err != nil {
 			return "", err
 		}
 	}
