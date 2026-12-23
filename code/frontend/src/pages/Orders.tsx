@@ -65,7 +65,7 @@ export default function Orders() {
         </div>
 
         <div role="group" className="mb-6 mt-10 flex gap-2">
-          {(Object.keys(views) as ("person" | "item")[]).map((v) => (
+          {(["person", "item"] as const).map((v) => (
             <button key={v} type="button" aria-pressed={view === v} data-testid={`view-${v}`} onClick={() => setView(v)} className={`${chip} ${view === v ? chipOn : ""}`}>{views[v]}</button>
           ))}
         </div>
