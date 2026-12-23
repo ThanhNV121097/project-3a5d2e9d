@@ -18,7 +18,7 @@ export default function InvitePreview({ title, description, slots, venues }: { t
       <p className="text-xs font-medium text-ink-soft"><T k="pages.newmeetup.preview.label" /></p>
       <p className="mt-6 text-sm text-ink-soft">{fill(invited, { name: session?.name || "…" })}</p>
       <p className="mt-2 break-words text-2xl font-semibold leading-tight">{title || placeholder}</p>
-      {description && <p className="mt-3 line-clamp-4 break-words text-ink-soft">{description}</p>}
+      {description && <p className="mt-3 break-words text-ink-soft">{description}</p>}
       <p className="mt-8 text-xs font-medium text-ink-soft"><T k="pages.newmeetup.preview.times" /></p>
       <ul className="mt-3 flex flex-col gap-2">
         {slots.filter((s) => s.day && s.time).map((s, i) => (
