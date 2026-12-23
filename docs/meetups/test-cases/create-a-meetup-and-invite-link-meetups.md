@@ -305,7 +305,7 @@ Check: render_url
 **Scenario**: Organizer A's session gets 404 for another organizer's meetup without the invite code
 **Given**: Organizer B has a meetup with id `<B-id>` and code `<B-code>`; Organizer A's session is active
 **When**: A sends `GET /v1/meetups/<B-id>`
-**Then**: The response is `404` with `error.code` `NOT_FOUND`; the body holds no meeting fields
+**Then**: The response is `404` with `error.code` `NOT_FOUND`; the body holds no meetup fields
 Traces: SC-36 (MTG-003 AC-10; DATA-003 pt 4)
 Check: fetch_url
 
