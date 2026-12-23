@@ -46,9 +46,7 @@ Behaviour:
 1. Each of the six collections is stored with one column per schema field; the record's id is its key; `_source` is stored as `source`.
 2. Every record has an update time, set again by every write, and a position (its place in the original file; a record added later takes the largest position plus one).
 3. A text field with a maximum length in the schema can never hold a longer value.
-4. The database starts with every record of every JSON file, unchanged — same ids, names, prices, lists and pictures (`/images/...` paths are kept) — except `meetups`, `responses` and `orders`, which are what visitors make: their tables start empty.
-
-   Decision: the sample meetups used by the design (`m-sat`, `m-fri`, `m-reunion`, the invite codes `sat-4k7x`, `fri-9m2p`, `reunion-2q8w`) and their responses and orders are seeded as well, because the home page band, the flows and the screens depend on them; only records created by visitors after launch are not seeded. (Open question 1.)
+4. The database starts with every record of every JSON file, unchanged — same ids, names, prices, lists and pictures (`/images/...` paths are kept). No collection is exempt: the sample meetups (`m-sat`, `m-fri`, `m-reunion`, invite codes `sat-4k7x`, `fri-9m2p`, `reunion-2q8w`) and their responses and orders are seeded too, because the home band, the guest pages and the design's flows depend on them (open question 1).
 
 **Acceptance criteria**
 
