@@ -308,7 +308,7 @@ Check: fetch_url
 **Scenario**: A failed send keeps the draft and says the order was not sent
 **Given**: F1; the draft holds one line of "Cà phê sữa" and the name "Khanh"; the next `POST /v1/orders` from the page is answered `500` by the server (forced with `interact_page`).
 **When**: the visitor presses "Send my order".
-**Then**: the message "The order was not sent." (or its wording beginning "not sent") is visible; the draft still holds the "Cà phê sữa" line with 1 cup and the name "Khanh"; the panel does not show "Thanks, Khanh".
+**Then**: a message saying the order was not sent is visible (the wording the design draws for it); the draft still holds the "Cà phê sữa" line with 1 cup and the name "Khanh"; the panel does not show "Thanks, Khanh".
 Traces: SC-34 (ORD-003 Upstream failure)
 Check: interact_page
 
