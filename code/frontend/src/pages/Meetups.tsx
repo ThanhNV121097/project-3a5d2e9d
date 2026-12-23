@@ -6,12 +6,12 @@ import Icon from "../components/Icon";
 import MeetupSummary from "../components/MeetupSummary";
 import PageHead from "../components/PageHead";
 import Eyebrow from "../components/Eyebrow";
-import { useMyMeetups } from "../lib/mock/create-a-meetup-and-invite-link-meetups";
+import { useMyMeetups } from "../lib/create-a-meetup-and-invite-link-meetups";
 import { btnOutline, btnPrimary, h2, panel, wrap } from "../lib/ui";
 
 export default function Meetups() {
   usePageMeta("pages.meetups.title", "pages.meetups.description");
-  const { open, past, loading, error, retry, venueName, answered } = useMyMeetups();
+  const { open, past, loading, error, retry, venueName } = useMyMeetups();
   const ready = !loading && !error;
   return (
     <>
@@ -33,7 +33,7 @@ export default function Meetups() {
                 <T k="pages.meetups.loading" as="p" className="text-ink-soft" />
               </div>
             )}
-            {ready && open.map((m) => <MeetupSummary key={m.id} meetup={m} venue={m.venue ? venueName(m.venue) : undefined} answered={answered(m.id)} />)}
+            {ready && open.map((m) => <MeetupSummary key={m.id} meetup={m} venue={m.venue ? venueName(m.venue) : undefined} answered={m.answered_count} />)}
             {ready && open.length === 0 && (
               <div className={`${panel} flex flex-col items-start gap-4 p-8`}>
                 <T k="pages.meetups.empty.title" as="h2" className="text-xl font-semibold" />
