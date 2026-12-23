@@ -24,7 +24,7 @@ export default function Meetups() {
     <>
       <section className="pb-16 pt-10 lg:pb-24">
         <div className={wrap}>
-          <PageHead page="meetups">
+          <PageHead page="meetups" tiles>
             <Link to="/meetups/new" className={btnPrimary}><Icon name="plus" size={16} /><T k="pages.meetups.new" /></Link>
           </PageHead>
           <div className="mt-12 flex flex-col gap-6">
