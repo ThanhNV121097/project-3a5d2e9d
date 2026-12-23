@@ -13,6 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/ThanhNV121097/project-3a5d2e9d/backend/internal/apikit"
 	"github.com/ThanhNV121097/project-3a5d2e9d/backend/internal/bizclock"
@@ -398,7 +399,10 @@ func build(c *collection, vals []any, caller Caller) *built {
 }
 
 // Store reads and writes the collections.
-type Store struct{ db queryer }
+type Store struct {
+	db   queryer
+	pool *pgxpool.Pool
+}
 
 // List answers one page of a collection to caller.
 func (s *Store) List(ctx context.Context, c *collection, caller Caller, q url.Values) (*Page, error) {
