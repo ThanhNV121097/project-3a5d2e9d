@@ -18,6 +18,7 @@
         {"key": "name", "label": "Name", "type": "text", "max": 80, "required": true},
         {"key": "area", "label": "Area", "type": "text", "max": 80},
         {"key": "kind", "label": "Kind", "type": "text", "options": ["Specialty coffee", "Street stall", "Rooftop", "Tea house", "Work café"]},
+        {"key": "tagline", "label": "One line for the list", "type": "text", "max": 80},
         {"key": "blurb", "label": "About", "type": "longtext", "max": 300},
         {"key": "good_for", "label": "Good for", "type": "list"},
         {"key": "group_max", "label": "Largest group", "type": "number"},
