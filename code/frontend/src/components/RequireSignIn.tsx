@@ -11,7 +11,7 @@ import { useSession } from "../lib/session";
 export default function RequireSignIn({ children }: { children: ReactNode }) {
   const session = useSession();
   const demo = useDemo();
-  const { pathname } = useLocation();
-  if (!session && !demo) return <Navigate to={`/sign-in?next=${encodeURIComponent(pathname)}`} replace />;
+  const { pathname, search } = useLocation();
+  if (!session && !demo) return <Navigate to={`/sign-in?next=${encodeURIComponent(pathname + search)}`} replace />;
   return <>{children}</>;
 }
