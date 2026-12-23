@@ -46,9 +46,9 @@ export default function SplitTool({ seed, payer, extras, mode: startMode = "orde
   const share = result.shares[selected];
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)]">
       <div className={`${panel} p-6`}>
-        <div className="grid grid-cols-2 gap-x-4 gap-y-5">
+        <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-x-4 gap-y-5">
           <MoneyInput id="bill-total" k="split.bill" value={e.bill} onChange={(n) => change({ bill: n })} />
           <MoneyInput id="bill-ship" k="split.ship" value={e.ship} onChange={(n) => change({ ship: n })} />
           <MoneyInput id="bill-discount" k="split.discount" value={e.discount} onChange={(n) => change({ discount: n })} />
