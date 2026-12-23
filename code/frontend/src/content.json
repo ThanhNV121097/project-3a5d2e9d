@@ -420,6 +420,7 @@
       },
       "panel": {
         "empty": "Nothing yet. Pick a drink from the menu.",
+        "failed": "Your order was not sent. Your drinks are still here — try again.",
         "name": "Your name",
         "need": "Add your name and a drink first.",
         "remove": "Remove",
