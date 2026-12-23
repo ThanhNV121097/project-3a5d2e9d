@@ -236,9 +236,11 @@ Behaviour:
 | AC-1 | Khanh answered on device 1 | Device 1 changes the answer | Saved |
 | AC-2 | Khanh answered on device 1 | Device 2 sends a change for "Khanh" without the token | 403 and the stored answer is unchanged |
 | AC-3 | Khanh answered on device 1 | Device 2 submits a new answer with the name " khanh " | 409 and a message asks for a different name |
-| AC-4 | Two guests answered | Guest 1's device reads the responses | Only guest 1's own answer is returned |
-| AC-5 | A guest's device | Any request to delete a response | Refused (401/403) |
+| AC-4 | Two guests answered | Guest 1's device reads `GET /v1/responses?meetup=<id>` | Only guest 1's own answer is returned, `total` 1 |
+| AC-5 | A guest's device | A generic `DELETE /v1/responses/<id>`, with or without the token | 401; the answer endpoint offers no delete |
 | AC-6 | A guest | A write carries `rsvp` of another name's response | 403 |
+| AC-7 | Khanh answered on device 1 | Device 1 sends its change as a generic `PUT /v1/responses/<id>` with the right token | 401 (the guest endpoint is the one that accepts the token) |
+| AC-8 | A device with no token and no session | It reads `GET /v1/responses?meetup=<id>` of a real meetup | 200 with no items |
 
 **Failure, boundary and permission behaviour**
 
