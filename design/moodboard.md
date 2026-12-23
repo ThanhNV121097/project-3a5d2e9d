@@ -62,7 +62,7 @@ Load: the nine tiles pop in one after another (framer-motion, 0.5s each, 60ms ap
 
 `/account` — WHO: an organizer saving a bank account once. FIRST SCREEN: bank form and reminder choice in two tiles. LOOK: TILE GRID tiles, ORANGE RULE. FROM WHAT YOU LOOKED AT: https://dribbble.com/search/login-page — one short form per tile and one clear button.
 
-`/policies/returns`, `/policies/delivery`, `/policies/privacy`, `/policies/terms` — WHO: someone checking what the app does with money and data. FIRST SCREEN: the orange-rule label ("Policy · …"), the title at `--size-h1` on the page's own left edge, the "Last updated" day, then ruled rows — the heading of each section at the left, its words at a 60-character measure at the right, so the right half of the screen carries text; no photograph. LOOK: ORANGE RULE and the display type. FROM WHAT YOU LOOKED AT: https://doodle.com/ — a plain text page under the same header.
+`/policies/returns`, `/policies/delivery`, `/policies/privacy`, `/policies/terms` — WHO: someone checking what the app does with money and data. FIRST SCREEN: the orange-rule label ("Policy · …"), the title at `--size-h1` on the page's own left edge, the "Last updated" day, then ruled rows — the heading of each section at the left, its words at a 60-character measure at the right, so the right half of the screen carries text, and at the right of the heading the other three policies as a ruled list of links; no photograph. LOOK: ORANGE RULE and the display type. FROM WHAT YOU LOOKED AT: https://doodle.com/ — a plain text page under the same header.
 
 ## COMMITMENTS
 
@@ -85,7 +85,7 @@ Load: the nine tiles pop in one after another (framer-motion, 0.5s each, 60ms ap
 ## What changed after TL's review
 
 - `/meetups`: each open meetup is a two-column card (title, place and the step chips at the left; the answered count at 48px with a fill bar and the Open button in a column of its own at the right), so the right third of the first screen is used. The tile cluster and the step chips stay.
-- `/habits`: an empty heat-grid cell is a `--wash` square with a dot, so the grid shows its structure before anything is counted; on a phone the panel padding, gap and day labels are smaller and each label stays on one line.
+- `/habits`: the heat grid (left, 3fr) and "Who owes whom" (right, 2fr, names with amounts right-aligned) share the first screen; the drinks and venues bars sit side by side below. An empty heat-grid cell is a `--wash` square with a dot, so the grid shows its structure before anything is counted; on a phone the panel padding, gap and day labels are smaller and each label stays on one line.
 - `/policies/*`: the label with the orange rule, the title at `--size-h1`, the left page edge, ruled rows of heading and words.
 - One date style, through `lib/format.ts`: the weekday and the medium date (`Fri 25 Dec 2026`, `lib/when.ts` `dayLabel` / `slotLabel`) on the meetup page, the guest page, the reminders, the invite preview and the survey; a policy's `updated` is a day and is written with `formatDate(…, "medium")`; the management area's lists and forms use the same medium style.
 - No `line-clamp` on a name or a note a visitor reads to decide (venue, meetup, history, invite preview, drink tiles, order sheet): the text wraps in full.
