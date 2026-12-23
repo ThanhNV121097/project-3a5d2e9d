@@ -55,7 +55,9 @@ Behaviour:
 
 | # | Given | When | Then |
 |---|---|---|---|
-| AC-1 | Any public page at 1280 px | The page loads | The header shows the logo, the links Home, Venues, Meetups, Habits, Split tool in that order, "Start a meetup", the "Your drink order" button and the "Your account" button |
+| AC-1 | Any public page at 1280 px, signed in | The page loads | The header shows the logo, the links Home, Venues, Meetups, Habits, Split tool in that order, "Start a meetup", the "Your drink order" link and the "Your account" link |
+| AC-1b | Signed out, no invite opened | The page loads | The account link is labelled "Sign in" and goes to `/sign-in`; the cart link goes to `/venues` and shows no badge |
+| AC-1c | The visitor has 3 cups in the order being made after opening `/join/sat-4k7x` | A page loads | The cart link goes to `/join/sat-4k7x/order` and its badge reads 3 |
 | AC-2 | The visitor is on `/venues` | The header renders | The "Venues" link is in the accent colour and no other link is |
 | AC-3 | Width 390 px | The page loads | The five links are not visible inline; a button "Open menu" is |
 | AC-4 | Width 390 px, menu closed | The visitor clicks "Open menu" | A full-screen panel lists the five links and "Start a meetup", the toggle reads "Close menu", and the page behind does not scroll |
