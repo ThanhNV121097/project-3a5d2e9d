@@ -11,8 +11,8 @@ interface Props { meetup: Meetup; me: string; share: number; paid: boolean; ente
 function Status({ paid, payer }: { paid: boolean; payer: string }) {
   const waiting = useContent<string>("pages.joinpay.waiting");
   return (
-    <p className={`mt-6 inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium ${paid ? "border-accent text-accent" : "border-field"}`}>
-      <Icon name={paid ? "check" : "hours"} size={16} />{paid ? <T k="pages.joinpay.paid" /> : fill(waiting, { payer })}
+    <p className={`mt-6 inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium ${paid ? "border-accent" : "border-field"}`}>
+      <Icon name={paid ? "check" : "hours"} size={16} className="text-accent" />{paid ? <T k="pages.joinpay.paid" /> : fill(waiting, { payer })}
     </p>
   );
 }
