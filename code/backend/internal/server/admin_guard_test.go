@@ -84,7 +84,7 @@ func TestTheManagementWritesAnswerAsTheAdminGuardSays(t *testing.T) {
 	}
 	admin := signIn("/v1/admin/sessions", "boss@example.com", "chot_admin_session")
 	organizer := signIn("/v1/sessions", "lan@example.com", "chot_session")
-	venue := `{"name":"Guard test venue"}`
+	venue := `{"name":"Góc Phố","area":"District 2","kind":"Street stall","tagline":"A corner","good_for":["Quick stops"],"group_max":6,"seats":12}`
 	count := func() int {
 		var n int
 		if err := pool.QueryRow(ctx, `SELECT count(*) FROM venues`).Scan(&n); err != nil {
