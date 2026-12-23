@@ -41,7 +41,7 @@ export default function QrCard({ payload, name, amount, testId = "qr-code", prev
       ) : (
         <>
           <T k="qr.missing" as="p" className="max-w-[30ch] text-xs text-ink-soft" />
-          <Link to="/account" className={`${btnOutline} ${btnSmall}`}><T k="qr.add" /></Link>
+          <Link to="/account" className={`${btnOutline} ${btnSmall}`}><Icon name="card" size={14} /><T k="qr.add" /></Link>
         </>
       )}
     </div>
