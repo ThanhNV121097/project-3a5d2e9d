@@ -606,6 +606,6 @@ Each line says why no listed instrument can answer it. None of these is a case; 
 | SC-37 | 21-digit number and 61-character holder refused; 20 and 60 accepted | AUTH-S-63, AUTH-S-72 |
 | SC-38 | Save fails: no "Saved", message, previous values kept | AUTH-S-64 |
 
-Read-back: 38 acceptance criteria (SC-1 … SC-38), each with at least one case; 72 cases in total (AUTH-S-01 … AUTH-S-72).
+Read-back: 38 acceptance criteria (SC-1 … SC-38), each with at least one case; 73 cases in total (AUTH-S-01 … AUTH-S-73).
 Contract cases: POST /v1/accounts (AUTH-S-08, S-09, S-16, S-17, S-18, S-19, S-20, S-21); POST /v1/sessions (S-16, S-25, S-29, S-34, S-37, S-38); GET /v1/sessions/current (S-36, S-46, S-51); DELETE /v1/sessions/current (S-45, S-52); GET /v1/accounts/me (S-44, S-65, S-71); PATCH /v1/accounts/me (S-56, S-58, S-63, S-66, S-67, S-68, S-69, S-72); GET /v1/banks (S-70).
 Denial cases: signed-out visitor (S-40, S-44, S-45, S-69); wrong credentials (S-24, S-25, S-26); admin credentials (S-34, S-35); another organizer's account (S-62); duplicate email (S-07, S-08, S-09).
