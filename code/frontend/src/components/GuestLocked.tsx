@@ -15,7 +15,7 @@ export default function GuestLocked({ meetup, venue, name, mine }: { meetup: Mee
   };
   return (
     <div className={`${panel} p-6 sm:p-8`} data-testid="guest-locked">
-      <p className="flex items-center gap-2 text-xs font-medium text-accent"><Icon name="lock" size={14} /><T k="pages.join.locked.title" /></p>
+      <p className="flex items-center gap-2 text-xs font-medium"><Icon name="lock" size={14} className="text-accent" /><T k="pages.join.locked.title" /></p>
       <p className="mt-4 text-4xl font-semibold tabular-nums">{formatTime(meetup.final_slot)}</p>
       <p className="mt-1 text-lg">{formatDate(meetup.final_slot, "long")}</p>
       {venue && <p className="mt-4 flex items-center gap-2 text-ink-soft"><Icon name="address" size={16} /><Link to={`/venues/${venue.id}`} className="underline-offset-4 hover:underline">{venue.name}</Link> · {venue.area}</p>}
