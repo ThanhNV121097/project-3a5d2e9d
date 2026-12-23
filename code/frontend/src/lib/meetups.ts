@@ -27,7 +27,7 @@ export function slugCode(title: string, random: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
-    .slice(0, 14)
+    .slice(0, 12)
     .replace(/-+$/, "");
   return `${slug || "meetup"}-${random}`;
 }
