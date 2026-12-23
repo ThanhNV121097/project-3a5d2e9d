@@ -1,7 +1,7 @@
 import { T, useContent } from "../editable";
 import { saveRecord, type Row } from "../data";
-import { formatDateTime } from "../lib/format";
 import { reminderTimes } from "../lib/meetups";
+import { slotLabel } from "../lib/when";
 import { btnOutline, btnSmall, chip, chipOn, panel } from "../lib/ui";
 import type { Meetup } from "../lib/types";
 import AfterLaunch from "./AfterLaunch";
@@ -13,6 +13,7 @@ const CHANNELS = ["email", "zalo"] as const;
 /** The two reminders (a day and an hour before), and whether they go by email or Zalo. */
 export default function ReminderPanel({ meetup }: { meetup: Meetup }) {
   const channelWords = useContent<Record<(typeof CHANNELS)[number], string>>("pages.meetup.reminders.channels");
+  const days = useContent<string[]>("time.days");
   const times = meetup.final_slot ? reminderTimes(meetup.final_slot) : null;
   const set = (c: (typeof CHANNELS)[number]) => { void saveRecord("meetups", { ...(meetup as unknown as Row), reminder_channel: c }); };
   return (
@@ -21,8 +22,8 @@ export default function ReminderPanel({ meetup }: { meetup: Meetup }) {
       <T k="pages.meetup.reminders.lede" as="p" className="mt-2 text-ink-soft" />
       {times ? (
         <ul className="mt-4 divide-y divide-line border-y border-line">
-          <li className="flex items-baseline justify-between gap-4 py-3"><T k="pages.meetup.reminders.dayBefore" /><span className="text-sm tabular-nums text-ink-soft">{formatDateTime(times.dayBefore)}</span></li>
-          <li className="flex items-baseline justify-between gap-4 py-3"><T k="pages.meetup.reminders.hourBefore" /><span className="text-sm tabular-nums text-ink-soft">{formatDateTime(times.hourBefore)}</span></li>
+          <li className="flex items-baseline justify-between gap-4 py-3"><T k="pages.meetup.reminders.dayBefore" /><span className="text-sm tabular-nums text-ink-soft">{slotLabel(times.dayBefore, days)}</span></li>
+          <li className="flex items-baseline justify-between gap-4 py-3"><T k="pages.meetup.reminders.hourBefore" /><span className="text-sm tabular-nums text-ink-soft">{slotLabel(times.hourBefore, days)}</span></li>
         </ul>
       ) : <T k="pages.meetup.reminders.notLocked" as="p" className="mt-4 text-sm text-ink-soft" />}
       <p className="mb-2 mt-6 text-xs font-medium text-ink-soft"><T k="pages.meetup.reminders.channel" /></p>
