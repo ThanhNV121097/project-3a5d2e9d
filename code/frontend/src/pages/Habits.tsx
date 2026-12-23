@@ -74,7 +74,7 @@ export default function Habits() {
             <Figure k="pages.habits.figures.owed">{formatPrice(sum(h.owed))}</Figure>
           </div>
           <div className="mt-8 grid grid-cols-[minmax(0,1fr)] items-stretch gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-            <div className={`${panel} p-6 sm:p-8 lg:order-2`}>
+            <div className={`${panel} p-4 sm:p-8 lg:order-2`}>
               <T k="pages.habits.free.title" as="h2" className="text-xl font-semibold" />
               <T k="pages.habits.free.lede" as="p" className="mb-6 mt-2 text-sm text-ink-soft" />
               <HeatGrid grid={h.grid} />
