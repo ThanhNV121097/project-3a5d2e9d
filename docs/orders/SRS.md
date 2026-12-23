@@ -129,8 +129,8 @@ Behaviour:
 2. Each line shows the drink name, its choices as text (size, "{n}% sugar", ice words, the note), its price (cups × unit price), a stepper ("One fewer" / "One more", 1 to 20) and a remove button ("Remove").
 3. With no lines the panel says "Nothing yet. Pick a drink from the menu." and the total is `0 ₫`.
 4. The button "Send my order" is disabled until there is a name and at least one line; while it is disabled the hint "Add your name and a drink first." shows.
-5. When another device has already ordered under the same name (ignoring case and spaces) the message "Someone with this name has already ordered. Use a different name." shows and sending is disabled.
-6. Sending stores one order line per cart line against the meetup under the name, adds the name to the meetup's people if absent, empties the panel's draft and shows the sent state (ORD-004). Sending counts as one add toward the public rate limit of DATA-005 (20 adds per hour per caller).
+5. When another device has already ordered under the same name (ignoring case and spaces) the message "Someone with this name has already ordered. Use a different name." shows and sending is disabled. The panel learns this from the name check of DATA-003 pt 4 (it answers only "taken" or "free"; a guest cannot read other people's order lines) or from the 409 of the send itself.
+6. Sending is one request carrying every cart line (at most 20 lines, stored all or none, DATA-005 pt 1): it stores one order line per cart line against the meetup under the name, adds the name to the meetup's people if absent, empties the panel's draft and shows the sent state (ORD-004). The rate limit counts add requests, so sending a cart of any number of lines counts as one add toward the 20 an hour per caller (DATA-005 pt 2).
 7. The header cart link's badge shows the number of cups in the draft.
 8. Nothing here takes payment: the total is what the order costs, and how it is paid is shown on the "My share" page (`billing`).
 
