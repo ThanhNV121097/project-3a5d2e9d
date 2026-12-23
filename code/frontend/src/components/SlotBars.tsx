@@ -62,7 +62,7 @@ export default function SlotBars({ meetupId, slots, selected, onSelect, names = 
                 className={`block w-full rounded border p-4 text-left transition-colors ${selected === r.slot ? "border-accent bg-ground" : "border-line hover:border-field"}`}>
                 {inner}
               </button>
-            ) : (
+            ) : selected === undefined ? inner : (
               <div aria-current={selected === r.slot ? "true" : undefined} className={`rounded border p-4 ${selected === r.slot ? "border-accent bg-ground" : "border-transparent"}`}>{inner}</div>
             )}
           </li>
