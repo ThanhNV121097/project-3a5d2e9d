@@ -365,11 +365,13 @@
         "contact": "Email or phone (optional)",
         "contactHint": "Leave one and your usual drink and free times are remembered at the next meetup.",
         "dietary": "Allergies or things you avoid",
+        "failed": "Your answers were not saved. Check your connection and try again.",
         "favourite": "What do you usually drink?",
         "name": "Your name",
         "slots": "When are you free?",
         "slotsHint": "Tick every time you can make.",
-        "submit": "Send my answers"
+        "submit": "Send my answers",
+        "taken": "Someone with this name has already answered. Use a different name."
       },
       "invited": "{name} invited you to",
       "locked": {
