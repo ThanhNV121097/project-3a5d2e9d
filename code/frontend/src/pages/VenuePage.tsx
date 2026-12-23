@@ -42,7 +42,7 @@ function Figure({ k, children }: { k: string; children: React.ReactNode }) {
   return (
     <div>
       <dt className="text-xs text-ink-soft"><T k={k} /></dt>
-      <dd className="mt-1 text-2xl font-semibold tabular-nums">{children}</dd>
+      <dd className="mt-1 text-xl font-semibold tabular-nums sm:text-2xl">{children}</dd>
     </div>
   );
 }
