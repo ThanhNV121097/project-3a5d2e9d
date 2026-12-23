@@ -28,14 +28,14 @@ export default function HistoryTable({ meetups, venueName }: { meetups: Meetup[]
             const owe = owing(m).length;
             return (
               <tr key={m.id} data-record={`meetups:${m.id}`} className="border-b border-line last:border-0">
-                <td className="whitespace-nowrap px-6 py-4 tabular-nums">{formatDate(m.final_slot)}</td>
+                <td className="whitespace-nowrap px-6 py-4 tabular-nums">{formatDate(m.final_slot, "medium")}</td>
                 <td className="min-w-0 px-3 py-4 font-semibold"><span className="line-clamp-2 break-words">{m.title}</span></td>
                 <td className="px-3 py-4 text-ink-soft"><span className="line-clamp-2 break-words">{venueName(m.venue)}</span></td>
                 <td className="px-3 py-4 text-right tabular-nums">{m.people.length}</td>
                 <td className="whitespace-nowrap px-3 py-4 text-right tabular-nums">{formatPrice(m.bill_total)}</td>
                 <td className="whitespace-nowrap px-6 py-4">
                   {owe > 0
-                    ? <span className="inline-flex items-center gap-2 text-accent"><Icon name="alert" size={16} />{fill(owe === 1 ? owingOne : owingText, { n: owe })}</span>
+                    ? <span className="inline-flex items-center gap-2"><Icon name="alert" size={16} className="text-accent" />{fill(owe === 1 ? owingOne : owingText, { n: owe })}</span>
                     : <span className="inline-flex items-center gap-2"><Icon name="check" size={16} /><T k="pages.meetups.paidAll" /></span>}
                 </td>
               </tr>
