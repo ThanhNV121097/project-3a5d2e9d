@@ -1,3 +1,97 @@
 {
-  "collections": {}
+  "collections": {
+    "drinks": {
+      "label": "Featured drinks",
+      "fields": [
+        {"key": "name", "label": "Name", "type": "text", "max": 60, "required": true},
+        {"key": "note", "label": "What it is", "type": "text", "max": 120},
+        {"key": "kind", "label": "Kind", "type": "text", "options": ["coffee", "tea", "milk tea", "juice and smoothie", "soda"]},
+        {"key": "price", "label": "Typical price", "type": "price", "currency": "VND"},
+        {"key": "image", "label": "Picture", "type": "image"},
+        {"key": "updated_at", "label": "Updated", "type": "text", "max": 40, "readonly": true},
+        {"key": "_picture", "label": "Picture status", "type": "text", "max": 20, "hidden": true}
+      ]
+    },
+    "venues": {
+      "label": "Venues",
+      "fields": [
+        {"key": "name", "label": "Name", "type": "text", "max": 80, "required": true},
+        {"key": "area", "label": "Area", "type": "text", "max": 80},
+        {"key": "kind", "label": "Kind", "type": "text", "options": ["Specialty coffee", "Street stall", "Rooftop", "Tea house", "Work café"]},
+        {"key": "blurb", "label": "About", "type": "longtext", "max": 300},
+        {"key": "good_for", "label": "Good for", "type": "list"},
+        {"key": "group_max", "label": "Largest group", "type": "number"},
+        {"key": "seats", "label": "Seats", "type": "number"},
+        {"key": "image", "label": "Picture", "type": "image"},
+        {"key": "image_back", "label": "Second picture", "type": "image"},
+        {"key": "updated_at", "label": "Updated", "type": "text", "max": 40, "readonly": true},
+        {"key": "_picture", "label": "Picture status", "type": "text", "max": 20, "hidden": true}
+      ]
+    },
+    "menu_items": {
+      "label": "Menu items",
+      "fields": [
+        {"key": "venue", "label": "Venue", "type": "ref:venues", "required": true},
+        {"key": "name", "label": "Name", "type": "text", "max": 80, "required": true},
+        {"key": "note", "label": "What it is", "type": "text", "max": 120},
+        {"key": "kind", "label": "Kind", "type": "text", "options": ["coffee", "tea", "milk tea", "juice and smoothie", "soda"]},
+        {"key": "price", "label": "Price, size M", "type": "price", "currency": "VND"},
+        {"key": "size_up", "label": "Extra for size L", "type": "price", "currency": "VND"},
+        {"key": "updated_at", "label": "Updated", "type": "text", "max": 40, "readonly": true}
+      ]
+    },
+    "meetups": {
+      "label": "Meetups",
+      "fields": [
+        {"key": "title", "label": "Name", "type": "text", "max": 80, "required": true},
+        {"key": "code", "label": "Invite code", "type": "text", "max": 40, "readonly": true},
+        {"key": "description", "label": "Description", "type": "longtext", "max": 300},
+        {"key": "organizer", "label": "Organizer", "type": "text", "max": 60},
+        {"key": "status", "label": "Status", "type": "text", "options": [["polling", "Collecting answers"], ["scheduled", "Time and venue locked"], ["orders-locked", "Orders locked"], ["settled", "Settled"]]},
+        {"key": "slots", "label": "Proposed times", "type": "list"},
+        {"key": "final_slot", "label": "Locked time", "type": "text", "max": 40},
+        {"key": "venue", "label": "Locked venue", "type": "ref:venues"},
+        {"key": "candidate_venues", "label": "Venues proposed", "type": "list"},
+        {"key": "people", "label": "People", "type": "list"},
+        {"key": "payer", "label": "Paid the bill", "type": "text", "max": 60},
+        {"key": "bill_total", "label": "Bill", "type": "price", "currency": "VND"},
+        {"key": "ship", "label": "Delivery", "type": "price", "currency": "VND"},
+        {"key": "discount", "label": "Discount", "type": "price", "currency": "VND"},
+        {"key": "tip", "label": "Tip", "type": "price", "currency": "VND"},
+        {"key": "split_mode", "label": "Split", "type": "text", "options": [["orders", "By what each ordered"], ["equal", "Equally"], ["custom", "Custom"]]},
+        {"key": "paid", "label": "Paid their share", "type": "list"},
+        {"key": "reminder_channel", "label": "Reminder channel", "type": "text", "options": [["email", "Email"], ["zalo", "Zalo"]]},
+        {"key": "updated_at", "label": "Updated", "type": "text", "max": 40, "readonly": true}
+      ]
+    },
+    "responses": {
+      "label": "Survey answers",
+      "fields": [
+        {"key": "meetup", "label": "Meetup", "type": "ref:meetups", "required": true},
+        {"key": "name", "label": "Name", "type": "text", "max": 60, "required": true},
+        {"key": "free_slots", "label": "Free at", "type": "list"},
+        {"key": "area", "label": "Area", "type": "text", "max": 60},
+        {"key": "budget", "label": "Budget per drink", "type": "text", "options": [["under-40", "Under 40.000 ₫"], ["40-60", "40.000–60.000 ₫"], ["60-90", "60.000–90.000 ₫"], ["over-90", "Over 90.000 ₫"]]},
+        {"key": "favourite", "label": "Usual drink", "type": "text", "max": 80},
+        {"key": "dietary", "label": "Allergies or diet", "type": "text", "max": 120},
+        {"key": "rsvp", "label": "Going?", "type": "text", "options": [["going", "Going"], ["not-going", "Not going"], ["pending", "No answer yet"]]},
+        {"key": "updated_at", "label": "Updated", "type": "text", "max": 40, "readonly": true}
+      ]
+    },
+    "orders": {
+      "label": "Drink orders",
+      "fields": [
+        {"key": "meetup", "label": "Meetup", "type": "ref:meetups", "required": true},
+        {"key": "person", "label": "Person", "type": "text", "max": 60, "required": true},
+        {"key": "item", "label": "Drink", "type": "ref:menu_items", "required": true},
+        {"key": "size", "label": "Size", "type": "text", "options": ["M", "L"]},
+        {"key": "sugar", "label": "Sugar %", "type": "number"},
+        {"key": "ice", "label": "Ice", "type": "text", "options": [["none", "No ice"], ["less", "Less ice"], ["regular", "Regular ice"], ["hot", "Hot"]]},
+        {"key": "note", "label": "Note", "type": "text", "max": 120},
+        {"key": "qty", "label": "Cups", "type": "number"},
+        {"key": "price", "label": "Price per cup", "type": "price", "currency": "VND", "readonly": true},
+        {"key": "updated_at", "label": "Updated", "type": "text", "max": 40, "readonly": true}
+      ]
+    }
+  }
 }
