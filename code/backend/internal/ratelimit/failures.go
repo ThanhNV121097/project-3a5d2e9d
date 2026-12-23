@@ -95,7 +95,7 @@ func (f *Failures) sweep(now time.Time) {
 	sort.Slice(last, func(i, j int) bool { return last[i].Before(last[j]) })
 	median := last[len(last)/2]
 	for k, times := range f.seen {
-		if times[len(times)-1].Before(median) {
+		if !times[len(times)-1].After(median) {
 			delete(f.seen, k)
 		}
 	}
