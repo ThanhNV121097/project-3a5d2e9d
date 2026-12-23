@@ -3,7 +3,6 @@ import { T, useContent } from "../editable";
 import { useCollection } from "../data";
 import { SplitHeading } from "../motion";
 import { Picture } from "../picture";
-import Backdrop from "../components/Backdrop";
 import DrinkGrid from "../components/DrinkGrid";
 import Eyebrow from "../components/Eyebrow";
 import Grid from "../components/Grid";
