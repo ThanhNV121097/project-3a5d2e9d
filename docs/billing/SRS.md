@@ -218,10 +218,14 @@ Behaviour:
 Behaviour:
 
 1. The card shows "Transfer from {name}", the amount in VND, a white-backed QR (the VietQR standard, scannable by any Vietnamese banking app) and "Open your banking app and scan. The amount and the note are filled in."
-2. The QR carries the organizer's saved bank, account number, the person's amount and the meetup's title as the note. The code is built in the browser; no key is needed.
+2. The QR carries the organizer's saved bank, account number, the person's amount and the meetup's title as the note. The server builds the VietQR payload string and returns it with the guest's own share; the browser only draws it as a code. The API never returns the bank, the account number or the holder as separate fields to a guest, and a payload is returned only for a name whose edit token the request carries. No key is needed.
 3. On the organizer's split page the card follows the person selected in the share list (the first by default); on a guest's page it is the guest's own.
-4. The code is shown only when the organizer has saved a bank and account number, the amount is above 0 and the person is not already paid or the payer; otherwise the card shows its missing state — a blurred placeholder with a lock icon, the text "The organizer has not added a bank account yet. The code appears here once they do." and a button "Add a bank account" to `/account`. No account number is ever invented.
-5. The account number is never printed as text to a guest; only the QR carries it.
+4. The card shows one of three states, tested in this order:
+   a. Nothing to transfer — the person is the payer, is already marked paid, or their share is 0: a text card "Nothing to transfer for {name}." with no code and none of the bank-account wording (the design draws no such card; open question 5);
+   b. Missing account — the organizer has not saved a bank and account number: a blurred placeholder with a lock icon, the text "The organizer has not added a bank account yet. The code appears here once they do." and a button "Add a bank account" to `/account`;
+   c. Ready — the code of pt 1 and 2.
+   No account number is ever invented.
+5. The account number is never printed as text to a guest and never returned to a guest as a field; only the QR payload carries it.
 
 **Acceptance criteria**
 
