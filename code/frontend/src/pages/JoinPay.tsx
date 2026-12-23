@@ -1,4 +1,4 @@
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { T, useContent } from "../editable";
 import { useCollection } from "../data";
 import { useRecordMeta } from "../seo";
@@ -63,6 +63,7 @@ export default function JoinPay() {
                   <Icon name={paid ? "check" : "hours"} size={16} />{paid ? <T k="pages.joinpay.paid" /> : fill(waitingText, { payer: meetup.payer })}
                 </p>
                 {!entered && <T k="pages.joinpay.estimate" as="p" className="mt-4 text-xs text-ink-soft" />}
+                {me === meetup.payer && <T k="pages.joinpay.youPaid" as="p" className="mt-4 text-sm" />}
                 {mine.length > 0 && (
                   <>
                     <p className="mt-8 text-xs font-medium text-ink-soft"><T k="pages.joinpay.drinks" /></p>
@@ -81,7 +82,6 @@ export default function JoinPay() {
             </div>
           )}
         </div>
-        <Link to={`/join/${code}`} className="sr-only"><T k="pages.join.steps.answer" /></Link>
       </div>
     </section>
   );
