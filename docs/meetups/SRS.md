@@ -377,8 +377,9 @@ Behaviour:
 |---|---|---|---|
 | AC-1 | Linh wrote "no peanuts" | The organizer opens the meetup | The tile lists "Linh no peanuts" |
 | AC-2 | Nobody wrote a note | The tile renders | "Nobody has mentioned any." shows |
-| AC-3 | Linh's note exists | Another guest's device reads responses | No `dietary` for Linh is returned |
-| AC-4 | Linh's note exists | Another organizer asks for it | 404 for the meetup |
+| AC-3 | Linh's note exists on a real meetup | Another guest's device reads `GET /v1/responses?meetup=<id>` | Linh's response is not returned at all, so no `dietary` of hers |
+| AC-4 | Linh's note exists | Another organizer calls `GET /v1/responses/<Linh's response id>` and `GET /v1/meetups/<id>` | 404 on both; a list of that meetup's responses has no items |
+| AC-5 | A sample response with a note (`r-sat-3`) | Anyone reads it | The record is returned without `dietary` (sample rule, DATA-003 pt 4) |
 
 **Failure, boundary and permission behaviour**
 
