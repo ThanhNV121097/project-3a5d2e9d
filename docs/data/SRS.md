@@ -164,7 +164,7 @@ Behaviour:
 1. `POST /v1/<collection>` adds a record; the server makes its id, `created_at` and `updated_at` and answers it.
 2. `PUT /v1/<collection>/<id>` changes it and sets `updated_at`; `DELETE` removes it.
 3. On these generic routes every `POST` (except the public adds of DATA-005), `PUT` and `DELETE` answers 401 without the owner's (admin) session — including a PUT or DELETE of an existing record — and 403 with an organizer's session. An edit token is not accepted on them.
-7. **Write precedence.** Writes belong to three families, and a request is judged by the family of the route it reaches, in this order of credentials: the admin session, then organizer ownership, then the edit token.
+4. **Write precedence.** Writes belong to three families, and a request is judged by the family of the route it reaches, in this order of credentials: the admin session, then organizer ownership, then the edit token.
    - Generic routes (this module): the admin session only (pt 3).
    - Organizer endpoints of `meetups`, `orders` and `billing` (create a meetup, lock, reminder channel, lock orders, bill, split mode, paid ticks): the session of the meetup's own organizer, or the admin's. No session answers 401; another organizer's session answers 404 on the meetup as that module's criteria say; a guest's token answers 403.
    - Guest endpoints of `meetups` and `orders` (own answer, own RSVP, own order lines): the edit token of that name on that meetup, or the admin's session. A missing or wrong token on an existing record answers 403, never 401, because a guest has no sign-in to be asked for.
