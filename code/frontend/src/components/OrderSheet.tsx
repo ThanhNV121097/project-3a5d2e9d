@@ -20,13 +20,13 @@ export default function OrderSheet({ orders, items, view, waiting }: { orders: O
             <div key={r.person} data-record={`orders:${r.person}`} className={`${panel} flex h-full min-w-0 flex-col p-5`}>
               <div className="flex items-center gap-3">
                 <Initial name={r.person} />
-                <p className="line-clamp-2 min-w-0 flex-1 break-words font-semibold">{r.person}</p>
+                <p className="min-w-0 flex-1 break-words font-semibold">{r.person}</p>
                 <p className="text-lg font-semibold tabular-nums">{formatPrice(r.total)}</p>
               </div>
               <ul className="mt-4 divide-y divide-line border-t border-line">
                 {r.lines.map((l) => (
                   <li key={l.id} className="flex items-start justify-between gap-3 py-3">
-                    <span className="min-w-0"><span className="line-clamp-2 block break-words font-medium">{l.qty > 1 ? `${l.qty} × ` : ""}{name(l.item)}</span><span className="line-clamp-3 block break-words text-sm text-ink-soft">{text(l)}</span></span>
+                    <span className="min-w-0"><span className="block break-words font-medium">{l.qty > 1 ? `${l.qty} × ` : ""}{name(l.item)}</span><span className="block break-words text-sm text-ink-soft">{text(l)}</span></span>
                     <span className="shrink-0 text-sm tabular-nums">{formatPrice(l.price * l.qty)}</span>
                   </li>
                 ))}
