@@ -1,5 +1,6 @@
 import { T, useContent } from "../editable";
 import { addDays } from "../lib/meetups";
+import { MAX_SLOTS } from "../lib/mock/create-a-meetup-and-invite-link-meetups";
 import { btnSmall, btnSoft, field, fieldLabel } from "../lib/ui";
 import Icon from "./Icon";
 
@@ -28,7 +29,7 @@ export default function SlotFields({ slots, onChange }: { slots: SlotDraft[]; on
           </button>
         </div>
       ))}
-      <button type="button" data-testid="add-slot" onClick={() => onChange([...slots, { day: addDays(last?.day ?? "2026-01-01", 1), time: last?.time ?? "15:00" }])}
+      <button type="button" data-testid="add-slot" disabled={slots.length >= MAX_SLOTS} onClick={() => onChange([...slots, { day: addDays(last?.day ?? "2026-01-01", 1), time: last?.time ?? "15:00" }])}
         className={`${btnSoft} ${btnSmall} self-start`}><Icon name="plus" size={16} /> <T k="pages.newmeetup.fields.addSlot" /></button>
     </div>
   );
