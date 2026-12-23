@@ -14,7 +14,7 @@ type Rows = [string, number][];
 const pair = (label: string, n: number): [string, number] => [label, n];
 
 /** A bar list, or "Nothing yet" when there is nothing to rank or the figures could not be read. */
-function Chart({ rows }: { rows: Rows | undefined }) {
+function Chart({ rows }: { rows: Rows | null | undefined }) {
   const none = useContent<string>("admin.charts.none");
   return rows && rows.some((r) => r[1] > 0) ? <BarList rows={rows} /> : <p className="text-ink-soft">{none}</p>;
 }
