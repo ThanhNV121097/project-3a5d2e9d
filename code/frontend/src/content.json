@@ -303,6 +303,7 @@
       "eyebrow": "Account",
       "failed": "The save failed. Your previous values are kept.",
       "lede": "Save the bank account that receives the money once. Every transfer QR code uses it.",
+      "loadFailed": "Your account details could not be loaded.",
       "reminders": {
         "channel": "Send by",
         "channels": {
