@@ -101,6 +101,8 @@ Behaviour:
 | AC-11 | A record was just edited | `?sort=-updated_at` | It is first |
 | AC-12 | No sort given | `GET /v1/venues` | Items follow `position`, not the id or the update time |
 | AC-13 | Any collection | `?nofield=1` | 422 naming `nofield` |
+| AC-14 | A real meetup (not a sample) with 4 responses, no session | `GET /v1/responses?meetup=<its id>` | 200, `items` empty, `total` 0 |
+| AC-15 | Two organizers A and B with one meetup each | A calls `GET /v1/meetups` | Only A's meetup (plus the samples) is listed and `total` counts only those |
 
 **Failure, boundary and permission behaviour**
 
