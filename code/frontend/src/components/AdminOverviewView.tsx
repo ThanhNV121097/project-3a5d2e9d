@@ -1,4 +1,5 @@
 import { useContent } from "../editable";
+import { usePageMeta } from "../seo";
 import { formatDate, formatPrice } from "../lib/format";
 import type { AdminOverview } from "../lib/admin-sign-in-and-overview-figures-dashboard";
 import { fill } from "../lib/text";
@@ -62,6 +63,7 @@ function Extras({ o }: { o: AdminOverview | null }) {
  * and then every card and chart says so in words rather than showing zeros. `pending` draws the frame only.
  */
 export default function AdminOverviewView({ overview, pending = false }: { overview: AdminOverview | null; pending?: boolean }) {
+  usePageMeta("admin.title");
   const nav = useAdminNav();
   const c = useContent<Dict>("admin.charts");
   const title = useContent<string>("admin.pages.overview");
