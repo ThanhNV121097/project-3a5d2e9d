@@ -24,11 +24,11 @@ func TestMigrateAppliesEachFileOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(admin.Close)
-	if _, err := admin.Exec(ctx, "CREATE SCHEMA "+schema); err != nil { //nolint:gosec // the name is generated in this test
+	if _, err := admin.Exec(ctx, "CREATE SCHEMA "+schema); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		_, _ = admin.Exec(ctx, "DROP SCHEMA "+schema+" CASCADE") //nolint:gosec // the name is generated in this test
+		_, _ = admin.Exec(ctx, "DROP SCHEMA "+schema+" CASCADE")
 	})
 
 	cfg, err := pgxpool.ParseConfig(dsn)
