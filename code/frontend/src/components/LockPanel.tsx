@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { T, useContent } from "../editable";
-import { lockMeetup } from "../lib/mock/survey-results-by-time-slot-and-lock-time-and-venu";
+import { lockMeetup } from "../lib/meetup-results";
 import { slotLabel } from "../lib/when";
 import { btnPrimary, fieldLabel, panel } from "../lib/ui";
 import type { Meetup, Venue } from "../lib/types";
