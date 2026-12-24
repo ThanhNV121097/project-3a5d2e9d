@@ -39,7 +39,9 @@ function Split({ first }: { first: SplitView }) {
   const forText = useContent<string>("pages.msplit.forMeetup");
   const saveFailed = useContent<string>("pages.msplit.saveFailed");
   const tickFailed = useContent<string>("pages.msplit.tickFailed");
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(() => {
+    return () => window.clearTimeout(timer.current);
+  }, []);
 
   const payer = view.shares.find((s) => s.is_payer)?.name ?? view.payer;
   const paid = view.shares.filter((s) => s.is_paid).map((s) => s.name).filter((n) => ticks[n] !== false);
