@@ -59,14 +59,14 @@ type past struct {
 
 // Stats is the answer of GET /v1/habits.
 type Stats struct {
-	Person     string   `json:"person"`
-	Figures    figures  `json:"figures"`
-	FreeGrid   []cell   `json:"free_grid"`
-	TopDrinks  []drink  `json:"top_drinks"`
-	TopVenues  []venue  `json:"top_venues"`
-	YouOwe     []owed   `json:"you_owe"`
-	OwedToYou  []owedBy `json:"owed_to_you"`
-	History    []past   `json:"history"`
+	Person    string   `json:"person"`
+	Figures   figures  `json:"figures"`
+	FreeGrid  []cell   `json:"free_grid"`
+	TopDrinks []drink  `json:"top_drinks"`
+	TopVenues []venue  `json:"top_venues"`
+	YouOwe    []owed   `json:"you_owe"`
+	OwedToYou []owedBy `json:"owed_to_you"`
+	History   []past   `json:"history"`
 }
 
 var parts = [3]string{"MORNING", "AFTERNOON", "EVENING"}
