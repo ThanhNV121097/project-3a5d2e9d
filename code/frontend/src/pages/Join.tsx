@@ -18,7 +18,7 @@ import WhoAmI from "../components/WhoAmI";
 /** What a friend sees when they open the invite link: no sign-up, just the questions — or, once it is locked, the plan. */
 export default function Join() {
   const { code } = useParams();
-  const { meetup, venue, guest, mine, answers, loading } = useJoin(code);
+  const { meetup, venue, guest, mine, loading } = useJoin(code);
   const [editing, setEditing] = useState(false);
   const days = useContent<string[]>("time.days");
   const invited = useContent<string>("pages.join.invited");
@@ -53,7 +53,7 @@ export default function Join() {
               <button type="button" onClick={() => setEditing(true)} className={`${btnOutline} mt-6`}><T k="pages.join.saved.edit" /></button>
             </div>
           ) : (
-            <GuestSurvey meetup={meetup} guest={guest} mine={mine} answers={answers} onDone={() => setEditing(false)} />
+            <GuestSurvey meetup={meetup} guest={guest} mine={mine} onDone={() => setEditing(false)} />
           )}
         </div>
       </div>
