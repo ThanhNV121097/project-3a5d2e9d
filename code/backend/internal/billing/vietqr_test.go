@@ -25,6 +25,15 @@ func TestFoldNote(t *testing.T) {
 	}
 }
 
+// The string the browser's vietQrPayload makes from the same inputs (src/test/vietqr-shared-vector.test.ts
+// pins it on that side); the two must never drift.
+func TestPayloadIsTheBrowsersString(t *testing.T) {
+	const want = "00020101021238540010A00000072701240006970436011001234567890208QRIBFTTA530370454062130005802VN62230819Ca phe sang thu Bay63040F17"
+	if got := payload("970436", "0123456789", 213000, "Cà phê sáng thứ Bảy"); got != want {
+		t.Fatalf("got  %s\nwant %s", got, want)
+	}
+}
+
 func TestPayloadShape(t *testing.T) {
 	p := payload("970436", "0123456789", 213000, "Cà phê sáng thứ Bảy")
 	body, sum := p[:len(p)-4], p[len(p)-4:]
