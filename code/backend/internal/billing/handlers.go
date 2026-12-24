@@ -3,7 +3,6 @@ package billing
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"net/http"
 	"regexp"
@@ -508,5 +507,3 @@ func (h *handler) getShare(w http.ResponseWriter, r *http.Request) {
 		QRState: state, QRPayload: pl,
 	})
 }
-
-var _ = errors.Is
