@@ -135,7 +135,7 @@ func TestGuestCannotChangeOrClaimAnotherName(t *testing.T) {
 	}
 
 	taken := f.answer(t, m, " khanh ", nil, "X-Edit-Token", other)
-	if taken.code != http.StatusConflict || !taken.problem("", "NAME_TAKEN") {
+	if taken.code != http.StatusConflict || !taken.hasCode("NAME_TAKEN") {
 		t.Errorf("taken: %d %v", taken.code, taken.body)
 	}
 	if again := f.answer(t, m, "Khanh", nil, "X-Edit-Token", tok); again.code != http.StatusConflict {
@@ -274,10 +274,10 @@ func TestGuestWritesStopWhenTheTimeIsLocked(t *testing.T) {
 	tok := token(f.answer(t, m, "Khanh", nil))
 	f.setStatus(t, m, "scheduled")
 
-	if r := f.answer(t, m, "Dana", nil); r.code != http.StatusConflict || !r.problem("", "SURVEY_CLOSED") {
+	if r := f.answer(t, m, "Dana", nil); r.code != http.StatusConflict || !r.hasCode("SURVEY_CLOSED") {
 		t.Errorf("post: %d %v", r.code, r.body)
 	}
-	if r := f.change(t, m, "Khanh", tok, "Anywhere"); r.code != http.StatusConflict || !r.problem("", "SURVEY_CLOSED") {
+	if r := f.change(t, m, "Khanh", tok, "Anywhere"); r.code != http.StatusConflict || !r.hasCode("SURVEY_CLOSED") {
 		t.Errorf("put: %d %v", r.code, r.body)
 	}
 	if f.count(t, "SELECT count(*) FROM meetup_people WHERE meetup_id = $1 AND name = 'Dana'", m) != 0 {
@@ -344,7 +344,7 @@ func TestRsvp(t *testing.T) {
 	}
 
 	f.setStatus(t, m, "settled")
-	if r := f.rsvp(t, m, "Khanh", "going", "X-Edit-Token", khanh); r.code != http.StatusConflict || !r.problem("", "MEETUP_SETTLED") {
+	if r := f.rsvp(t, m, "Khanh", "going", "X-Edit-Token", khanh); r.code != http.StatusConflict || !r.hasCode("MEETUP_SETTLED") {
 		t.Errorf("settled: %d %v", r.code, r.body)
 	}
 	if r := f.rsvp(t, "nope", "Khanh", "going"); r.code != http.StatusNotFound {
