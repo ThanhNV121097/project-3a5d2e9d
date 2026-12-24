@@ -349,14 +349,14 @@ func TestEachOrganizerSeesOnlyTheirOwnSuggestion(t *testing.T) {
 	for _, who := range []string{"Lan", "Mai"} {
 		for i := 1; i <= 2; i++ {
 			id := fmt.Sprintf("m-%s-%d", who, i)
-			at := sat
+			when := sat
 			if who == "Mai" {
-				at = fri
+				when = fri
 			}
-			e.meetup(id, "settled", who, "hem-24", at, 0)
+			e.meetup(id, "settled", who, "hem-24", when, 0)
 			e.person(id, who, true, 0)
 			for k := 0; k < 3; k++ {
-				e.answer(id, "", at)
+				e.answer(id, "", when)
 			}
 		}
 	}
