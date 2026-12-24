@@ -5,7 +5,7 @@
 package billing
 
 import (
-	"errors"
+	"context"
 	"log/slog"
 	"mime"
 	"net/http"
@@ -87,7 +87,7 @@ func (h *handler) organizer(w http.ResponseWriter, r *http.Request) (meetups.Who
 	case who.IsAdmin(), who.Account() != "":
 		return who, true
 	case who.TokenHash() != nil:
-		apikit.Write(w, r, apikit.E(http.StatusForbidden, apikit.CodePermissionDenied(), "Only the organizer can do this."))
+		apikit.Write(w, r, apikit.E(http.StatusForbidden, apikit.CodeDenied, "Only the organizer can do this."))
 	default:
 		apikit.Write(w, r, apikit.Unauthenticated())
 	}
@@ -130,7 +130,7 @@ func readJSON(w http.ResponseWriter, r *http.Request, v any) error {
 	return nil
 }
 
-func inTx(ctx contextT, pool *pgxpool.Pool, fn func(tx pgx.Tx) error) error {
+func inTx(ctx context.Context, pool *pgxpool.Pool, fn func(tx pgx.Tx) error) error {
 	tx, err := pool.Begin(ctx)
 	if err != nil {
 		return err
@@ -141,5 +141,3 @@ func inTx(ctx contextT, pool *pgxpool.Pool, fn func(tx pgx.Tx) error) error {
 	}
 	return tx.Commit(ctx)
 }
-
-var errGone = errors.New("meetup vanished")
