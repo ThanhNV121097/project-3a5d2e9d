@@ -348,7 +348,7 @@ func TestEachOrganizerSeesOnlyTheirOwnSuggestion(t *testing.T) {
 	e.venue("hem-24", "Hem 24")
 	for _, who := range []string{"Lan", "Mai"} {
 		for i := 1; i <= 2; i++ {
-			id := fmt.Sprintf("m-%s-%d", who, i)
+			id := fmt.Sprintf("m-%s-%d", strings.ToLower(who), i)
 			when := sat
 			if who == "Mai" {
 				when = fri
