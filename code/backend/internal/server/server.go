@@ -37,12 +37,18 @@ func Handler(ping func(context.Context) error, pool *pgxpool.Pool) http.Handler 
 			SignUps:  ratelimit.New(10, time.Hour),
 			Failures: ratelimit.NewFailures(10, 15*time.Minute),
 		})
+		creds := credentials{auth.Sessions{Pool: pool}}
+		// One allowance of public adds, shared by every route that makes a name.
+		adds := ratelimit.New(20, time.Hour)
+		guest := meetups.Deps{Pool: pool, Sessions: creds, Admin: creds, Adds: adds}
 		data.Register(mux, data.Deps{
-			Pool:   pool,
-			Creds:  credentials{auth.Sessions{Pool: pool}},
-			Upload: upload.FromEnv(),
+			Pool:     pool,
+			Creds:    creds,
+			Adds:     adds,
+			Upload:   upload.FromEnv(),
+			GuestAdd: meetups.AddResponse(guest),
 		})
-		meetups.Register(mux, meetups.Deps{Pool: pool, Sessions: auth.Sessions{Pool: pool}})
+		meetups.Register(mux, guest)
 	}
 	// ServeMux's own 404 is plain text; the contract's is the error envelope.
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
