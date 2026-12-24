@@ -49,7 +49,21 @@
       "none": "Nothing yet",
       "venue": "Meetups by venue"
     },
+    "extras": {
+      "answers": "Answers collected",
+      "answersNote": "survey answers from guests",
+      "going": "Going",
+      "noAnswer": "No answer",
+      "notGoing": "Not going",
+      "outstanding": "Outstanding",
+      "outstandingNote": "unpaid shares on saved bills",
+      "rsvp": "Going or not going",
+      "status": "Meetups by status",
+      "week": "Meetups per week",
+      "weekOf": "Week of {date}"
+    },
     "nav": {
+      "backToSite": "Back to the site",
       "drinks": "Featured drinks",
       "groupCatalogue": "Catalogue",
       "groupMeetups": "Meetups",
@@ -71,6 +85,16 @@
     },
     "preview": {
       "title": "The overview, at a glance"
+    },
+    "signIn": {
+      "busy": "Signing in…",
+      "email": "Email",
+      "emailPlaceholder": "you@example.com",
+      "limited": "Too many attempts. Try again later.",
+      "password": "Password",
+      "refused": "Email or password is not right.",
+      "submit": "Sign in",
+      "unreachable": "Sign-in could not be completed. Check your connection and try again."
     },
     "signInAlt": "A laptop and a mug of black coffee on a wooden desk",
     "signInPoints": [
@@ -97,6 +121,12 @@
       "organizers": "Organizers",
       "paid": "Bills fully paid",
       "paidNote": "of {n} settled"
+    },
+    "status": {
+      "orders-locked": "Orders locked",
+      "polling": "Collecting answers",
+      "scheduled": "Time and venue locked",
+      "settled": "Settled"
     },
     "title": "Chốt admin"
   },
@@ -301,7 +331,9 @@
       },
       "description": "Your bank account for transfer QR codes and your reminder choices.",
       "eyebrow": "Account",
+      "failed": "The save failed. Your previous values are kept.",
       "lede": "Save the bank account that receives the money once. Every transfer QR code uses it.",
+      "loadFailed": "Your account details could not be loaded.",
       "reminders": {
         "channel": "Send by",
         "channels": {
@@ -365,15 +397,22 @@
         "contact": "Email or phone (optional)",
         "contactHint": "Leave one and your usual drink and free times are remembered at the next meetup.",
         "dietary": "Allergies or things you avoid",
+        "failed": "Your answers were not saved. Check your connection and try again.",
         "favourite": "What do you usually drink?",
+        "invalid": "One of your answers is not valid. Check it and try again.",
+        "limited": "Too many answers from this connection for now. Try again in a little while.",
         "name": "Your name",
         "slots": "When are you free?",
         "slotsHint": "Tick every time you can make.",
-        "submit": "Send my answers"
+        "submit": "Send my answers",
+        "taken": "Someone with this name has already answered. Use a different name.",
+        "tooLong": "\"{field}\" is too long."
       },
       "invited": "{name} invited you to",
       "locked": {
         "choose": "Choose your name",
+        "elsewhere": "This name was answered on another device, so you cannot change it from here.",
+        "failed": "Your choice was not saved. Check your connection and try again.",
         "going": "I am going",
         "notGoing": "I cannot make it",
         "orders": "Order my drinks",
@@ -419,7 +458,10 @@
         "sugar": "Sugar"
       },
       "panel": {
+        "elsewhere": "This order was sent from another device, so you cannot change it from here.",
         "empty": "Nothing yet. Pick a drink from the menu.",
+        "failed": "Your order was not sent. Your drinks are still here — try again.",
+        "limited": "Too many orders from this connection for now. Try again in a little while.",
         "name": "Your name",
         "need": "Add your name and a drink first.",
         "remove": "Remove",
@@ -460,6 +502,7 @@
       "lock": {
         "button": "Lock time and venue",
         "choose": "Choose a venue",
+        "failed": "The time and venue could not be locked. Nothing was changed; try again.",
         "need": "Pick a time in the results and a venue.",
         "picked": "Time",
         "title": "Lock the time and the venue",
@@ -481,6 +524,7 @@
           "zalo": "Zalo"
         },
         "dayBefore": "1 day before",
+        "failed": "Your choice was not saved. The previous option is still selected.",
         "hourBefore": "1 hour before",
         "lede": "Everyone gets a reminder before the meetup.",
         "notLocked": "Reminders are scheduled once the time is locked.",
@@ -531,10 +575,16 @@
         "text": "Start a meetup and send the link to the group.",
         "title": "Nothing in progress"
       },
+      "error": {
+        "retry": "Try again",
+        "text": "Something went wrong on our side. Try again in a moment.",
+        "title": "We could not load your meetups"
+      },
       "eyebrow": "Your meetups",
       "history": "History",
       "historyTitle": "Past meetups",
       "lede": "Every meetup you organize and the ones you took part in, with the step each one is on.",
+      "loading": "Loading your meetups…",
       "new": "New meetup",
       "noTime": "Time not locked yet",
       "open_btn": "Open",
@@ -560,7 +610,9 @@
       "forMeetup": "For {title}, paid by {payer}",
       "lede": "Enter the bill, choose how to split it, and tick people off as they pay.",
       "missing": "We could not find this meetup",
+      "saveFailed": "The bill was not saved. Check your connection and try again.",
       "tab": "Split and pay for {title}",
+      "tickFailed": "That tick was not saved. Try again.",
       "title": "Who owes what",
       "waiting": "{n} people still to pay",
       "waiting_one": "1 person still to pay"
@@ -574,10 +626,21 @@
         "open": "Open the meetup",
         "title": "Your invite link"
       },
+      "errors": {
+        "description": "Keep the description to 300 characters or fewer.",
+        "failed": "We could not create the meetup. Check your connection and try again; what you typed is still here.",
+        "past": "Pick times that are still ahead.",
+        "repeat": "Each time can only be proposed once.",
+        "title": "Give the meetup a name of up to 80 characters.",
+        "tooManySlots": "Propose between one and ten times.",
+        "tooManyVenues": "Pick up to three places.",
+        "unknownVenue": "One of those places is no longer on the list."
+      },
       "eyebrow": "New meetup",
       "fields": {
         "addSlot": "Add a time",
         "create": "Create the meetup",
+        "creating": "Creating…",
         "date": "Date",
         "description": "What is it for?",
         "removeSlot": "Remove time",
@@ -633,6 +696,7 @@
         "button": "Lock orders",
         "cancel": "Not yet",
         "confirm": "Yes, lock orders",
+        "failed": "Orders were not locked. Check your connection and try again.",
         "needTime": "Lock the time and venue first, then guests can order.",
         "next": "Split and pay",
         "open": "Orders are open. Guests can still add and change their drinks.",
@@ -653,6 +717,11 @@
     "signin": {
       "description": "Sign in to organize meetups.",
       "email": "Email",
+      "errors": {
+        "invalid": "Email or password is not right.",
+        "limited": "Too many attempts. Try again later.",
+        "unreachable": "Sign-in could not be completed."
+      },
       "eyebrow": "Welcome back",
       "lede": "Organizers sign in. Friends who only answer a survey or order a drink never need an account.",
       "name": "Your name",
@@ -667,6 +736,11 @@
     "signup": {
       "description": "Create an account to organize meetups.",
       "email": "Email",
+      "errors": {
+        "limited": "Too many attempts. Try again later.",
+        "taken": "An account with this email already exists.",
+        "unreachable": "The account could not be created."
+      },
       "eyebrow": "Start organizing",
       "lede": "One account for everything you organize. The people you invite do not need one.",
       "name": "Your name",
@@ -724,6 +798,7 @@
       "countLabel": "venues",
       "count_one": "1 venue",
       "description": "Cafés, tea houses and street stalls for a group meetup, with their menus and prices.",
+      "error": "We could not load the venues. Please try again in a moment.",
       "eyebrow": "Venues",
       "filter": "Filter by kind",
       "from": "Drinks from",
@@ -731,6 +806,7 @@
       "group": "Largest group",
       "lede": "Ready-made venues with their menus. Each shows what a drink costs and how big a group it holds.",
       "menu": "See the menu",
+      "more": "Load more venues",
       "plan": "Plan a meetup here",
       "seats": "Seats",
       "title": "Where should we meet?"
@@ -848,6 +924,7 @@
     "add": "Add a bank account",
     "for": "Transfer from",
     "missing": "The organizer has not added a bank account yet. The code appears here once they do.",
+    "nothing": "Nothing to transfer for {name}.",
     "scan": "Open your banking app and scan. The amount and the note are filled in."
   },
   "site": {

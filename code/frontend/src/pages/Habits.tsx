@@ -1,7 +1,5 @@
-import { useState } from "react";
-import { T, useContent } from "../editable";
-import { useCollection } from "../data";
 import { usePageMeta } from "../seo";
+<<<<<<< refs/heads/feature/suggest-time-and-venue-for-the-next-meetup-ui
 import { habitsFor, type Debt } from "../lib/habits";
 import { formatPrice } from "../lib/format";
 import { useSession } from "../lib/session";
@@ -14,38 +12,15 @@ import HistoryTable from "../components/HistoryTable";
 import PageHead from "../components/PageHead";
 import Select from "../components/Select";
 import SuggestionPanel from "../components/SuggestionPanel";
+=======
+import { useHabitsStats } from "../lib/habits-basic-personal-statistics";
+import HabitsView from "../components/HabitsView";
+>>>>>>> refs/heads/main
 
-const sum = (d: Debt[]) => d.reduce((n, x) => n + x.amount, 0);
-
-function Figure({ k, children }: { k: string; children: React.ReactNode }) {
-  return (
-    <div className={`${panel} p-5`}>
-      <p className="text-xs text-ink-soft"><T k={k} /></p>
-      <p className="mt-2 text-3xl font-semibold tabular-nums">{children}</p>
-    </div>
-  );
-}
-
-function Debts({ k, rows, other }: { k: string; rows: Debt[]; other: "to" | "person" }) {
-  return (
-    <div>
-      <p className="text-xs font-medium text-ink-soft"><T k={k} /></p>
-      <ul className="mt-3 divide-y divide-line border-y border-line">
-        {rows.map((d) => (
-          <li key={`${d.meetup}-${d.person}`} className="flex items-baseline justify-between gap-4 py-3">
-            <span className="min-w-0 break-words"><span className="font-semibold">{d[other]}</span> <span className="text-ink-soft">· {d.title}</span></span>
-            <span className="shrink-0 tabular-nums">{formatPrice(d.amount)}</span>
-          </li>
-        ))}
-        {rows.length === 0 && <li className="py-3 text-ink-soft">—</li>}
-      </ul>
-    </div>
-  );
-}
-
-/** What the history says about one person: usual free times, usual drinks, usual places, who pays and who owes. */
+/** What the history says about the signed-in person: usual free times, drinks, places, who pays and who owes. */
 export default function Habits() {
   usePageMeta("pages.habits.title", "pages.habits.description");
+<<<<<<< refs/heads/feature/suggest-time-and-venue-for-the-next-meetup-ui
   const session = useSession();
   const meetups = useCollection<Meetup>("meetups", { pageSize: 100 });
   const orders = useCollection<Order>("orders", { pageSize: 300 });
@@ -110,4 +85,8 @@ export default function Habits() {
       )}
     </>
   );
+=======
+  const stats = useHabitsStats();
+  return stats ? <HabitsView stats={stats} /> : null;
+>>>>>>> refs/heads/main
 }

@@ -5,7 +5,7 @@ import { Picture } from "../picture";
 import AdminPreview from "../components/AdminPreview";
 import Icon, { type IconName } from "../components/Icon";
 import Logo from "../components/Logo";
-import { SignInForm } from "../components/admin/SignInPage";
+import AdminSignInForm from "../components/AdminSignInForm";
 
 /** The door to the management area: a photograph with what is behind it on the left, the mock sign-in (as an admin) on the right. */
 export default function AdminSignIn() {
@@ -30,7 +30,7 @@ export default function AdminSignIn() {
           </div>
         </div>
         <div className="flex items-center justify-center p-8 sm:p-12">
-          <div className="w-full max-w-sm"><SignInForm to="/admin" roles={[["admin", "Admin"]]} /></div>
+          <div className="w-full max-w-sm"><AdminSignInForm /></div>
         </div>
       </main>
       <footer className="border-t border-line px-8 py-4 text-sm text-ink-soft sm:px-12">

@@ -15,7 +15,8 @@ export function usePageMeta(titleKey: string, descriptionKey?: string) {
   const description = useContent(descriptionKey ?? "site.description");
   const name = useContent("site.name");
   useEffect(() => {
-    const full = title && title !== name ? `${title} — ${name}` : name;
+    // A title that already carries the site's name ("Chốt admin") is the whole title.
+    const full = title && title !== name && !title.includes(name) ? `${title} — ${name}` : title || name;
     if (full) {
       document.title = full;
       titled();

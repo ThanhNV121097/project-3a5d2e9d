@@ -8,5 +8,6 @@ export function useAdminNav(): NavGroup[] {
     { items: [{ to: "/admin", label: t.overview, icon: "dashboard" }] },
     { heading: t.groupMeetups, items: [{ to: "/admin/meetups", label: t.meetups }, { to: "/admin/responses", label: t.responses }, { to: "/admin/orders", label: t.orders }] },
     { heading: t.groupCatalogue, items: [{ to: "/admin/venues", label: t.venues }, { to: "/admin/menu-items", label: t.menu }, { to: "/admin/drinks", label: t.drinks }] },
+    { items: [{ to: "/", label: t.backToSite, icon: "back" }] },
   ];
 }

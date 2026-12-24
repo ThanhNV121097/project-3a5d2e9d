@@ -9,7 +9,7 @@ import MoneyInput from "./MoneyInput";
 import ShareRows from "./ShareRows";
 
 export interface SplitProps {
-  seed: { name: string; ordered: number }[];
+  seed: { name: string; ordered: number; custom?: number }[];
   payer: string;
   extras?: Partial<Extras>;
   mode?: SplitMode;
@@ -17,7 +17,10 @@ export interface SplitProps {
   editable?: boolean;
   paid?: string[];
   onPaid?: (name: string, paid: boolean) => void;
-  onExtras?: (e: Extras, mode: SplitMode) => void;
+  /** Every change of a money field, the mode or a typed amount, with the amounts typed per person. */
+  onExtras?: (e: Extras, mode: SplitMode, custom: { name: string; amount: number }[]) => void;
+  /** The figures the server answered; they stand in for the browser's own while they are not behind what was typed. */
+  figures?: SplitResult;
   /** What sits beside the shares: the transfer QR of whoever is selected. */
   aside?: (share: { name: string; amount: number } | undefined) => ReactNode;
   /** What sits under the total: how much has been collected so far. */
@@ -29,20 +32,26 @@ export interface SplitProps {
 const MODES: SplitMode[] = ["orders", "equal", "custom"];
 
 /** One tool for both the free splitter and a meetup's bill: the money in on the left, what each person owes on the right. */
-export default function SplitTool({ seed, payer, extras, mode: startMode = "orders", editable = false, paid, onPaid, onExtras, aside, summary, head }: SplitProps) {
-  const [people, setPeople] = useState<SplitPerson[]>(() => seed.map((s) => ({ ...s, custom: 0 })));
+export default function SplitTool({ seed, payer, extras, mode: startMode = "orders", editable = false, paid, onPaid, onExtras, figures, aside, summary, head }: SplitProps) {
+  const [people, setPeople] = useState<SplitPerson[]>(() => seed.map((s) => ({ custom: 0, ...s })));
   const [e, setE] = useState<Extras>({ bill: extras?.bill ?? 0, ship: extras?.ship ?? 0, discount: extras?.discount ?? 0, tip: extras?.tip ?? 0 });
   const [mode, setMode] = useState<SplitMode>(startMode);
   const [selected, setSelected] = useState(0);
-  const result = useMemo(() => computeSplit(people, e, mode, { payer }), [people, e, mode, payer]);
+  const preview = useMemo(() => computeSplit(people, e, mode, { payer }), [people, e, mode, payer]);
+  const result = figures ?? preview;
   const gapText = useContent<string>("split.gap");
   const modeLabels = useContent<Record<SplitMode, string>>("split.modes");
   const modeHints = useContent<Record<SplitMode, string>>("split.hints");
   const addLabel = useContent<string>("split.add");
 
-  const change = (patch: Partial<Extras>) => { const next = { ...e, ...patch }; setE(next); onExtras?.(next, mode); };
-  const pick = (m: SplitMode) => { setMode(m); onExtras?.(e, m); };
-  const edit = (i: number, patch: Partial<SplitPerson>) => setPeople((ps) => ps.map((p, at) => (at === i ? { ...p, ...patch } : p)));
+  const typed = (ps: SplitPerson[]) => ps.map((p) => ({ name: p.name, amount: p.custom }));
+  const change = (patch: Partial<Extras>) => { const next = { ...e, ...patch }; setE(next); onExtras?.(next, mode, typed(people)); };
+  const pick = (m: SplitMode) => { setMode(m); onExtras?.(e, m, typed(people)); };
+  const edit = (i: number, patch: Partial<SplitPerson>) => {
+    const next = people.map((p, at) => (at === i ? { ...p, ...patch } : p));
+    setPeople(next);
+    if (patch.custom !== undefined) onExtras?.(e, mode, typed(next));
+  };
   const remove = (i: number) => { setPeople((ps) => ps.filter((_, at) => at !== i)); setSelected(0); };
   const add = () => setPeople((ps) => [...ps, { name: "", ordered: 0, custom: 0 }]);
   const share = result.shares[selected];
