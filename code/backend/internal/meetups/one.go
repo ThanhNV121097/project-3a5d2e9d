@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"slices"
 	"sort"
 
 	"github.com/jackc/pgx/v5"
@@ -98,7 +97,7 @@ func (h *handler) one(w http.ResponseWriter, r *http.Request) {
 		}
 		sort.Strings(keys)
 		bad := make([]apikit.Detail, 0, len(keys))
-		for _, k := range slices.Compact(keys) {
+		for _, k := range keys {
 			bad = append(bad, detail(k, "UNKNOWN_PARAMETER", "This route takes no such parameter."))
 		}
 		apikit.Write(w, r, apikit.Invalid(bad...))
