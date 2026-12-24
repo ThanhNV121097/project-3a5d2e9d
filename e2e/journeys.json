@@ -184,6 +184,34 @@
         }
       ],
       "story": "Admin sign-in and overview figures dashboard"
+    },
+    {
+      "name": "Signed-out visitor is sent to sign in from the meetups list",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/meetups"
+        },
+        {
+          "action": "expect",
+          "text": "Sign in to your meetups"
+        }
+      ],
+      "story": "Survey results by time slot and lock time and venue"
+    },
+    {
+      "name": "Venues page lists the seeded venues",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/venues"
+        },
+        {
+          "action": "expect",
+          "text": "Hẻm 24"
+        }
+      ],
+      "story": "Survey results by time slot and lock time and venue"
     }
   ]
 }
