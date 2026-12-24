@@ -9,6 +9,9 @@ import (
 // its own meetups with it and the admin's generic create uses the same one.
 func NewCode(title string) string { return newCode(title) }
 
+// NewID is a fresh record id.
+func NewID() string { return newID() }
+
 // ReadResponse reads one answer as caller may see it: the author's own
 // includes dietary, nobody else's does. It is how the guest endpoints answer
 // with the one serialiser of this package.
