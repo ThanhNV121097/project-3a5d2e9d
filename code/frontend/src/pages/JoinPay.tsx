@@ -50,6 +50,6 @@ export default function JoinPay() {
         <div className="mt-8"><GuestSteps code={code} /></div>
         <div className="mt-12"><Share meetup={meetup} name={guest.name || (demo ? meetup.people.find((p) => p !== meetup.payer) ?? "" : "")} code={code} /></div>
       </div>
-    </div>
+    </section>
   );
 }
