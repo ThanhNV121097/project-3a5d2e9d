@@ -258,5 +258,5 @@ export function useMyShare(meetup: Pick<Meetup, "id" | "code"> | undefined, name
 
   if (!key) return { share: null, loading: false };
   const current = part?.key === key;
-  return { share: current ? part.share : null, loading: !current };
+  return { share: current ? (part?.share ?? null) : null, loading: !current };
 }
