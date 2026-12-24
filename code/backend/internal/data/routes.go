@@ -56,6 +56,10 @@ type Deps struct {
 	// GuestAdd, when set, answers a visitor's POST /v1/responses (the body
 	// already read) instead of the baseline add; the meetups story owns it.
 	GuestAdd func(w http.ResponseWriter, r *http.Request, b map[string]any)
+	// GuestOrder, when set, answers a cart posted to /v1/orders (the body
+	// already read) instead of the baseline add; the orders story owns it. The
+	// admin's flat single-line form stays with the baseline writer.
+	GuestOrder func(w http.ResponseWriter, r *http.Request, b map[string]any)
 }
 
 type api struct {
@@ -65,12 +69,13 @@ type api struct {
 	up      upload.Store
 	writers map[string]Writer
 	guest   func(w http.ResponseWriter, r *http.Request, b map[string]any)
+	cart    func(w http.ResponseWriter, r *http.Request, b map[string]any)
 }
 
 // Register mounts the routes of the data module on mux (paths without /api:
 // the edge strips it).
 func Register(mux *http.ServeMux, d Deps) {
-	a := &api{store: NewStore(d.Pool), creds: d.Creds, adds: d.Adds, up: d.Upload, writers: map[string]Writer{}, guest: d.GuestAdd}
+	a := &api{store: NewStore(d.Pool), creds: d.Creds, adds: d.Adds, up: d.Upload, writers: map[string]Writer{}, guest: d.GuestAdd, cart: d.GuestOrder}
 	if a.creds == nil {
 		a.creds = NoCredentials{}
 	}
@@ -242,6 +247,10 @@ func (a *api) create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if c.Name == "orders" && (!admin || hasLines(b)) {
+		if a.cart != nil {
+			a.cart(w, r, b)
+			return
+		}
 		a.addOrder(ctx, w, r, b, admin)
 		return
 	}
