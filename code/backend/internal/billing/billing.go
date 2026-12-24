@@ -72,7 +72,9 @@ func notLockedYet() error {
 	return apikit.E(http.StatusConflict, apikit.CodeConflict, msg, apikit.Detail{Code: "NOT_LOCKED_YET", Message: msg})
 }
 
-func lowerTrim(s string) string { return strings.ToLower(strings.TrimSpace(s)) }
+func trim(s string) string { return strings.TrimSpace(s) }
+
+func lowerTrim(s string) string { return strings.ToLower(trim(s)) }
 
 // organizer judges the credential of an organizer route: an admin or an
 // organizer session passes (ownership is the next step); a guest's token alone
