@@ -48,6 +48,48 @@
         }
       ],
       "story": "Site data from the database"
+    },
+    {
+      "name": "Signed-out visitor is sent to sign-in from the New meetup form",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/meetups/new"
+        },
+        {
+          "action": "expect",
+          "text": "Welcome back"
+        }
+      ],
+      "story": "Create a meetup and invite link: meetups"
+    },
+    {
+      "name": "My meetups is sign-in gated",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/meetups"
+        },
+        {
+          "action": "expect",
+          "text": "Sign in to your meetups"
+        }
+      ],
+      "story": "Create a meetup and invite link: meetups"
+    },
+    {
+      "name": "Sign-up page shows its drawn lede",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/sign-up"
+        },
+        {
+          "action": "expect",
+          "text": "Start organizing"
+        }
+      ],
+      "story": "Create a meetup and invite link: meetups"
     }
   ]
 }
