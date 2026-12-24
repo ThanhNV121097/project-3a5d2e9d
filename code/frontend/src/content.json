@@ -499,6 +499,7 @@
       "lock": {
         "button": "Lock time and venue",
         "choose": "Choose a venue",
+        "failed": "The time and venue could not be locked. Nothing was changed; try again.",
         "need": "Pick a time in the results and a venue.",
         "picked": "Time",
         "title": "Lock the time and the venue",
@@ -520,6 +521,7 @@
           "zalo": "Zalo"
         },
         "dayBefore": "1 day before",
+        "failed": "Your choice was not saved. The previous option is still selected.",
         "hourBefore": "1 hour before",
         "lede": "Everyone gets a reminder before the meetup.",
         "notLocked": "Reminders are scheduled once the time is locked.",

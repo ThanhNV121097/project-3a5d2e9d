@@ -21,6 +21,18 @@ func (s *Store) ReadResponse(ctx context.Context, id string, caller Caller) (map
 	return rec, nil
 }
 
+// Meetup reads one meetup as caller may see it: an owner or the admin gets the
+// private fields. It is the one serialiser the organizer's routes answer with.
+// The caller checks ownership first: a sample meetup is public to everyone.
+func (s *Store) Meetup(ctx context.Context, caller Caller, id string) (map[string]any, error) {
+	rec, err := s.One(ctx, collections["meetups"], caller, id, nil)
+	if err != nil {
+		return nil, err
+	}
+	delete(rec, "_source")
+	return rec, nil
+}
+
 // OwnMeetups reads the full records (private fields included) of the meetups
 // among ids that belong to accountID, keyed by id. It uses the same reader and
 // serialiser as the generic routes, in a fixed number of statements however
