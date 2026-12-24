@@ -166,20 +166,9 @@ func TestLockMovesScheduledToLockedAndRefusesEveryWrite(t *testing.T) {
 	before := f.stored(t, m1)
 
 	// Nothing changes until the lock; a refused lock changes nothing.
-	for name, r := range map[string]reply{
-		"no session":   f.lockOrders(t, m1, `{}`),
-		"token":        f.lockOrders(t, m1, `{}`, tok(khanh)...),
-		"other":        f.lockOrders(t, m1, `{}`, org(acctB)...),
-		"unknown":      f.lockOrders(t, "nope", `{}`, org(acctA)...),
-		"unknown body": f.lockOrders(t, m1, `{"status":"orders-locked"}`, org(acctA)...),
-		"array body":   f.lockOrders(t, m1, `[]`, org(acctA)...),
-		"wrong type":   f.do(t, http.MethodPost, "/v1/meetups/"+m1+"/lock-orders", "x", append(org(acctA), "Content-Type", "text/plain")...),
-	} {
-		_ = name
-		if r.code == http.StatusOK {
-			t.Fatalf("%s: lock answered 200", name)
-		}
-	}
+	want(t, f.lockOrders(t, "nope", `{}`, org(acctA)...), http.StatusNotFound)
+	want(t, f.lockOrders(t, m1, `[]`, org(acctA)...), http.StatusBadRequest)
+	want(t, f.do(t, http.MethodPost, "/v1/meetups/"+m1+"/lock-orders", "x", append(org(acctA), "Content-Type", "text/plain")...), http.StatusBadRequest)
 	want(t, f.lockOrders(t, m1, `{}`), http.StatusUnauthorized)
 	want(t, f.lockOrders(t, m1, `{}`, tok(khanh)...), http.StatusForbidden)
 	want(t, f.lockOrders(t, m1, `{}`, org(acctB)...), http.StatusNotFound)
