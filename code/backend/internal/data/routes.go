@@ -53,6 +53,9 @@ type Deps struct {
 	Upload upload.Store
 	// Writers replace the baseline write of a collection by name.
 	Writers map[string]Writer
+	// GuestAdd, when set, answers a visitor's POST /v1/responses (the body
+	// already read) instead of the baseline add; the meetups story owns it.
+	GuestAdd func(w http.ResponseWriter, r *http.Request, b map[string]any)
 }
 
 type api struct {
@@ -61,12 +64,13 @@ type api struct {
 	adds    *ratelimit.Limiter
 	up      upload.Store
 	writers map[string]Writer
+	guest   func(w http.ResponseWriter, r *http.Request, b map[string]any)
 }
 
 // Register mounts the routes of the data module on mux (paths without /api:
 // the edge strips it).
 func Register(mux *http.ServeMux, d Deps) {
-	a := &api{store: NewStore(d.Pool), creds: d.Creds, adds: d.Adds, up: d.Upload, writers: map[string]Writer{}}
+	a := &api{store: NewStore(d.Pool), creds: d.Creds, adds: d.Adds, up: d.Upload, writers: map[string]Writer{}, guest: d.GuestAdd}
 	if a.creds == nil {
 		a.creds = NoCredentials{}
 	}
@@ -242,6 +246,10 @@ func (a *api) create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if c.Name == "responses" && !admin {
+		if a.guest != nil {
+			a.guest(w, r, b)
+			return
+		}
 		a.addResponse(ctx, w, r, b)
 		return
 	}
