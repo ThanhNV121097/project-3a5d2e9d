@@ -29,6 +29,7 @@ const (
 	m1        = "m-bill"
 	khanhTok  = "khanhkhanhkhanhkhanhkhanhkhanhkhanhkhanhkha"
 	otherTok  = "otherotherotherotherotherotherotherotheroth"
+	pollTok   = "pollpollpollpollpollpollpollpollpollpol"
 	bankBin   = "970436"
 	bankAcct  = "0123456789"
 	someAdmin = "1"
@@ -101,6 +102,10 @@ func hashOf(raw string) []byte {
 func (f *fixture) meetup(t *testing.T, id, status string) {
 	t.Helper()
 	at := time.Date(2099, 12, 26, 15, 0, 0, 0, time.FixedZone("ICT", 7*3600))
+	token := khanhTok
+	if id != m1 {
+		token = pollTok
+	}
 	venue, final := any(nil), any(nil)
 	if status != "polling" {
 		venue, final = "hem-24", at
@@ -114,7 +119,7 @@ func (f *fixture) meetup(t *testing.T, id, status string) {
 				VALUES ($1, $2, $3, 'Cà phê sáng thứ Bảy', 'Linh', 'Linh', $4, $5, $6, 9000)`, []any{id, id + "-code", acctA, status, final, venue}},
 			{`INSERT INTO meetup_slots (meetup_id, starts_at, position) VALUES ($1, $2, 1)`, []any{id, at}},
 			{`INSERT INTO meetup_people (meetup_id, name, position) VALUES ($1, 'Linh', 1)`, []any{id}},
-			{`INSERT INTO meetup_people (meetup_id, name, position, edit_token_hash) VALUES ($1, 'Khanh', 2, $2)`, []any{id, hashOf(khanhTok)}},
+			{`INSERT INTO meetup_people (meetup_id, name, position, edit_token_hash) VALUES ($1, 'Khanh', 2, $2)`, []any{id, hashOf(token)}},
 			{`INSERT INTO meetup_people (meetup_id, name, position) VALUES ($1, 'Lan', 3)`, []any{id}},
 			{`INSERT INTO meetup_people (meetup_id, name, position) VALUES ($1, 'Minh', 4)`, []any{id}},
 		}
@@ -380,7 +385,7 @@ func TestPollingMeetupRefusesTheMoney(t *testing.T) {
 	if r := f.do(t, "PUT", "/v1/meetups/m-poll/payments/Lan", map[string]any{"is_paid": true}, org()...); r.code != 409 {
 		t.Fatalf("tick: %d", r.code)
 	}
-	if r := f.do(t, "GET", "/v1/meetups/m-poll/shares/Khanh", nil, "X-Edit-Token", khanhTok); r.code != 409 {
+	if r := f.do(t, "GET", "/v1/meetups/m-poll/shares/Khanh", nil, "X-Edit-Token", pollTok); r.code != 409 {
 		t.Fatalf("share: %d", r.code)
 	}
 	if r := f.do(t, "GET", "/v1/meetups/m-poll/split", nil, org()...); r.code != 200 {
