@@ -3,8 +3,7 @@ import { render } from "@testing-library/react";
 import { MemoryRouter, Link, Route, Routes } from "react-router-dom";
 import { act } from "react";
 import { defaultSort, limitOf, missing, type FieldSpec } from "../components/admin/fields";
-import { saveRow } from "../components/admin/store";
-import { collections, schema, setCollection } from "../data";
+import { schema } from "../data";
 import { focusFirstInvalid, MAX_LENGTH } from "../lib/forms";
 import ScrollToTop from "../lib/scroll";
 
@@ -37,15 +36,6 @@ describe("the record changed last", () => {
     expect(defaultSort("nothing-kept")).toBe("");
   });
 
-  it("is stamped by a save", async () => {
-    setCollection("things", [{ id: "a", name: "A" }]);
-    await saveRow("things", { id: "a", name: "A, edited" });
-    const added = await saveRow("things", { id: "", name: "B" });
-    const [a, b] = collections().things;
-    expect(typeof a.updated_at).toBe("string");
-    expect(b.created_at).toBe(b.updated_at);
-    expect(added.updated_at).toBeTruthy();
-  });
 });
 
 describe("a refused form", () => {

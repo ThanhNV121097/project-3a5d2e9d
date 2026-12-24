@@ -301,7 +301,9 @@
       },
       "description": "Your bank account for transfer QR codes and your reminder choices.",
       "eyebrow": "Account",
+      "failed": "The save failed. Your previous values are kept.",
       "lede": "Save the bank account that receives the money once. Every transfer QR code uses it.",
+      "loadFailed": "Your account details could not be loaded.",
       "reminders": {
         "channel": "Send by",
         "channels": {
@@ -533,10 +535,16 @@
         "text": "Start a meetup and send the link to the group.",
         "title": "Nothing in progress"
       },
+      "error": {
+        "retry": "Try again",
+        "text": "Something went wrong on our side. Try again in a moment.",
+        "title": "We could not load your meetups"
+      },
       "eyebrow": "Your meetups",
       "history": "History",
       "historyTitle": "Past meetups",
       "lede": "Every meetup you organize and the ones you took part in, with the step each one is on.",
+      "loading": "Loading your meetups…",
       "new": "New meetup",
       "noTime": "Time not locked yet",
       "open_btn": "Open",
@@ -576,10 +584,21 @@
         "open": "Open the meetup",
         "title": "Your invite link"
       },
+      "errors": {
+        "description": "Keep the description to 300 characters or fewer.",
+        "failed": "We could not create the meetup. Check your connection and try again; what you typed is still here.",
+        "past": "Pick times that are still ahead.",
+        "repeat": "Each time can only be proposed once.",
+        "title": "Give the meetup a name of up to 80 characters.",
+        "tooManySlots": "Propose between one and ten times.",
+        "tooManyVenues": "Pick up to three places.",
+        "unknownVenue": "One of those places is no longer on the list."
+      },
       "eyebrow": "New meetup",
       "fields": {
         "addSlot": "Add a time",
         "create": "Create the meetup",
+        "creating": "Creating…",
         "date": "Date",
         "description": "What is it for?",
         "removeSlot": "Remove time",
@@ -655,6 +674,11 @@
     "signin": {
       "description": "Sign in to organize meetups.",
       "email": "Email",
+      "errors": {
+        "invalid": "Email or password is not right.",
+        "limited": "Too many attempts. Try again later.",
+        "unreachable": "Sign-in could not be completed."
+      },
       "eyebrow": "Welcome back",
       "lede": "Organizers sign in. Friends who only answer a survey or order a drink never need an account.",
       "name": "Your name",
@@ -669,6 +693,11 @@
     "signup": {
       "description": "Create an account to organize meetups.",
       "email": "Email",
+      "errors": {
+        "limited": "Too many attempts. Try again later.",
+        "taken": "An account with this email already exists.",
+        "unreachable": "The account could not be created."
+      },
       "eyebrow": "Start organizing",
       "lede": "One account for everything you organize. The people you invite do not need one.",
       "name": "Your name",
@@ -726,6 +755,7 @@
       "countLabel": "venues",
       "count_one": "1 venue",
       "description": "Cafés, tea houses and street stalls for a group meetup, with their menus and prices.",
+      "error": "We could not load the venues. Please try again in a moment.",
       "eyebrow": "Venues",
       "filter": "Filter by kind",
       "from": "Drinks from",
@@ -733,6 +763,7 @@
       "group": "Largest group",
       "lede": "Ready-made venues with their menus. Each shows what a drink costs and how big a group it holds.",
       "menu": "See the menu",
+      "more": "Load more venues",
       "plan": "Plan a meetup here",
       "seats": "Seats",
       "title": "Where should we meet?"
