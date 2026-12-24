@@ -40,7 +40,7 @@ const (
 			FROM response_free_slots f WHERE f.meetup_id IN (SELECT meetup_id FROM mine)
 		) t GROUP BY 1, 2 ORDER BY answers DESC, day, part LIMIT 1`
 
-	// $3 is the band's limit in VND, NULL when there is none. A venue with no
+	// $2 is the band's limit in VND, NULL when there is none. A venue with no
 	// priced drink passes; ties go to the owner's order of venues.
 	qVenue = withMine + `, c AS (
 		SELECT v.id, v.name, v.position, count(*)::int AS visits,
@@ -48,7 +48,7 @@ const (
 		FROM mine JOIN meetups m ON m.id = mine.meetup_id JOIN venues v ON v.id = m.venue_id
 		GROUP BY v.id, v.name, v.position
 	) SELECT id, name, visits FROM c
-		WHERE $3::bigint IS NULL OR cheapest IS NULL OR cheapest <= $3::bigint
+		WHERE $2::bigint IS NULL OR cheapest IS NULL OR cheapest <= $2::bigint
 		ORDER BY visits DESC, position, lower(name) COLLATE "C", name COLLATE "C", id LIMIT 1`
 )
 
@@ -127,7 +127,7 @@ func readSuggestion(ctx context.Context, pool *pgxpool.Pool, account string, per
 		id, name string
 		visits   int
 	}
-	venues, err := rowsOf(ctx, tx, 4, qVenue, []any{name, bizclock.Name(), limit}, func(r pgx.Rows) (v venueRow, err error) {
+	venues, err := rowsOf(ctx, tx, 4, qVenue, []any{name, limit}, func(r pgx.Rows) (v venueRow, err error) {
 		err = r.Scan(&v.id, &v.name, &v.visits)
 		return
 	})
