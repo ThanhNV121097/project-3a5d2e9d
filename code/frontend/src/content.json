@@ -366,7 +366,6 @@
         "budget": "Budget per drink",
         "contact": "Email or phone (optional)",
         "contactHint": "Leave one and your usual drink and free times are remembered at the next meetup.",
-        "denied": "Your answer could not be saved because this device cannot change it. Use the device you answered on, or a different name.",
         "dietary": "Allergies or things you avoid",
         "failed": "Your answers were not saved. Check your connection and try again.",
         "favourite": "What do you usually drink?",
