@@ -173,6 +173,11 @@ function invalidate(name: string) {
   notify();
 }
 
+/** Asks every hook reading a collection to read it again, for a write another module made. */
+export function refresh(name: string): void {
+  invalidate(name);
+}
+
 let made = 0;
 
 /** A new record's id: a counter as well as the time, so two in one millisecond differ.
