@@ -29,7 +29,7 @@ const (
 	m1        = "m-bill"
 	khanhTok  = "khanhkhanhkhanhkhanhkhanhkhanhkhanhkhanhkha"
 	otherTok  = "otherotherotherotherotherotherotherotheroth"
-	pollTok   = "pollpollpollpollpollpollpollpollpollpol"
+	pollTok   = "pollpollpollpollpollpollpollpollpollpollpol"
 	bankBin   = "970436"
 	bankAcct  = "0123456789"
 	someAdmin = "1"
