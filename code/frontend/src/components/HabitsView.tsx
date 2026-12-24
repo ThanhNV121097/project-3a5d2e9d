@@ -3,7 +3,7 @@ import { T, useContent } from "../editable";
 import { formatPrice } from "../lib/format";
 import { PARTS } from "../lib/habits";
 import { h2, panel, wrap } from "../lib/ui";
-import type { HabitsStats } from "../lib/mock/habits-basic-personal-statistics";
+import type { HabitsStats } from "../lib/habits-basic-personal-statistics";
 import BarList from "./BarList";
 import Eyebrow from "./Eyebrow";
 import HabitsHistory from "./HabitsHistory";
