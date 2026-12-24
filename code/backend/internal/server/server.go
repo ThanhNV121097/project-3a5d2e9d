@@ -63,6 +63,7 @@ func Handler(ping func(context.Context) error, pool *pgxpool.Pool) http.Handler 
 		})
 		meetups.Register(mux, guest)
 		orders.Register(mux, cart)
+		billing.Register(mux, billing.Deps{Pool: pool, Sessions: creds, Admin: creds})
 	}
 	// ServeMux's own 404 is plain text; the contract's is the error envelope.
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
