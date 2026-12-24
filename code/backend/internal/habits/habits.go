@@ -40,6 +40,7 @@ type handler struct {
 func Register(mux *http.ServeMux, d Deps) {
 	h := &handler{pool: d.Pool, sessions: d.Sessions}
 	mux.HandleFunc("GET /v1/habits", h.get)
+	mux.HandleFunc("GET /v1/habits/suggestion", h.suggestion)
 }
 
 func fail(w http.ResponseWriter, r *http.Request, err error) {
@@ -84,24 +85,33 @@ func query(r *http.Request) (*string, error) {
 	return person, nil
 }
 
-// get is GET /v1/habits. Credential first, then the query, then the read, so a
-// stranger learns nothing about which names have a history.
-func (h *handler) get(w http.ResponseWriter, r *http.Request) {
+// caller answers who is asking, or writes the refusal and says false. Only the
+// organizer's session opens a habits route: the admin cookie is not asked
+// about, and a guest's token alone is the wrong kind of credential.
+func (h *handler) caller(w http.ResponseWriter, r *http.Request) (string, bool) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Vary", "Cookie")
-	// Only the organizer's session opens this page: the admin cookie is not
-	// asked about, and a guest's token alone is the wrong kind of credential.
 	who, err := meetups.Identify(r, nil, h.sessions)
 	if err != nil {
 		fail(w, r, err)
-		return
+		return "", false
 	}
 	if who.Account() == "" {
 		if who.TokenHash() != nil {
 			apikit.Write(w, r, denied())
-			return
+			return "", false
 		}
 		apikit.Write(w, r, apikit.Unauthenticated())
+		return "", false
+	}
+	return who.Account(), true
+}
+
+// get is GET /v1/habits. Credential first, then the query, then the read, so a
+// stranger learns nothing about which names have a history.
+func (h *handler) get(w http.ResponseWriter, r *http.Request) {
+	account, ok := h.caller(w, r)
+	if !ok {
 		return
 	}
 	person, err := query(r)
@@ -111,7 +121,7 @@ func (h *handler) get(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), txTimeout)
 	defer cancel()
-	stats, err := read(ctx, h.pool, who.Account(), person)
+	stats, err := read(ctx, h.pool, account, person)
 	if err != nil {
 		fail(w, r, err)
 		return
