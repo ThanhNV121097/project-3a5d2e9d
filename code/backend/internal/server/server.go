@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/ThanhNV121097/project-3a5d2e9d/backend/internal/admin"
 	"github.com/ThanhNV121097/project-3a5d2e9d/backend/internal/apikit"
 	"github.com/ThanhNV121097/project-3a5d2e9d/backend/internal/auth"
 	"github.com/ThanhNV121097/project-3a5d2e9d/backend/internal/data"
@@ -18,12 +19,16 @@ import (
 	"github.com/ThanhNV121097/project-3a5d2e9d/backend/internal/upload"
 )
 
-// credentials answers the organizer half of data.Credentials from the auth
-// module's sessions; nobody is admin until the admin story lands its half.
-type credentials struct{ auth.Sessions }
+// credentials is data.Credentials: the admin half from the admin module's
+// sessions, the organizer half from the auth module's.
+type credentials struct {
+	admin     admin.Sessions
+	organizer auth.Sessions
+}
 
-// IsAdmin is always false for now: the admin story supplies the real check.
-func (credentials) IsAdmin(*http.Request) (bool, error) { return false, nil }
+func (c credentials) IsAdmin(r *http.Request) (bool, error) { return c.admin.IsAdmin(r) }
+
+func (c credentials) Account(r *http.Request) (string, bool, error) { return c.organizer.Account(r) }
 
 // Handler is the whole API. ping is the database's Ping: /healthz is 200 only
 // while it answers. pool serves the routes that need the database; nil leaves
@@ -32,11 +37,16 @@ func Handler(ping func(context.Context) error, pool *pgxpool.Pool) http.Handler 
 	mux := http.NewServeMux()
 	mux.Handle("GET /healthz", apikit.Health(ping))
 	if pool != nil {
+		// One counter for both sign-ins: an email has one allowance whichever
+		// door it knocks on.
+		failures := ratelimit.NewFailures(10, 15*time.Minute)
+		organizers := auth.Sessions{Pool: pool}
 		auth.Register(mux, auth.Deps{
 			Pool:     pool,
 			SignUps:  ratelimit.New(10, time.Hour),
-			Failures: ratelimit.NewFailures(10, 15*time.Minute),
+			Failures: failures,
 		})
+<<<<<<< refs/heads/feature/invite-page-survey-answers-rsvp-add-to-calendar-re-ui
 		creds := credentials{auth.Sessions{Pool: pool}}
 		// One allowance of public adds, shared by every route that makes a name.
 		adds := ratelimit.New(20, time.Hour)
@@ -47,6 +57,13 @@ func Handler(ping func(context.Context) error, pool *pgxpool.Pool) http.Handler 
 			Adds:     adds,
 			Upload:   upload.FromEnv(),
 			GuestAdd: meetups.AddResponse(guest),
+=======
+		admin.Register(mux, admin.Deps{Pool: pool, Failures: failures, Organizer: organizers})
+		data.Register(mux, data.Deps{
+			Pool:   pool,
+			Creds:  credentials{admin: admin.Sessions{Pool: pool}, organizer: organizers},
+			Upload: upload.FromEnv(),
+>>>>>>> refs/heads/main
 		})
 		meetups.Register(mux, guest)
 	}
