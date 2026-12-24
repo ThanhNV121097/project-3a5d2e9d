@@ -158,10 +158,8 @@ export async function sendAnswer(meetup: Meetup, name: string, input: AnswerInpu
   }
   reply ??= await send("POST", "/responses", token, { meetup: meetup.id, name: who, ...input });
   if (reply.status !== 200 && reply.status !== 201) throw refused(reply);
-  const saved = reply.body as unknown as Answer & { edit_token?: string };
-  if (saved.edit_token) rememberToken(meetup.code, who, saved.edit_token);
-  const { edit_token: _issued, ...answer } = saved;
-  void _issued;
+  const { edit_token: issued, ...answer } = reply.body as unknown as Answer & { edit_token?: string };
+  if (issued) rememberToken(meetup.code, who, issued);
   remember(answerKey(meetup.id, who), answer);
   reread();
   return answer;
