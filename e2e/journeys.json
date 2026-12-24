@@ -90,6 +90,100 @@
         }
       ],
       "story": "Create a meetup and invite link: meetups"
+    },
+    {
+      "name": "Admin credentials at the admin door land on the overview",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/admin/sign-in"
+        },
+        {
+          "action": "type",
+          "selector": "input[type=email]",
+          "value": "{{secret:ADMIN_EMAIL}}"
+        },
+        {
+          "action": "type",
+          "selector": "input[type=password]",
+          "value": "{{secret:ADMIN_PASSWORD}}"
+        },
+        {
+          "action": "click",
+          "selector": "button[type=submit]"
+        },
+        {
+          "action": "wait",
+          "ms": 1500
+        },
+        {
+          "action": "expect",
+          "text": "Cups ordered"
+        }
+      ],
+      "story": "Admin sign-in and overview figures dashboard"
+    },
+    {
+      "name": "Admin sign-out returns to the admin sign-in",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/admin/sign-in"
+        },
+        {
+          "action": "type",
+          "selector": "input[type=email]",
+          "value": "{{secret:ADMIN_EMAIL}}"
+        },
+        {
+          "action": "type",
+          "selector": "input[type=password]",
+          "value": "{{secret:ADMIN_PASSWORD}}"
+        },
+        {
+          "action": "click",
+          "selector": "button[type=submit]"
+        },
+        {
+          "action": "wait",
+          "ms": 1500
+        },
+        {
+          "action": "click",
+          "selector": "button[aria-label=\"Sign out\"]"
+        },
+        {
+          "action": "wait",
+          "ms": 1500
+        },
+        {
+          "action": "open",
+          "path": "/admin"
+        },
+        {
+          "action": "wait",
+          "ms": 1500
+        },
+        {
+          "action": "expect",
+          "text": "Organizers and guests do not sign in here."
+        }
+      ],
+      "story": "Admin sign-in and overview figures dashboard"
+    },
+    {
+      "name": "Admin sign-in page shows its copy",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/admin/sign-in"
+        },
+        {
+          "action": "expect",
+          "text": "Meetups and who answered"
+        }
+      ],
+      "story": "Admin sign-in and overview figures dashboard"
     }
   ]
 }
