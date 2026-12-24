@@ -458,8 +458,10 @@
         "sugar": "Sugar"
       },
       "panel": {
+        "elsewhere": "This order was sent from another device, so you cannot change it from here.",
         "empty": "Nothing yet. Pick a drink from the menu.",
         "failed": "Your order was not sent. Your drinks are still here — try again.",
+        "limited": "Too many orders from this connection for now. Try again in a little while.",
         "name": "Your name",
         "need": "Add your name and a drink first.",
         "remove": "Remove",
