@@ -1,7 +1,7 @@
-// Package orders is the guest's side of drink orders: sending a cart under a
-// name, replacing it with the edit token, and removing it, all before the
-// organizer locks the orders. Prices come from the venue's menu, never from the
-// browser. The organizer's totals and the lock are another story's.
+// Package orders is drink orders: the guest's side (sending a cart under a
+// name, replacing it with the edit token, removing it, all before the organizer
+// locks the orders, priced from the venue's menu and never by the browser) and
+// the organizer's (the totals by person and by drink, and the lock).
 package orders
 
 import (
@@ -41,6 +41,10 @@ type Deps struct {
 	Sessions meetups.Sessions
 	Adds     *ratelimit.Limiter
 
+	// AfterLock runs inside the lock's transaction once it has moved scheduled
+	// to orders-locked; nil leaves it out. An error rolls the lock back.
+	AfterLock func(ctx context.Context, tx pgx.Tx, meetupID string, now time.Time) error
+
 	// fault, set by a test, fails a replacement after its old lines are deleted.
 	fault func() error
 }
@@ -50,23 +54,29 @@ type handler struct {
 	admin    meetups.Admin
 	sessions meetups.Sessions
 	adds     *ratelimit.Limiter
+	store    *data.Store
 	fault    func() error
+
+	afterLock func(ctx context.Context, tx pgx.Tx, meetupID string, now time.Time) error
 }
 
 func newHandler(d Deps) *handler {
-	h := &handler{pool: d.Pool, admin: d.Admin, sessions: d.Sessions, adds: d.Adds, fault: d.fault}
+	h := &handler{pool: d.Pool, admin: d.Admin, sessions: d.Sessions, adds: d.Adds, store: data.NewStore(d.Pool), fault: d.fault, afterLock: d.AfterLock}
 	if h.adds == nil {
 		h.adds = ratelimit.New(addsPerHour, time.Hour)
 	}
 	return h
 }
 
-// Register mounts the replacement and the removal of one's own order (no /api:
-// the edge strips it). They have more segments than data's /v1/{collection}/{id}.
+// Register mounts the replacement and the removal of one's own order, and the
+// organizer's totals and lock (no /api: the edge strips it). They have more
+// segments than data's /v1/{collection}/{id}.
 func Register(mux *http.ServeMux, d Deps) {
 	h := newHandler(d)
 	mux.HandleFunc("PUT /v1/meetups/{id}/orders/{name}", h.replace)
 	mux.HandleFunc("DELETE /v1/meetups/{id}/orders/{name}", h.remove)
+	mux.HandleFunc("GET /v1/meetups/{id}/order-totals", h.totals)
+	mux.HandleFunc("POST /v1/meetups/{id}/lock-orders", h.lock)
 }
 
 // Add answers a cart posted to /v1/orders, handed to data.Deps.GuestOrder once
