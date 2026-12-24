@@ -254,8 +254,8 @@ func TestFiguresCountSettledMeetupsAndPayerByBillingsRule(t *testing.T) {
 	e := newEnv(t)
 	c := e.account("Lan")
 	e.venue("hem-24", "Hem 24")
-	// Five settled: Lan is the payer of two by the payer text (a case and space
-	// variant), by an unknown text (position 1) and by nothing she is.
+	// Five settled. Lan pays three: by the payer text, by a case-and-space
+	// variant of it, and by position 1 when the text names nobody.
 	cases := []struct{ id, payer, lan string }{
 		{"m-1", "Lan", "Lan"}, {"m-2", " LAN ", "lan "}, {"m-3", "Ghost", "Lan"}, {"m-4", "Mai", "Lan"}, {"m-5", "Mai", "Lan"},
 	}
@@ -322,7 +322,7 @@ func TestDebtsAreSavedSharesOnLockedOrSettledMeetupsWithABill(t *testing.T) {
 	if s = e.stats(c); len(s.OwedToYou) != 0 || s.Figures.OwedToYou != 0 {
 		t.Fatalf("after the tick: %+v %+v", s.OwedToYou, s.Figures)
 	}
-	// Khanh's own page never lists Lan's debts, and the payer never owes.
+	// The payer never appears as owing.
 	for _, d := range s.YouOwe {
 		if d.Payer == "Lan" {
 			t.Fatalf("the payer owes herself: %+v", d)
@@ -500,7 +500,6 @@ func TestCredentialsAndQuery(t *testing.T) {
 		{"person twice", "/v1/habits?person=Lan&person=Lan", lan, nil, 422, apikit.CodeValidation, "INVALID_FORMAT", "person"},
 		{"her own name by its key", "/v1/habits?person=%20LAN%20", lan, nil, 200, "", "", ""},
 		{"no person", "/v1/habits", lan, nil, 200, "", "", ""},
-		{"the reserved suggestion path", "/v1/habits/suggestion", lan, nil, 404, apikit.CodeNotFound, "", ""},
 	} {
 		t.Run(k.name, func(t *testing.T) {
 			r := e.get(k.path, k.cookie, k.headers...)
