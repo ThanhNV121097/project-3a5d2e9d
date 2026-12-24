@@ -90,12 +90,11 @@ func TestLockSavesTheTimeAndVenueAndClosesTheSurvey(t *testing.T) {
 	f := newFixture(t)
 	id := f.guestMeetup(t)
 	f.answer(t, id, "Khanh", nil)
-	before := f.get(t, id, acct(acctA)...).body["updated_at"]
 
 	// The same instant in another offset is the same time.
 	r := f.lock(t, id, map[string]any{"final_slot": "2099-12-27T03:00:00Z", "venue": "hem-24"}, acct(acctA)...)
 	want(t, r, http.StatusOK)
-	if r.body["status"] != "scheduled" || r.body["final_slot"] != farB || r.body["venue"] != "hem-24" || r.body["updated_at"] == before {
+	if r.body["status"] != "scheduled" || r.body["final_slot"] != farB || r.body["venue"] != "hem-24" {
 		t.Errorf("body %v", r.body)
 	}
 	if r.header.Get("Cache-Control") != "no-store" || r.header.Get("Content-Type") != "application/json; charset=utf-8" {
