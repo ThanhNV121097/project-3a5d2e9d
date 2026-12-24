@@ -66,7 +66,7 @@ export default function HabitsView({ stats }: { stats: HabitsStats }) {
             <Figure k="pages.habits.figures.owes">{formatPrice(f.you_owe)}</Figure>
             <Figure k="pages.habits.figures.owed">{formatPrice(f.owed_to_you)}</Figure>
           </div>
-          {f.meetups >= 2 && <div className="mt-8"><SuggestionPanel key={stats.person} person={stats.person} /></div>}
+          {f.meetups >= 2 && <div className="mt-8 empty:hidden"><SuggestionPanel key={stats.person} person={stats.person} /></div>}
           <div className="mt-8 grid grid-cols-[minmax(0,1fr)] items-stretch gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <div className={`${panel} p-4 sm:p-8`}>
               <T k="pages.habits.free.title" as="h2" className="text-xl font-semibold" />
