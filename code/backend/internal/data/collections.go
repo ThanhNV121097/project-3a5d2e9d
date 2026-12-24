@@ -176,6 +176,7 @@ var collections = map[string]*collection{
 			text("status", "t.status", 0).one("polling", "scheduled", "orders-locked", "settled").def("polling"),
 			list("slots", "", 10, 40),
 			moment("final_slot", "t.final_slot"),
+			moment("orders_locked_at", "t.orders_locked_at").ro(),
 			ref("venue", "t.venue_id", "venues"),
 			list("candidate_venues", "", 3, 80),
 			list("people", "", 60, 60),
