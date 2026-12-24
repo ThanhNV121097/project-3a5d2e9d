@@ -163,16 +163,13 @@ func parseCart(b map[string]any, add bool) (*cart, error) {
 			continue
 		}
 		f := func(name string) string { return fmt.Sprintf("lines[%d].%s", i, name) }
-		var l line
-		var has bool
 		item, _ := text(m, "item", f("item"), &wrong)
 		size, hasSize := text(m, "size", f("size"), &wrong)
 		ice, hasIce := text(m, "ice", f("ice"), &wrong)
 		note, _ := text(m, "note", f("note"), &wrong)
 		sugar, hasSugar := whole(m, "sugar", f("sugar"), &wrong)
 		qty, hasQty := whole(m, "qty", f("qty"), &wrong)
-		l = line{Item: strings.TrimSpace(item), Size: size, Sugar: sugar, Ice: ice, Note: strings.TrimSpace(note), Qty: qty}
-		_ = has
+		l := line{Item: strings.TrimSpace(item), Size: size, Sugar: sugar, Ice: ice, Note: strings.TrimSpace(note), Qty: qty}
 		if l.Item == "" {
 			bad = append(bad, d(f("item"), "REQUIRED", "Pick a drink."))
 		}
