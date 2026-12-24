@@ -93,7 +93,7 @@ func nameTaken() error {
 }
 
 func denied() error {
-	return apikit.E(http.StatusForbidden, apikit.CodePermissionDenied, "This device cannot change that order.")
+	return apikit.E(http.StatusForbidden, apikit.CodeDenied, "This device cannot change that order.")
 }
 
 // gate is the one rule of when orders may be written: after the time and venue
@@ -369,13 +369,17 @@ func (h *handler) replace(w http.ResponseWriter, r *http.Request) {
 	}
 	name, bad := checkPerson(r.PathValue("name"), "name")
 	c, err := parseCart(b, false)
-	if err == nil && len(bad) > 0 {
-		err = apikit.Invalid(bad...)
-	} else if err != nil && len(bad) > 0 {
+	if len(bad) > 0 {
 		var e *apikit.Error
-		if errors.As(err, &e) && e.Status == http.StatusUnprocessableEntity {
-			e.Details = append(bad, e.Details...)
+		switch {
+		case errors.As(err, &e) && e.Status == http.StatusUnprocessableEntity:
+			bad = append(bad, e.Details...)
+		case err != nil:
+			fail(w, r, err)
+			return
 		}
+		fail(w, r, apikit.Invalid(bad...))
+		return
 	}
 	if err != nil {
 		fail(w, r, err)
