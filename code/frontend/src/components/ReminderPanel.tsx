@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { T, useContent } from "../editable";
-import { setReminderChannel } from "../lib/mock/survey-results-by-time-slot-and-lock-time-and-venu";
+import { setReminderChannel } from "../lib/meetup-results";
 import { reminderTimes } from "../lib/meetups";
 import { slotLabel } from "../lib/when";
 import { btnOutline, btnSmall, chip, chipOn, panel } from "../lib/ui";
