@@ -1,0 +1,189 @@
+{
+  "journeys": [
+    {
+      "name": "Guarded page sends a signed-out visitor to sign-in",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/habits"
+        },
+        {
+          "action": "wait",
+          "ms": 800
+        },
+        {
+          "action": "expect",
+          "path": "/sign-in",
+          "text": "Sign in to your meetups"
+        }
+      ],
+      "story": "Organizer sign-up and sign-in"
+    },
+    {
+      "name": "The venues list shows the seeded venues",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/venues"
+        },
+        {
+          "action": "expect",
+          "path": "/venues",
+          "text": "Hẻm 24"
+        }
+      ],
+      "story": "Site data from the database"
+    },
+    {
+      "name": "An unknown venue shows the page's not-found text",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/venues/nope"
+        },
+        {
+          "action": "expect",
+          "path": "/venues/nope",
+          "text": "We could not find this venue"
+        }
+      ],
+      "story": "Site data from the database"
+    },
+    {
+      "name": "Signed-out visitor is sent to sign-in from the New meetup form",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/meetups/new"
+        },
+        {
+          "action": "expect",
+          "text": "Welcome back"
+        }
+      ],
+      "story": "Create a meetup and invite link: meetups"
+    },
+    {
+      "name": "My meetups is sign-in gated",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/meetups"
+        },
+        {
+          "action": "expect",
+          "text": "Sign in to your meetups"
+        }
+      ],
+      "story": "Create a meetup and invite link: meetups"
+    },
+    {
+      "name": "Sign-up page shows its drawn lede",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/sign-up"
+        },
+        {
+          "action": "expect",
+          "text": "Start organizing"
+        }
+      ],
+      "story": "Create a meetup and invite link: meetups"
+    },
+    {
+      "name": "Admin credentials at the admin door land on the overview",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/admin/sign-in"
+        },
+        {
+          "action": "type",
+          "selector": "input[type=email]",
+          "value": "{{secret:ADMIN_EMAIL}}"
+        },
+        {
+          "action": "type",
+          "selector": "input[type=password]",
+          "value": "{{secret:ADMIN_PASSWORD}}"
+        },
+        {
+          "action": "click",
+          "selector": "button[type=submit]"
+        },
+        {
+          "action": "wait",
+          "ms": 1500
+        },
+        {
+          "action": "expect",
+          "text": "Cups ordered"
+        }
+      ],
+      "story": "Admin sign-in and overview figures dashboard"
+    },
+    {
+      "name": "Admin sign-out returns to the admin sign-in",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/admin/sign-in"
+        },
+        {
+          "action": "type",
+          "selector": "input[type=email]",
+          "value": "{{secret:ADMIN_EMAIL}}"
+        },
+        {
+          "action": "type",
+          "selector": "input[type=password]",
+          "value": "{{secret:ADMIN_PASSWORD}}"
+        },
+        {
+          "action": "click",
+          "selector": "button[type=submit]"
+        },
+        {
+          "action": "wait",
+          "ms": 1500
+        },
+        {
+          "action": "click",
+          "selector": "button[aria-label=\"Sign out\"]"
+        },
+        {
+          "action": "wait",
+          "ms": 1500
+        },
+        {
+          "action": "open",
+          "path": "/admin"
+        },
+        {
+          "action": "wait",
+          "ms": 1500
+        },
+        {
+          "action": "expect",
+          "text": "Organizers and guests do not sign in here."
+        }
+      ],
+      "story": "Admin sign-in and overview figures dashboard"
+    },
+    {
+      "name": "Admin sign-in page shows its copy",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/admin/sign-in"
+        },
+        {
+          "action": "expect",
+          "text": "Meetups and who answered"
+        }
+      ],
+      "story": "Admin sign-in and overview figures dashboard"
+    }
+  ]
+}
