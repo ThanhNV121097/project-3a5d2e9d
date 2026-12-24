@@ -369,15 +369,20 @@
         "dietary": "Allergies or things you avoid",
         "failed": "Your answers were not saved. Check your connection and try again.",
         "favourite": "What do you usually drink?",
+        "invalid": "One of your answers is not valid. Check it and try again.",
+        "limited": "Too many answers from this connection for now. Try again in a little while.",
         "name": "Your name",
         "slots": "When are you free?",
         "slotsHint": "Tick every time you can make.",
         "submit": "Send my answers",
-        "taken": "Someone with this name has already answered. Use a different name."
+        "taken": "Someone with this name has already answered. Use a different name.",
+        "tooLong": "\"{field}\" is too long."
       },
       "invited": "{name} invited you to",
       "locked": {
         "choose": "Choose your name",
+        "elsewhere": "This name was answered on another device, so you cannot change it from here.",
+        "failed": "Your choice was not saved. Check your connection and try again.",
         "going": "I am going",
         "notGoing": "I cannot make it",
         "orders": "Order my drinks",
