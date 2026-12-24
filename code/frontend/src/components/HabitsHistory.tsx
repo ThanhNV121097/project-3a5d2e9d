@@ -2,7 +2,7 @@ import { T, useContent } from "../editable";
 import { formatDate, formatPrice } from "../lib/format";
 import { fill } from "../lib/text";
 import { panel } from "../lib/ui";
-import type { HabitsStats } from "../lib/mock/habits-basic-personal-statistics";
+import type { HabitsStats } from "../lib/habits-basic-personal-statistics";
 import Icon from "./Icon";
 
 /** Every settled meetup the person was at, newest first: when, what, where, how many, the bill and whether everybody has paid. */
