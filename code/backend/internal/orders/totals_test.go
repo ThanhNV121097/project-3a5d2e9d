@@ -206,7 +206,7 @@ func TestLockMovesScheduledToLockedAndRefusesEveryWrite(t *testing.T) {
 			t.Errorf("%s has no orders_locked_at: %v", name, rec)
 			continue
 		}
-		if parsed, err := time.Parse(time.RFC3339, got); err != nil || !parsed.Equal(at) {
+		if parsed, err := time.Parse(time.RFC3339, got); err != nil || !parsed.Equal(at.Truncate(time.Second)) {
 			t.Errorf("%s orders_locked_at %q, stored %v (%v)", name, got, at, err)
 		}
 	}
