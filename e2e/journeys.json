@@ -311,6 +311,24 @@
         }
       ],
       "story": "Habits: basic personal statistics"
+    },
+    {
+      "name": "Signed-out visitor is sent to sign-in from /habits",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/habits"
+        },
+        {
+          "action": "expect",
+          "text": "Sign in to your meetups"
+        },
+        {
+          "action": "expect",
+          "text": "Organizers sign in."
+        }
+      ],
+      "story": "Suggest time and venue for the next meetup"
     }
   ]
 }
