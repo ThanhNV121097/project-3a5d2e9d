@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { fetchSuggestion, type Suggestion } from "../lib/mock/suggest-time-and-venue-for-the-next-meetup";
+import { fetchSuggestion, type Suggestion } from "../lib/suggest-time-and-venue-for-the-next-meetup";
 import { panel } from "../lib/ui";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -42,7 +42,7 @@ export default function SuggestionPanel({ person, initial }: { person: string; i
   useEffect(() => {
     if (initial) return;
     let live = true;
-    fetchSuggestion(person)
+    fetchSuggestion()
       .then((data) => live && setState(data ? { status: "ready", data } : { status: "hidden" }))
       .catch(() => live && setState({ status: "error" }));
     return () => { live = false; };
