@@ -13,6 +13,7 @@ import (
 	"github.com/ThanhNV121097/project-3a5d2e9d/backend/internal/apikit"
 	"github.com/ThanhNV121097/project-3a5d2e9d/backend/internal/auth"
 	"github.com/ThanhNV121097/project-3a5d2e9d/backend/internal/data"
+	"github.com/ThanhNV121097/project-3a5d2e9d/backend/internal/meetups"
 	"github.com/ThanhNV121097/project-3a5d2e9d/backend/internal/ratelimit"
 	"github.com/ThanhNV121097/project-3a5d2e9d/backend/internal/upload"
 )
@@ -41,6 +42,7 @@ func Handler(ping func(context.Context) error, pool *pgxpool.Pool) http.Handler 
 			Creds:  credentials{auth.Sessions{Pool: pool}},
 			Upload: upload.FromEnv(),
 		})
+		meetups.Register(mux, meetups.Deps{Pool: pool, Sessions: auth.Sessions{Pool: pool}})
 	}
 	// ServeMux's own 404 is plain text; the contract's is the error envelope.
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
