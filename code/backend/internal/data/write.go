@@ -226,7 +226,7 @@ var nonAlnum = regexp.MustCompile(`[^a-z0-9]+`)
 // newCode is an invite code: the title as a lower-case slug cut to 12, a dash,
 // four random characters.
 func newCode(title string) string {
-	slug := strings.Trim(nonAlnum.ReplaceAllString(fold(title), "-"), "-")
+	slug := strings.Trim(nonAlnum.ReplaceAllString(fold(stripMarks(title)), "-"), "-")
 	if len(slug) > 12 {
 		slug = strings.Trim(slug[:12], "-")
 	}

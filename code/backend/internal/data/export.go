@@ -1,0 +1,35 @@
+package data
+
+import (
+	"context"
+	"strings"
+)
+
+// NewCode is an invite code for a meetup titled title. The meetups story makes
+// its own meetups with it and the admin's generic create uses the same one.
+func NewCode(title string) string { return newCode(title) }
+
+// OwnMeetups reads the full records (private fields included) of the meetups
+// among ids that belong to accountID, keyed by id. It uses the same reader and
+// serialiser as the generic routes, in a fixed number of statements however
+// many ids it is given.
+func (s *Store) OwnMeetups(ctx context.Context, accountID string, ids []string) (map[string]map[string]any, error) {
+	out := map[string]map[string]any{}
+	if len(ids) == 0 {
+		return out, nil
+	}
+	c := collections["meetups"]
+	var a args
+	stmt := strings.Join([]string{
+		"SELECT", selectList(c), "FROM", c.From,
+		"WHERE t.id = ANY(" + a.add(ids) + "::text[]) AND t.account_id::text = " + a.add(accountID),
+	}, " ")
+	recs, err := s.rows(ctx, c, Caller{AccountID: accountID}, stmt, a)
+	if err != nil {
+		return nil, err
+	}
+	for _, b := range recs {
+		out[b.info.id] = b.rec
+	}
+	return out, nil
+}
