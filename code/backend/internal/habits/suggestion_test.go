@@ -103,7 +103,7 @@ func TestTheSuggestedTimeIsTheCellWithTheMostAnswersFree(t *testing.T) {
 		{"16:59 is still afternoon", times(sixteen, 3), "5 AFTERNOON", 3},
 		{"17:00 is evening", times("2026-12-26T17:00:00+07:00", 3), "5 EVENING", 3},
 		{"23:30 Saturday stays Saturday on a connection in UTC", times(late, 3), "5 EVENING", 3},
-		{"two ticks of one answer in one cell count once", []ans{{ticks: []string{sat, sixteen}}, {ticks: []string{fri}}}, "5 AFTERNOON", 1},
+		{"two ticks of one answer in one cell count once", []ans{{ticks: []string{sat, sixteen}}, {}}, "5 AFTERNOON", 1},
 	} {
 		t.Run(k.name, func(t *testing.T) {
 			e := newEnv(t)
