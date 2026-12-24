@@ -297,6 +297,20 @@
         }
       ],
       "story": "Organizer drink totals and Lock orders"
+    },
+    {
+      "name": "Signed-out visitor is sent to sign-in from the Habits page",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/habits"
+        },
+        {
+          "action": "expect",
+          "path": "/sign-in"
+        }
+      ],
+      "story": "Habits: basic personal statistics"
     }
   ]
 }
