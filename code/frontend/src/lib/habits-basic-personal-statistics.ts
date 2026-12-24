@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useDemo } from "./demo";
 import { sessionLost, useSession } from "./session";
 
@@ -71,6 +71,7 @@ export function useHabitsStats(): HabitsStats | null {
   const session = useSession();
   const identity = session?.email ?? "";
   const [state, setState] = useState<Loaded | null>(null);
+  const sample = useMemo(() => example(session?.name ?? ""), [session?.name]);
 
   useEffect(() => {
     if (demo || !identity) return undefined;
@@ -86,6 +87,6 @@ export function useHabitsStats(): HabitsStats | null {
     return () => ctl.abort();
   }, [demo, identity]);
 
-  if (demo) return example(session?.name ?? "");
+  if (demo) return sample;
   return state && state.identity === identity ? state.stats : null;
 }
