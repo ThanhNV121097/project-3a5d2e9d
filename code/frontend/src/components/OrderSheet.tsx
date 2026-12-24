@@ -1,34 +1,33 @@
 import { T } from "../editable";
 import { formatPrice } from "../lib/format";
-import { totalsByItem, totalsByPerson } from "../lib/drinks";
+import type { OrderTotals } from "../lib/organizer-drink-totals-and-lock-orders";
 import { useChoiceText } from "../lib/useChoiceText";
 import { panel } from "../lib/ui";
-import type { MenuItem, Order } from "../lib/types";
 import Grid from "./Grid";
 import Initial from "./Initial";
 
-/** What was ordered, read two ways: each person's cups with their price, or each drink with how many and for whom. */
-export default function OrderSheet({ orders, items, view, waiting }: { orders: Order[]; items: MenuItem[]; view: "person" | "item"; waiting: string[] }) {
+/** What was ordered, read two ways: each person's cups with their price, or each drink with how many and for whom. The server sorts and sums; this draws them in the order received. */
+export default function OrderSheet({ totals, view }: { totals: OrderTotals; view: "person" | "item" }) {
   const text = useChoiceText();
-  const name = (id: string) => items.find((i) => i.id === id)?.name ?? id;
   if (view === "person") {
-    const rows = totalsByPerson(orders);
+    const rows = totals.by_person;
+    const waiting = totals.waiting_for;
     return (
       <>
         <Grid count={rows.length} max={3} phone={1}>
           {rows.map((r) => (
-            <div key={r.person} data-record={`orders:${r.person}`} className={`${panel} flex h-full min-w-0 flex-col p-5`}>
+            <div key={r.name} data-record={`orders:${r.name}`} className={`${panel} flex h-full min-w-0 flex-col p-5`}>
               <div className="flex items-center gap-3">
-                <Initial name={r.person} />
-                <p className="min-w-0 flex-1 font-semibold">{r.person}</p>
+                <Initial name={r.name} />
+                <p className="min-w-0 flex-1 font-semibold">{r.name}</p>
               </div>
               <p className="mt-3 text-right text-lg font-semibold tabular-nums">{formatPrice(r.total)}</p>
               <ul className="mt-3 divide-y divide-line border-t border-line">
-                {r.lines.map((l) => (
-                  <li key={l.id} className="py-3">
+                {r.lines.map((l, i) => (
+                  <li key={i} className="py-3">
                     <div className="flex items-start justify-between gap-3">
-                      <span className="min-w-0 font-medium">{l.qty > 1 ? `${l.qty} × ` : ""}{name(l.item)}</span>
-                      <span className="shrink-0 text-sm tabular-nums">{formatPrice(l.price * l.qty)}</span>
+                      <span className="min-w-0 font-medium">{l.qty > 1 ? `${l.qty} × ` : ""}{l.item_name}</span>
+                      <span className="shrink-0 text-sm tabular-nums">{formatPrice(l.line_total)}</span>
                     </div>
                     <span className="mt-1 block break-words text-sm text-ink-soft">{text(l)}</span>
                   </li>
@@ -43,10 +42,6 @@ export default function OrderSheet({ orders, items, view, waiting }: { orders: O
       </>
     );
   }
-  // Most cups first, ties by drink name; each name once, alphabetical.
-  const rows = totalsByItem(orders)
-    .map((r) => ({ ...r, people: [...new Set(r.people)].sort((a, b) => a.localeCompare(b)) }))
-    .sort((a, b) => b.qty - a.qty || name(a.item).localeCompare(name(b.item)));
   return (
     <div className={`${panel} overflow-x-auto`}>
       <table className="w-full min-w-[560px] text-left">
@@ -59,12 +54,12 @@ export default function OrderSheet({ orders, items, view, waiting }: { orders: O
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => (
-            <tr key={r.key} className="border-b border-line align-top last:border-0">
-              <td className="px-6 py-4 text-right text-lg font-semibold tabular-nums">{r.qty}</td>
-              <td className="min-w-0 px-3 py-4"><span className="block break-words font-semibold">{name(r.item)}</span><span className="block text-xs text-ink-soft">{text({ size: r.size as "M" | "L", sugar: r.sugar, ice: r.ice as Order["ice"], note: "" })}</span></td>
-              <td className="min-w-0 break-words px-3 py-4 text-ink-soft">{r.people.join(", ")}</td>
-              <td className="whitespace-nowrap px-6 py-4 text-right tabular-nums">{formatPrice(r.total)}</td>
+          {totals.by_drink.map((r) => (
+            <tr key={[r.item, r.size, r.sugar, r.ice].join("|")} className="border-b border-line align-top last:border-0">
+              <td className="px-6 py-4 text-right text-lg font-semibold tabular-nums">{r.cups}</td>
+              <td className="min-w-0 px-3 py-4"><span className="block break-words font-semibold">{r.item_name}</span><span className="block text-xs text-ink-soft">{text({ size: r.size, sugar: r.sugar, ice: r.ice, note: "" })}</span></td>
+              <td className="min-w-0 break-words px-3 py-4 text-ink-soft">{r.for.join(", ")}</td>
+              <td className="whitespace-nowrap px-6 py-4 text-right tabular-nums">{formatPrice(r.amount)}</td>
             </tr>
           ))}
         </tbody>
