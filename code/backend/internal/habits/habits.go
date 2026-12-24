@@ -35,11 +35,13 @@ type handler struct {
 	sessions meetups.Sessions
 }
 
-// Register mounts GET /v1/habits (no /api: the edge strips it). The literal
-// path is more specific than data's GET /v1/{collection}, so ServeMux picks it.
+// Register mounts GET /v1/habits and GET /v1/habits/suggestion (no /api: the
+// edge strips it). The literal paths are more specific than data's
+// GET /v1/{collection} and /v1/{collection}/{id}, so ServeMux picks them.
 func Register(mux *http.ServeMux, d Deps) {
 	h := &handler{pool: d.Pool, sessions: d.Sessions}
 	mux.HandleFunc("GET /v1/habits", h.get)
+	mux.HandleFunc("GET /v1/habits/suggestion", h.suggestion)
 }
 
 func fail(w http.ResponseWriter, r *http.Request, err error) {
@@ -84,34 +86,44 @@ func query(r *http.Request) (*string, error) {
 	return person, nil
 }
 
-// get is GET /v1/habits. Credential first, then the query, then the read, so a
-// stranger learns nothing about which names have a history.
-func (h *handler) get(w http.ResponseWriter, r *http.Request) {
+// caller is the step both routes begin with: the credential first, then the
+// query, so a stranger learns nothing about which names have a history. ok is
+// false when the answer has already been written.
+func (h *handler) caller(w http.ResponseWriter, r *http.Request) (account string, person *string, ok bool) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Vary", "Cookie")
-	// Only the organizer's session opens this page: the admin cookie is not
+	// Only the organizer's session opens these routes: the admin cookie is not
 	// asked about, and a guest's token alone is the wrong kind of credential.
 	who, err := meetups.Identify(r, nil, h.sessions)
 	if err != nil {
 		fail(w, r, err)
-		return
+		return "", nil, false
 	}
 	if who.Account() == "" {
 		if who.TokenHash() != nil {
 			apikit.Write(w, r, denied())
-			return
+			return "", nil, false
 		}
 		apikit.Write(w, r, apikit.Unauthenticated())
-		return
+		return "", nil, false
 	}
-	person, err := query(r)
+	person, err = query(r)
 	if err != nil {
 		fail(w, r, err)
+		return "", nil, false
+	}
+	return who.Account(), person, true
+}
+
+// get is GET /v1/habits.
+func (h *handler) get(w http.ResponseWriter, r *http.Request) {
+	account, person, ok := h.caller(w, r)
+	if !ok {
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), txTimeout)
 	defer cancel()
-	stats, err := read(ctx, h.pool, who.Account(), person)
+	stats, err := read(ctx, h.pool, account, person)
 	if err != nil {
 		fail(w, r, err)
 		return
