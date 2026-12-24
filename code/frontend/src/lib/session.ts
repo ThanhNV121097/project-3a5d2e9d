@@ -31,6 +31,12 @@ export interface Session {
 
 const apiBase: string = import.meta.env.VITE_API_URL ?? "/api";
 const DEMO_KEY = "agentteam:session";
+/**
+ * What this tab last knew of an admin, so a reload while the server cannot say (the database is down) still
+ * reaches the management pages, whose own requests are refused and which read "Nothing yet". It is only a hint
+ * for drawing: every figure and every write is still checked by the server against the cookie.
+ */
+const ADMIN_HINT_KEY = "chot:admin-hint";
 /** A focus does not ask the server again within this long of the last time. */
 const REPROBE_MS = 60_000;
 
@@ -105,9 +111,29 @@ function readyNow(): boolean {
 
 const same = (a: Session | null, b: Session | null) => a?.email === b?.email && a?.name === b?.name && a?.role === b?.role;
 
-/** The account a session endpoint answers, or null when it answers none. */
+function rememberAdmin(session: Session | null) {
+  try {
+    if (session?.role === "admin") sessionStorage.setItem(ADMIN_HINT_KEY, JSON.stringify(session));
+    else sessionStorage.removeItem(ADMIN_HINT_KEY);
+  } catch {
+    // Storage refused: the hint is only a convenience.
+  }
+}
+
+function adminHint(): Session | null {
+  try {
+    const raw = sessionStorage.getItem(ADMIN_HINT_KEY);
+    const v = raw ? (JSON.parse(raw) as { email?: unknown; name?: unknown } | null) : null;
+    return typeof v?.email === "string" && typeof v.name === "string" ? { email: v.email, name: v.name, role: "admin" } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The account a session endpoint answers, or null when it answers none. A server that is down throws: it has not said "nobody". */
 async function whoAmI(path: string): Promise<Session | null> {
   const res = await fetch(`${apiBase}${path}`, { credentials: "include", headers: { Accept: "application/json" } });
+  if (res.status >= 500) throw new Error(`session probe answered ${res.status}`);
   if (!res.ok) return null;
   const body = (await res.json()) as { account?: { email?: unknown; name?: unknown; role?: unknown } | null };
   const a = body.account;
@@ -131,8 +157,10 @@ async function refresh(): Promise<void> {
       next = await whoAmI("/v1/sessions/current");
       if (!next && store.session?.role === "admin") next = await whoAmI("/v1/admin/sessions/current");
     }
+    rememberAdmin(next);
   } catch {
-    // The server could not be asked: what was known stays.
+    // The server could not be asked: what was known stays, and in the management area so does this tab's admin.
+    if (!next && window.location.pathname.startsWith("/admin")) next = adminHint();
   }
   if (mark !== epoch) return;
   store = { session: same(next, store.session) ? store.session : next, ready: true };
@@ -188,6 +216,7 @@ export function signIn(email: string, name?: string, role?: string): void {
   if (acting) session.role = acting;
   epoch += 1;
   store = { session, ready: true };
+  rememberAdmin(session);
   emit();
 }
 
@@ -199,6 +228,7 @@ export function signOut(): void {
   const was = store.session;
   epoch += 1;
   store = { session: null, ready: true };
+  rememberAdmin(null);
   try {
     if (demoMode()) localStorage.removeItem(DEMO_KEY);
   } catch {
@@ -213,6 +243,7 @@ export function signOut(): void {
 export function sessionLost(): void {
   epoch += 1;
   store = { session: null, ready: true };
+  rememberAdmin(null);
   emit();
 }
 
