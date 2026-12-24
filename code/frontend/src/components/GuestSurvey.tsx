@@ -1,7 +1,8 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { T, useContent } from "../editable";
-import { saveRecord, type Row } from "../data";
+import { GuestError, checkName, meetupMoved, sendAnswer } from "../lib/invite-page-survey-answers-rsvp-add-to-calendar-re";
 import { saveGuest, setActiveCode, type Guest } from "../lib/mock/guest";
+import { fill } from "../lib/text";
 import { AREAS, BUDGETS, budgetLabel } from "../lib/survey";
 import { slotLabel } from "../lib/when";
 import { btnPrimary, chip, chipOn, field, fieldLabel, panel } from "../lib/ui";
@@ -16,6 +17,58 @@ function Chips({ options, value, onPick }: { options: { value: string; label: st
   );
 }
 
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** Why a send was refused, in the form's own words: which message, and the field the server named. */
+interface Problem { kind: "taken" | "limited" | "invalid" | "failed"; field: string; code: string }
+
+/** A refusal as the form shows it; "closed" is the time having been locked meanwhile, which is not a message. */
+function problemOf(err: unknown): Problem | "closed" {
+  const e = err instanceof GuestError ? err : new GuestError(0);
+  if (e.detail === "SURVEY_CLOSED") return "closed";
+  if (e.status === 429) return { kind: "limited", field: "", code: "" };
+  if (e.status === 403 || e.detail === "NAME_TAKEN") return { kind: "taken", field: "", code: "" };
+  if (e.status === 422) return { kind: "invalid", field: e.field, code: e.detail };
+  return { kind: "failed", field: "", code: "" };
+}
+
+function TakenNote() {
+  const text = useContent<string>("pages.join.form.taken");
+  return <p id="guest-name-taken" role="alert" className="mt-2 text-sm text-danger">{text}</p>;
+}
+
+function ProblemLine({ problem }: { problem: Problem }) {
+  const label = useContent<string>(`pages.join.form.${problem.field === "favourite" || problem.field === "dietary" ? problem.field : "name"}`);
+  const tooLong = useContent<string>("pages.join.form.tooLong");
+  return (
+    <p role="alert" className="text-sm text-danger">
+      <T k={`pages.join.form.${problem.kind === "failed" ? "failed" : problem.kind}`} />
+      {problem.kind === "invalid" && problem.code === "TOO_LONG" && ` ${fill(tooLong, { field: label })}`}
+    </p>
+  );
+}
+
+/** Whether another device holds the typed name, asked a moment after typing stops: a hint, the write's 409 is the authority. */
+function useNameTaken(meetup: Meetup, typed: string, saved: string): boolean {
+  const [checked, setChecked] = useState({ name: "", state: "FREE" });
+  const { id, code } = meetup;
+  useEffect(() => {
+    if (!typed || same(typed, saved)) return undefined;
+    const ctl = new AbortController();
+    const timer = window.setTimeout(() => {
+      checkName({ id, code }, typed, ctl.signal).then(
+        (state) => setChecked({ name: typed.toLowerCase(), state }),
+        () => undefined,
+      );
+    }, 400);
+    return () => {
+      window.clearTimeout(timer);
+      ctl.abort();
+    };
+  }, [typed, saved, id, code]);
+  return Boolean(typed) && !same(typed, saved) && checked.name === typed.toLowerCase() && checked.state === "TAKEN";
+}
+
 /** The few short questions: when, where, how much, what to drink, what to avoid. One person, their own answers. */
 export default function GuestSurvey({ meetup, guest, mine, onDone }: { meetup: Meetup; guest: Guest; mine?: Response; onDone: () => void }) {
   const days = useContent<string[]>("time.days");
@@ -26,14 +79,29 @@ export default function GuestSurvey({ meetup, guest, mine, onDone }: { meetup: M
   const [budget, setBudget] = useState(mine?.budget ?? "");
   const [favourite, setFavourite] = useState(mine?.favourite ?? "");
   const [dietary, setDietary] = useState(mine?.dietary ?? "");
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const who = name.trim();
+  const taken = useNameTaken(meetup, who, guest.name);
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const who = name.trim();
+    if (taken) return;
+    setProblem(null);
+    try {
+      await sendAnswer(meetup, who, { free_slots: free, area, budget, favourite: favourite.trim(), dietary: dietary.trim() }, Boolean(mine));
+    } catch (err) {
+      const found = problemOf(err);
+      if (found === "closed") {
+        // The time was locked while the form was open: show the plan under this name.
+        saveGuest(meetup.code, { name: who, contact: contact.trim() });
+        meetupMoved();
+      } else {
+        setProblem(found);
+      }
+      return;
+    }
     saveGuest(meetup.code, { name: who, contact: contact.trim() });
     setActiveCode(meetup.code);
-    await saveRecord("responses", { id: mine?.id ?? "", meetup: meetup.id, name: who, free_slots: free, area, budget, favourite: favourite.trim(), dietary: dietary.trim(), rsvp: mine?.rsvp ?? "pending", _source: "owner" } as Row);
-    if (!meetup.people.includes(who)) await saveRecord("meetups", { ...(meetup as unknown as Row), people: [...meetup.people, who] });
     onDone();
   };
   const toggle = (slot: string) => setFree((f) => (f.includes(slot) ? f.filter((s) => s !== slot) : [...f, slot]));
@@ -43,7 +111,8 @@ export default function GuestSurvey({ meetup, guest, mine, onDone }: { meetup: M
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
           <label htmlFor="guest-name" className={fieldLabel}><T k="pages.join.form.name" /></label>
-          <input id="guest-name" required maxLength={30} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={field} />
+          <input id="guest-name" required maxLength={30} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} aria-invalid={taken || problem?.field === "name"} aria-describedby={taken ? "guest-name-taken" : undefined} className={field} />
+          {taken && <TakenNote />}
         </div>
         <div>
           <label htmlFor="guest-contact" className={fieldLabel}><T k="pages.join.form.contact" /></label>
@@ -75,14 +144,15 @@ export default function GuestSurvey({ meetup, guest, mine, onDone }: { meetup: M
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
           <label htmlFor="guest-favourite" className={fieldLabel}><T k="pages.join.form.favourite" /></label>
-          <input id="guest-favourite" maxLength={80} value={favourite} onChange={(e) => setFavourite(e.target.value)} className={field} />
+          <input id="guest-favourite" maxLength={80} aria-invalid={problem?.field === "favourite"} value={favourite} onChange={(e) => setFavourite(e.target.value)} className={field} />
         </div>
         <div>
           <label htmlFor="guest-dietary" className={fieldLabel}><T k="pages.join.form.dietary" /></label>
-          <input id="guest-dietary" maxLength={120} value={dietary} onChange={(e) => setDietary(e.target.value)} className={field} />
+          <input id="guest-dietary" maxLength={120} aria-invalid={problem?.field === "dietary"} value={dietary} onChange={(e) => setDietary(e.target.value)} className={field} />
         </div>
       </div>
-      <button type="submit" data-testid="submit-survey" className={`${btnPrimary} self-start`}><T k="pages.join.form.submit" /></button>
+      {problem && <ProblemLine problem={problem} />}
+      <button type="submit" data-testid="submit-survey" disabled={taken} className={`${btnPrimary} self-start`}><T k="pages.join.form.submit" /></button>
     </form>
   );
 }

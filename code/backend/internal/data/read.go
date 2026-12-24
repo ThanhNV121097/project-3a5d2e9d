@@ -520,7 +520,9 @@ func (s *Store) children(ctx context.Context, c *collection, caller Caller, recs
 		return m, err
 	}
 	if c.Name == "responses" {
-		free, err := grouped("SELECT response_id, starts_at FROM response_free_slots WHERE response_id = ANY($1) ORDER BY response_id, starts_at")
+		free, err := grouped(`SELECT f.response_id, f.starts_at FROM response_free_slots f
+			JOIN meetup_slots s ON s.meetup_id = f.meetup_id AND s.starts_at = f.starts_at
+			WHERE f.response_id = ANY($1) ORDER BY f.response_id, s.position`)
 		if err != nil {
 			return err
 		}

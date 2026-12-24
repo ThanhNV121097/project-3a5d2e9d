@@ -14,6 +14,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -22,6 +23,7 @@ import (
 	"github.com/ThanhNV121097/project-3a5d2e9d/backend/internal/data"
 	"github.com/ThanhNV121097/project-3a5d2e9d/backend/internal/db"
 	"github.com/ThanhNV121097/project-3a5d2e9d/backend/internal/meetups"
+	"github.com/ThanhNV121097/project-3a5d2e9d/backend/internal/ratelimit"
 	"github.com/ThanhNV121097/project-3a5d2e9d/backend/migrations"
 )
 
@@ -83,13 +85,14 @@ func newFixture(t *testing.T) *fixture {
 	f.exec(t, `INSERT INTO accounts (id, email, name, password_hash) VALUES
 		($1, 'a@example.com', 'Linh', 'x'), ($2, 'b@example.com', 'Minh', 'x')`, acctA, acctB)
 	mux := http.NewServeMux()
-	meetups.Register(mux, meetups.Deps{Pool: pool, Sessions: fakeSessions{}, NewCode: func(title string) string {
+	deps := meetups.Deps{Pool: pool, Sessions: fakeSessions{}, Admin: fakeCreds{}, Adds: ratelimit.New(20, time.Hour), NewCode: func(title string) string {
 		if c := f.next.Swap(nil); c != nil {
 			return *c
 		}
 		return data.NewCode(title)
-	}})
-	data.Register(mux, data.Deps{Pool: pool, Creds: fakeCreds{}})
+	}}
+	meetups.Register(mux, deps)
+	data.Register(mux, data.Deps{Pool: pool, Creds: fakeCreds{}, Adds: deps.Adds, GuestAdd: meetups.AddResponse(deps)})
 	f.h = apikit.RequestID(apikit.PathGuard(mux))
 	return f
 }
