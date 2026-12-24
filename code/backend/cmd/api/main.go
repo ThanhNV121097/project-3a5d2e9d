@@ -12,6 +12,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/ThanhNV121097/project-3a5d2e9d/backend/internal/admin"
 	"github.com/ThanhNV121097/project-3a5d2e9d/backend/internal/auth"
 	"github.com/ThanhNV121097/project-3a5d2e9d/backend/internal/db"
 	"github.com/ThanhNV121097/project-3a5d2e9d/backend/internal/server"
@@ -44,6 +45,9 @@ func run() error {
 		return err
 	}
 	if err := auth.Seed(ctx, pool); err != nil {
+		return err
+	}
+	if err := admin.Seed(ctx, pool); err != nil {
 		return err
 	}
 	auth.StartPurge(ctx, pool)
