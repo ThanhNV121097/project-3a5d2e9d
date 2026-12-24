@@ -45,9 +45,10 @@ func (fakeCreds) Account(r *http.Request) (string, bool, error) {
 func (fakeCreds) IsAdmin(r *http.Request) (bool, error) { return r.Header.Get("X-Test-Admin") == "1", nil }
 
 type fixture struct {
-	pool  *pgxpool.Pool
-	h     http.Handler
-	fault func() error
+	pool      *pgxpool.Pool
+	h         http.Handler
+	fault     func() error
+	afterLock func() error
 }
 
 func newFixture(t *testing.T) *fixture {
@@ -101,6 +102,12 @@ func newFixture(t *testing.T) *fixture {
 		}
 		return nil
 	})
+	deps.AfterLock = func(context.Context, pgx.Tx, string, time.Time) error {
+		if f.afterLock != nil {
+			return f.afterLock()
+		}
+		return nil
+	}
 	meetupDeps := meetups.Deps{Pool: pool, Sessions: fakeCreds{}, Admin: fakeCreds{}, Adds: adds}
 	data.Register(mux, data.Deps{Pool: pool, Creds: fakeCreds{}, Adds: adds,
 		GuestAdd: meetups.AddResponse(meetupDeps), GuestOrder: Add(deps)})

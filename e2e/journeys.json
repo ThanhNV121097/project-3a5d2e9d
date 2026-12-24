@@ -283,6 +283,20 @@
         }
       ],
       "story": "Split the bill, QR transfer and mark paid"
+    },
+    {
+      "name": "Signed-out visitor is sent to sign-in from the organizer totals page",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/meetups/no-such-meetup/orders"
+        },
+        {
+          "action": "expect",
+          "text": "Sign in to your meetups"
+        }
+      ],
+      "story": "Organizer drink totals and Lock orders"
     }
   ]
 }
