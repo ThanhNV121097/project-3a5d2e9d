@@ -240,6 +240,49 @@
         }
       ],
       "story": "Drink orders with size, sugar, ice and Lock orders: orders"
+    },
+    {
+      "name": "Signed-out visitor is sent to sign-in from the split page",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/meetups/m-reunion/split"
+        },
+        {
+          "action": "expect",
+          "path": "/sign-in",
+          "text": "Sign in to your meetups"
+        }
+      ],
+      "story": "Split the bill, QR transfer and mark paid"
+    },
+    {
+      "name": "Unknown invite link shows the does-not-work page",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/join/nope/pay"
+        },
+        {
+          "action": "expect",
+          "text": "This invite link does not work"
+        }
+      ],
+      "story": "Split the bill, QR transfer and mark paid"
+    },
+    {
+      "name": "Guest pay page asks an unknown device who it is",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/join/reunion-2q8w/pay"
+        },
+        {
+          "action": "expect",
+          "text": "Who are you?"
+        }
+      ],
+      "story": "Split the bill, QR transfer and mark paid"
     }
   ]
 }
