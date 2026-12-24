@@ -2,8 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   blank, columnsFromFields, fieldsOf, labelOf, missing, titleOf, type FieldSpec,
 } from "../components/admin/fields";
-import { deleteRow, newId, saveRow } from "../components/admin/store";
-import { collections, schema, setCollection, type Row } from "../data";
+import { schema, setCollection, type Row } from "../data";
 
 // THE MANAGEMENT SCREENS' ONE PIECE OF LOGIC.
 //
@@ -55,39 +54,8 @@ describe("the fields a management screen derives", () => {
   });
 });
 
-describe("what Save does in a design", () => {
-  const rows: Row[] = [
-    { id: "a", name: "First" },
-    { id: "b", name: "Second" },
-    { id: "c", name: "Third" },
-  ];
-
-  it("edits in place, keeping the person's place in the list", async () => {
-    setCollection("things", rows.map((r) => ({ ...r })));
-    await saveRow("things", { id: "b", name: "Second, edited" });
-    const after = collections().things;
-    expect(after.map((r) => r.id)).toEqual(["a", "b", "c"]);
-    expect(after[1].name).toBe("Second, edited");
-  });
-
-  it("gives a new record an id and puts it at the end", async () => {
-    setCollection("things", rows.map((r) => ({ ...r })));
-    const saved = await saveRow("things", { id: "", name: "Fourth" });
-    expect(saved.id).toBeTruthy();
-    expect(collections().things.map((r) => r.name)).toEqual(["First", "Second", "Third", "Fourth"]);
-  });
-
-  it("removes exactly the row asked for", async () => {
-    setCollection("things", rows.map((r) => ({ ...r })));
-    await deleteRow("things", "b");
-    expect(collections().things.map((r) => r.id)).toEqual(["a", "c"]);
-  });
-
-  it("never gives two records the same id", () => {
-    setCollection("things", []);
-    expect(newId("things")).not.toBe(newId("things"));
-  });
-});
+// What Save sends, and what happens to a refused write, is src/test/data.test.ts:
+// a record is stored by the API, not by this module.
 
 // WHAT A FIELD IS, READ OFF ITS ROWS.
 //
