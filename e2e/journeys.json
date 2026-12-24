@@ -212,6 +212,34 @@
         }
       ],
       "story": "Survey results by time slot and lock time and venue"
+    },
+    {
+      "name": "Invite link with no meetup shows the bad-link heading",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/join/no-such-code/order"
+        },
+        {
+          "action": "expect",
+          "text": "This invite link does not work"
+        }
+      ],
+      "story": "Drink orders with size, sugar, ice and Lock orders: orders"
+    },
+    {
+      "name": "Polling meetup's order page says the venue is not chosen yet",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/join/sat-4k7x/order"
+        },
+        {
+          "action": "expect",
+          "text": "The venue is not chosen yet. Come back once the time and venue are locked."
+        }
+      ],
+      "story": "Drink orders with size, sugar, ice and Lock orders: orders"
     }
   ]
 }
