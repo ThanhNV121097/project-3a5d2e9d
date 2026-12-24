@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { T, useContent } from "../editable";
-import { useCollection, useRecord } from "../data";
+import { useCollection } from "../data";
 import { useRecordMeta } from "../seo";
+import { useMyMeetup } from "../lib/meetup-results";
 import { tallySlots, bestSlot } from "../lib/slots";
 import { fill } from "../lib/text";
 import { btnOutline, btnPrimary, h1, wrap } from "../lib/ui";
-import type { Meetup as MeetupRecord, MeetupStatus, Response, Venue } from "../lib/types";
+import type { MeetupStatus, Response, Venue } from "../lib/types";
 import CopyLink from "../components/CopyLink";
 import Eyebrow from "../components/Eyebrow";
 import Icon from "../components/Icon";
@@ -20,13 +21,15 @@ import SurveySummary from "../components/SurveySummary";
 /** The organizer's room for one meetup: read the survey, lock the time and the venue, see who is coming. */
 export default function Meetup() {
   const { id } = useParams();
-  const { item: m } = useRecord<MeetupRecord>("meetups", id);
+  const { item: m, loading } = useMyMeetup(id);
   const answers = useCollection<Response>("responses", { where: { meetup: id ?? "" }, pageSize: 100 });
   const venues = useCollection<Venue>("venues", { pageSize: 50 });
   const status = useContent<Record<MeetupStatus, string>>("pages.meetup.status");
   const answeredText = useContent<string>("pages.meetup.survey.answered");
   const [picked, setPicked] = useState<string>();
   useRecordMeta(m ? { name: m.title, description: m.description } : null);
+  // While the record is on its way, say nothing: "could not find" is for a record that is not there.
+  if (!m && loading) return <section className={`${wrap} min-h-[60vh]`} aria-busy="true" />;
   if (!m) {
     return <section className={`${wrap} py-24`}><T k="pages.meetup.missing" as="h1" className={h1} /><Link to="/meetups" className={`${btnOutline} mt-8`}><T k="pages.meetup.back" /></Link></section>;
   }
