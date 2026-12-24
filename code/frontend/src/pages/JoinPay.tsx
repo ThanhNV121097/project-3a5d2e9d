@@ -1,13 +1,12 @@
 import { useParams } from "react-router-dom";
 import { T, useContent } from "../editable";
-import { useCollection } from "../data";
 import { useRecordMeta } from "../seo";
 import { useDemo } from "../lib/demo";
 import { fill } from "../lib/text";
 import { useJoin } from "../lib/useJoin";
-import { useShare } from "../lib/useShare";
+import { useMyShare } from "../lib/split-the-bill-qr-transfer-and-mark-paid";
 import { h1, wrap } from "../lib/ui";
-import type { Meetup, MenuItem, Order } from "../lib/types";
+import type { Meetup } from "../lib/types";
 import Eyebrow from "../components/Eyebrow";
 import GuestSteps from "../components/GuestSteps";
 import MyShare from "../components/MyShare";
@@ -16,14 +15,13 @@ import TileCluster from "../components/TileCluster";
 import WhoAmI from "../components/WhoAmI";
 
 function Share({ meetup, name, code }: { meetup: Meetup; name: string; code: string }) {
-  const orders = useCollection<Order>("orders", { where: { meetup: meetup.id }, pageSize: 200 });
-  const items = useCollection<MenuItem>("menu_items", { pageSize: 100 });
-  const s = useShare(meetup, orders.items, name);
-  if (!s.me) return <WhoAmI code={code} people={meetup.people} k="pages.joinpay" />;
+  const me = meetup.people.find((p) => p === name) ?? "";
+  const { share } = useMyShare(meetup, me);
+  if (!me) return <WhoAmI code={code} people={meetup.people} k="pages.joinpay" />;
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
-      <MyShare meetup={meetup} me={s.me} share={s.share} paid={s.paid} entered={s.entered} mine={s.mine} items={items.items} />
-      <QrCard payload={s.payload} name={s.me} amount={s.share} testId="my-qr" nothing={s.paid || s.share === 0} />
+      <MyShare meetup={meetup} me={me} share={share} />
+      {share && <QrCard payload={share.qr_state === "READY" ? share.qr_payload : null} name={me} amount={share.amount} testId="my-qr" nothing={share.qr_state === "NOTHING_TO_TRANSFER"} />}
     </div>
   );
 }
@@ -52,6 +50,6 @@ export default function JoinPay() {
         <div className="mt-8"><GuestSteps code={code} /></div>
         <div className="mt-12"><Share meetup={meetup} name={guest.name || (demo ? meetup.people.find((p) => p !== meetup.payer) ?? "" : "")} code={code} /></div>
       </div>
-    </section>
+    </div>
   );
 }
