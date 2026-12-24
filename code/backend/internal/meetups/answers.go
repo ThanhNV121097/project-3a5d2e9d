@@ -179,7 +179,7 @@ type putAnswer struct {
 	Dietary   *string   `json:"dietary"`
 }
 
-func (p putAnswer) answerIn(name string) (answerIn, []apikit.Detail) {
+func (p putAnswer) asInput(name string) (answerIn, []apikit.Detail) {
 	var bad []apikit.Detail
 	in := answerIn{name: name}
 	text := func(field string, v *string) string {
@@ -212,7 +212,7 @@ func (h *handler) changeAnswer(w http.ResponseWriter, r *http.Request) {
 		apikit.Write(w, r, e)
 		return
 	}
-	in, bad := body.answerIn(r.PathValue("name"))
+	in, bad := body.asInput(r.PathValue("name"))
 	a, more := checkAnswer(in)
 	if bad = append(bad, more...); len(bad) > 0 {
 		apikit.Write(w, r, apikit.Invalid(bad...))
