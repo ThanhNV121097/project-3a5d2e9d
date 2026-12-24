@@ -41,11 +41,11 @@ function Extras({ o }: { o: AdminOverview | null }) {
   const none = useContent<string>("admin.charts.none");
   return (
     <>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
         <Stat label={x.answers} value={o ? o.answers : none} note={o ? x.answersNote : undefined} icon="inbox" />
         <Stat label={x.outstanding} value={o ? formatPrice(o.outstanding) : none} note={o ? x.outstandingNote : undefined} icon="wallet" />
       </div>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 [&>*]:min-w-0">
         <Panel title={x.status}><Chart rows={o?.byStatus.map(([s, n]) => pair(status[s], n))} /></Panel>
         <Panel title={x.rsvp}>
           <Chart rows={o && [pair(x.going, o.going), pair(x.notGoing, o.notGoing), pair(x.noAnswer, o.noAnswer)]} />
