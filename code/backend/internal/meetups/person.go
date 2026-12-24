@@ -2,6 +2,7 @@ package meetups
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"time"
@@ -79,7 +80,7 @@ func newPersonOn(ctx context.Context, tx pgx.Tx, meetup, name, field string, iss
 	if issue {
 		p, raw, err := newPerson(ctx, tx, meetup, name, now)
 		var e *apikit.Error
-		if asErr(err, &e) && len(e.Details) == 1 && e.Details[0].Code == "TOO_MANY" {
+		if errors.As(err, &e) && len(e.Details) == 1 && e.Details[0].Code == "TOO_MANY" {
 			e.Details[0].Field = field
 		}
 		return p, raw, err
@@ -100,7 +101,7 @@ func newPersonOn(ctx context.Context, tx pgx.Tx, meetup, name, field string, iss
 		VALUES ($1, $2, (SELECT COALESCE(MAX(position), 0) + 1 FROM meetup_people WHERE meetup_id = $1), $3)
 		ON CONFLICT ON CONSTRAINT uq_meetup_people_meetup_id_name_key DO NOTHING
 		RETURNING id::text, position`, meetup, name, now).Scan(&p.id, &p.position)
-	if err == pgx.ErrNoRows {
+	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, "", nil
 	}
 	if err != nil {
