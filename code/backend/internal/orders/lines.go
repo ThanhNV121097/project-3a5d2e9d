@@ -34,6 +34,7 @@ func d(field, code, msg string) apikit.Detail { return apikit.Detail{Field: fiel
 
 // line is one cup choice of a cart, checked.
 type line struct {
+	At    int // where the first of its cups stood in the body, for the field a refusal names
 	Item  string
 	Size  string
 	Sugar int64
@@ -169,7 +170,7 @@ func parseCart(b map[string]any, add bool) (*cart, error) {
 		note, _ := text(m, "note", f("note"), &wrong)
 		sugar, hasSugar := whole(m, "sugar", f("sugar"), &wrong)
 		qty, hasQty := whole(m, "qty", f("qty"), &wrong)
-		l := line{Item: strings.TrimSpace(item), Size: size, Sugar: sugar, Ice: ice, Note: strings.TrimSpace(note), Qty: qty}
+		l := line{At: i, Item: strings.TrimSpace(item), Size: size, Sugar: sugar, Ice: ice, Note: strings.TrimSpace(note), Qty: qty}
 		if l.Item == "" {
 			bad = append(bad, d(f("item"), "REQUIRED", "Pick a drink."))
 		}
