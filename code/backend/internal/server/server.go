@@ -15,6 +15,7 @@ import (
 	"github.com/ThanhNV121097/project-3a5d2e9d/backend/internal/auth"
 	"github.com/ThanhNV121097/project-3a5d2e9d/backend/internal/data"
 	"github.com/ThanhNV121097/project-3a5d2e9d/backend/internal/meetups"
+	"github.com/ThanhNV121097/project-3a5d2e9d/backend/internal/orders"
 	"github.com/ThanhNV121097/project-3a5d2e9d/backend/internal/ratelimit"
 	"github.com/ThanhNV121097/project-3a5d2e9d/backend/internal/upload"
 )
@@ -51,14 +52,17 @@ func Handler(ping func(context.Context) error, pool *pgxpool.Pool) http.Handler 
 		// One allowance of public adds, shared by every route that makes a name.
 		adds := ratelimit.New(20, time.Hour)
 		guest := meetups.Deps{Pool: pool, Sessions: creds, Admin: creds, Adds: adds}
+		cart := orders.Deps{Pool: pool, Sessions: creds, Admin: creds, Adds: adds}
 		data.Register(mux, data.Deps{
-			Pool:     pool,
-			Creds:    creds,
-			Adds:     adds,
-			Upload:   upload.FromEnv(),
-			GuestAdd: meetups.AddResponse(guest),
+			Pool:       pool,
+			Creds:      creds,
+			Adds:       adds,
+			Upload:     upload.FromEnv(),
+			GuestAdd:   meetups.AddResponse(guest),
+			GuestOrder: orders.Add(cart),
 		})
 		meetups.Register(mux, guest)
+		orders.Register(mux, cart)
 	}
 	// ServeMux's own 404 is plain text; the contract's is the error envelope.
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
