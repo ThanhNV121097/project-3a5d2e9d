@@ -1,6 +1,7 @@
 package habits
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -27,7 +28,7 @@ func (e *env) build(id, status, venue, lan string, answers ...ans) {
 	for i, a := range answers {
 		person := e.person(id, fmt.Sprintf("%s-%d", id, i), true, 0)
 		var response string
-		if err := e.pool.QueryRow(ctxBG, `INSERT INTO responses (meetup_id, person_id, budget, position)
+		if err := e.pool.QueryRow(context.Background(), `INSERT INTO responses (meetup_id, person_id, budget, position)
 			VALUES ($1, $2::text::uuid, $3, $4) RETURNING id`, id, person, a.budget, i+1).Scan(&response); err != nil {
 			e.t.Fatal(err)
 		}
@@ -154,11 +155,11 @@ func TestTheSuggestedVenueIsTheMostVisitedOneWithinBudget(t *testing.T) {
 	for _, k := range []struct {
 		name       string
 		hemVisits  int
-		hemPrice   int // 0: no priced item
+		hemPrice   int
 		cafePrice  int
 		budget     string
-		hemFirst   bool // Hem 24 is earlier in the owner's order
-		want       string // "" when no venue passes
+		hemFirst   bool
+		want       string
 		wantBudget string
 		visits     int
 	}{
