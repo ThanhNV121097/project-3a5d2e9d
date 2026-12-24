@@ -9,6 +9,18 @@ import (
 // its own meetups with it and the admin's generic create uses the same one.
 func NewCode(title string) string { return newCode(title) }
 
+// ReadResponse reads one answer as caller may see it: the author's own
+// includes dietary, nobody else's does. It is how the guest endpoints answer
+// with the one serialiser of this package.
+func (s *Store) ReadResponse(ctx context.Context, id string, caller Caller) (map[string]any, error) {
+	rec, err := s.One(ctx, collections["responses"], caller, id, nil)
+	if err != nil {
+		return nil, err
+	}
+	delete(rec, "_source")
+	return rec, nil
+}
+
 // OwnMeetups reads the full records (private fields included) of the meetups
 // among ids that belong to accountID, keyed by id. It uses the same reader and
 // serialiser as the generic routes, in a fixed number of statements however
