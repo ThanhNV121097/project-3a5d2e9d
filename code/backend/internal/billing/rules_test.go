@@ -98,7 +98,7 @@ func TestSettleNeedsABillEverySharePaidAndNoGap(t *testing.T) {
 
 // Σ shares = what is to pay, none negative, for any amount and 1 to 30 people.
 func TestPropertySharesAddUp(t *testing.T) {
-	rng := rand.New(rand.NewSource(7)) //nolint:gosec // a fixed seed keeps the run repeatable; nothing here is secret
+	rng := rand.New(rand.NewSource(7))
 	for i := 0; i < 20000; i++ {
 		n := 1 + rng.Intn(30)
 		people := make([]Member, n)
