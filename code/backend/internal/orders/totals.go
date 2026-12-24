@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -20,7 +21,7 @@ type caller struct {
 	account string
 }
 
-func (c caller) data() data.Caller { return data.Caller{Admin: c.admin, AccountID: c.account} }
+func (c caller) dataCaller() data.Caller { return data.Caller{Admin: c.admin, AccountID: c.account} }
 
 // organizerOrAdmin reads the credential of an organizer's route: 401 with no
 // session, 403 when a guest's edit token came without one. A token that comes
@@ -163,7 +164,7 @@ func (h *handler) readTotals(ctx context.Context, c caller, id string) (*orderTo
 
 		// A cup is the drink with its size, sugar and ice; the note is not part
 		// of it, so a note-only difference is the same cup at the counter.
-		key := strings.Join([]string{l.Item, l.Size, itoa(l.Sugar), l.Ice}, "|")
+		key := strings.Join([]string{l.Item, l.Size, strconv.FormatInt(l.Sugar, 10), l.Ice}, "|")
 		i, seen := drinkAt[key]
 		if !seen {
 			i = len(out.ByDrink)
@@ -216,20 +217,6 @@ func (h *handler) readTotals(ctx context.Context, c caller, id string) (*orderTo
 		return nil, err
 	}
 	return out, nil
-}
-
-func itoa(n int64) string {
-	const digits = "0123456789"
-	if n == 0 {
-		return "0"
-	}
-	var b [20]byte
-	i := len(b)
-	for ; n > 0; n /= 10 {
-		i--
-		b[i] = digits[n%10]
-	}
-	return string(b[i:])
 }
 
 // totals is GET /v1/meetups/{id}/order-totals: the organizer's reading of what
