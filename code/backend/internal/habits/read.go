@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -189,11 +190,11 @@ func read(ctx context.Context, pool *pgxpool.Pool, account string, person *strin
 		return nil, err
 	}
 	if s.History, err = rowsOf(ctx, tx, 9, qHistory, by, func(r pgx.Rows) (p past, err error) {
-		var at pgxTime
+		var at time.Time
 		if err = r.Scan(&p.Meetup, &at, &p.Title, &p.Venue, &p.VenueName, &p.BillTotal, &p.PeopleCount, &p.StillOweCount); err != nil {
 			return
 		}
-		p.Date = moment(at.Time)
+		p.Date = moment(at)
 		return
 	}); err != nil {
 		return nil, err
