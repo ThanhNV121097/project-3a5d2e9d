@@ -46,8 +46,8 @@ func Handler(ping func(context.Context) error, pool *pgxpool.Pool) http.Handler 
 			SignUps:  ratelimit.New(10, time.Hour),
 			Failures: failures,
 		})
-<<<<<<< refs/heads/feature/invite-page-survey-answers-rsvp-add-to-calendar-re-ui
-		creds := credentials{auth.Sessions{Pool: pool}}
+		admin.Register(mux, admin.Deps{Pool: pool, Failures: failures, Organizer: organizers})
+		creds := credentials{admin: admin.Sessions{Pool: pool}, organizer: organizers}
 		// One allowance of public adds, shared by every route that makes a name.
 		adds := ratelimit.New(20, time.Hour)
 		guest := meetups.Deps{Pool: pool, Sessions: creds, Admin: creds, Adds: adds}
@@ -57,13 +57,6 @@ func Handler(ping func(context.Context) error, pool *pgxpool.Pool) http.Handler 
 			Adds:     adds,
 			Upload:   upload.FromEnv(),
 			GuestAdd: meetups.AddResponse(guest),
-=======
-		admin.Register(mux, admin.Deps{Pool: pool, Failures: failures, Organizer: organizers})
-		data.Register(mux, data.Deps{
-			Pool:   pool,
-			Creds:  credentials{admin: admin.Sessions{Pool: pool}, organizer: organizers},
-			Upload: upload.FromEnv(),
->>>>>>> refs/heads/main
 		})
 		meetups.Register(mux, guest)
 	}
