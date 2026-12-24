@@ -199,6 +199,17 @@ func TestLockMovesScheduledToLockedAndRefusesEveryWrite(t *testing.T) {
 	if !at.Equal(at2) || again.body["status"] != "orders-locked" {
 		t.Errorf("repeat moved the lock: %v %v", at, at2)
 	}
+	// The answer and the meetup record both carry the lock moment, and it is the stored one.
+	for name, rec := range map[string]map[string]any{"lock answer": r.body, "repeat answer": again.body, "GET meetup": f.do(t, http.MethodGet, "/v1/meetups/"+m1, nil, org(acctA)...).body} {
+		got, ok := rec["orders_locked_at"].(string)
+		if !ok {
+			t.Errorf("%s has no orders_locked_at: %v", name, rec)
+			continue
+		}
+		if parsed, err := time.Parse(time.RFC3339, got); err != nil || !parsed.Equal(at) {
+			t.Errorf("%s orders_locked_at %q, stored %v (%v)", name, got, at, err)
+		}
+	}
 
 	// Every order write is now a 409, whoever sends it; the lines stay.
 	for name, w := range map[string]reply{
