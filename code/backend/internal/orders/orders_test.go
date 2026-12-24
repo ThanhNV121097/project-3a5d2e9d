@@ -582,7 +582,7 @@ func TestReplacementIsAtomic(t *testing.T) {
 func TestAGuestReadsOnlyTheirOwnLines(t *testing.T) {
 	f := newFixture(t)
 	a := f.do(t, http.MethodPost, "/v1/orders", cartOf(m1, "Khanh", cup("t-a", "M", 50, "regular", 1), cup("t-b", "M", 50, "regular", 1)))
-	b := f.do(t, http.MethodPost, "/v1/orders", cartOf(m1, "Lan", cup("t-b", "L", 50, "regular", 1)))
+	b := f.do(t, http.MethodPost, "/v1/orders", cartOf(m1, "Lan", cup("t-a", "L", 50, "regular", 1)))
 	want(t, a, http.StatusCreated)
 	want(t, b, http.StatusCreated)
 
@@ -647,7 +647,7 @@ func TestOneAddPerCartAndReplacementsAreFree(t *testing.T) {
 	}
 	over := f.do(t, http.MethodPost, "/v1/orders", cartOf(m1, "Twenty one", cup("t-a", "M", 50, "regular", 1)))
 	e, _ := over.body["error"].(map[string]any)
-	if over.code != http.StatusTooManyRequests || over.errCode() != "RATE_LIMITED" || over.header.Get("Retry-After") == "" || e["request_id"] == "" {
+	if over.code != http.StatusTooManyRequests || over.errCode() != "RATE_LIMITED" || over.header.Get("Retry-After") == "" || e["request_id"] == nil || e["request_id"] == "" {
 		t.Errorf("21st add: %d %v %v", over.code, over.body, over.header)
 	}
 	// A replacement still goes through, and so does the admin.
