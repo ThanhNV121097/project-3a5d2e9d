@@ -157,7 +157,7 @@ async function refresh(): Promise<void> {
       next = await whoAmI("/v1/sessions/current");
       if (!next && store.session?.role === "admin") next = await whoAmI("/v1/admin/sessions/current");
     }
-    rememberAdmin(next);
+    if (window.location.pathname.startsWith("/admin")) rememberAdmin(next);
   } catch {
     // The server could not be asked: what was known stays, and in the management area so does this tab's admin.
     if (!next && window.location.pathname.startsWith("/admin")) next = adminHint();
