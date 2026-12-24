@@ -70,3 +70,41 @@ describe("computeSplit", () => {
     expect(r.assigned).toBe(0);
   });
 });
+
+const group = (n: number) => Array.from({ length: n }, (_, i) => ({ name: `p${i}`, ordered: 0, custom: 0 }));
+const amounts = (n: number, bill: number, payer = "p0") => computeSplit(group(n), { ...none, bill }, "equal", { payer }).shares.map((s) => s.amount);
+
+describe("the rounding rule when the payer's left-over would be negative", () => {
+  it("gives back from the last in the list first: 5.000 over four", () => {
+    expect(amounts(4, 5000)).toEqual([0, 2000, 2000, 1000]);
+  });
+  it("1.000 over three leaves the payer and the last at 0", () => {
+    expect(amounts(3, 1000)).toEqual([0, 1000, 0]);
+  });
+  it("100.500 over two: the payer covers 49.500", () => {
+    expect(amounts(2, 100500)).toEqual([49500, 51000]);
+  });
+  it("is exact above 2^53 / 1000", () => {
+    const r = computeSplit(group(7), { ...none, bill: 999999999999 }, "equal", { payer: "p3" });
+    expect(r.assigned).toBe(999999999999);
+    expect(r.shares.every((s) => s.amount >= 0)).toBe(true);
+  });
+  it("one person pays everything", () => {
+    expect(amounts(1, 123456)).toEqual([123456]);
+  });
+});
+
+describe("shares always add up", () => {
+  it("for any bill and 1 to 30 people, by orders or equally", () => {
+    let seed = 12345;
+    const next = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+    for (let i = 0; i < 2000; i += 1) {
+      const n = 1 + Math.floor(next() * 30);
+      const people = group(n).map((p) => ({ ...p, ordered: next() < 0.3 ? 0 : Math.floor(next() * 1e12) }));
+      const bill = next() < 0.3 ? Math.floor(next() * 20000) : Math.floor(next() * 999999999999);
+      const r = computeSplit(people, { ...none, bill }, next() < 0.5 ? "orders" : "equal", { payer: `p${Math.floor(next() * n)}` });
+      expect(r.assigned).toBe(bill);
+      expect(r.shares.every((s) => s.amount >= 0)).toBe(true);
+    }
+  });
+});
