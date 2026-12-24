@@ -109,8 +109,10 @@ func (e *env) item(id, venue, name string) {
 
 func (e *env) slot(meetup, at string) {
 	e.t.Helper()
+	// Not ON CONFLICT: the position key is deferrable, and Postgres refuses it as an arbiter.
 	e.exec(`INSERT INTO meetup_slots (meetup_id, starts_at, position)
-		VALUES ($1, $2, (SELECT count(*) + 1 FROM meetup_slots WHERE meetup_id = $1)) ON CONFLICT DO NOTHING`, meetup, at)
+		SELECT $1::text, $2::timestamptz, (SELECT count(*) + 1 FROM meetup_slots WHERE meetup_id = $1::text)
+		WHERE NOT EXISTS (SELECT 1 FROM meetup_slots WHERE meetup_id = $1::text AND starts_at = $2::timestamptz)`, meetup, at)
 }
 
 // meetup inserts a polling meetup; with final set it is locked at that time and
