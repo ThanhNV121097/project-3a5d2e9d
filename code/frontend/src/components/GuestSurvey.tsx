@@ -17,41 +17,42 @@ function Chips({ options, value, onPick }: { options: { value: string; label: st
   );
 }
 
-/** The few short questions: when, where, how much, what to drink, what to avoid. One person, their own answers. */
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
-export default function GuestSurvey({ meetup, guest, mine, onDone }: { meetup: Meetup; guest: Guest; mine?: Response; onDone: () => void }) {
-  const days = useContent<string[]>("time.days");
-  const takenText = useContent<string>("pages.join.form.taken");
-  const failedText = useContent<string>("pages.join.form.failed");
-  const limitedText = useContent<string>("pages.join.form.limited");
-  const invalidText = useContent<string>("pages.join.form.invalid");
-  const tooLongText = useContent<string>("pages.join.form.tooLong");
-  const labels: Record<string, string> = {
-    name: useContent<string>("pages.join.form.name"),
-    favourite: useContent<string>("pages.join.form.favourite"),
-    dietary: useContent<string>("pages.join.form.dietary"),
-  };
-  const [name, setName] = useState(guest.name);
-  const [contact, setContact] = useState(guest.contact);
-  const [free, setFree] = useState<string[]>(mine?.free_slots ?? []);
-  const [area, setArea] = useState(mine?.area ?? "");
-  const [budget, setBudget] = useState(mine?.budget ?? "");
-  const [favourite, setFavourite] = useState(mine?.favourite ?? "");
-  const [dietary, setDietary] = useState(mine?.dietary ?? "");
-  const [problem, setProblem] = useState<{ kind: "taken" | "limited" | "invalid" | "failed"; field: string; code: string } | null>(null);
-  // What the server says of the typed name, asked a moment after typing stops: a hint, the write's 409 is the authority.
-  const [checked, setChecked] = useState({ name: "", state: "FREE" });
-  const who = name.trim();
-  const taken = Boolean(who) && !same(who, guest.name) && checked.name === who.toLowerCase() && checked.state === "TAKEN";
-  const { id: meetupId, code: meetupCode } = meetup;
+/** Why a send was refused, in the form's own words: which message, and the field the server named. */
+interface Problem { kind: "taken" | "limited" | "invalid" | "failed"; field: string; code: string }
 
+/** A refusal as the form shows it; "closed" is the time having been locked meanwhile, which is not a message. */
+function problemOf(err: unknown): Problem | "closed" {
+  const e = err instanceof GuestError ? err : new GuestError(0);
+  if (e.detail === "SURVEY_CLOSED") return "closed";
+  if (e.status === 429) return { kind: "limited", field: "", code: "" };
+  if (e.status === 403 || e.detail === "NAME_TAKEN") return { kind: "taken", field: "", code: "" };
+  if (e.status === 422) return { kind: "invalid", field: e.field, code: e.detail };
+  return { kind: "failed", field: "", code: "" };
+}
+
+function ProblemLine({ problem }: { problem: Problem }) {
+  const label = useContent<string>(`pages.join.form.${problem.field === "favourite" || problem.field === "dietary" ? problem.field : "name"}`);
+  const tooLong = useContent<string>("pages.join.form.tooLong");
+  return (
+    <p role="alert" className="text-sm text-danger">
+      <T k={`pages.join.form.${problem.kind === "failed" ? "failed" : problem.kind}`} />
+      {problem.kind === "invalid" && problem.code === "TOO_LONG" && ` ${fill(tooLong, { field: label })}`}
+    </p>
+  );
+}
+
+/** Whether another device holds the typed name, asked a moment after typing stops: a hint, the write's 409 is the authority. */
+function useNameTaken(meetup: Meetup, typed: string, saved: string): boolean {
+  const [checked, setChecked] = useState({ name: "", state: "FREE" });
+  const { id, code } = meetup;
   useEffect(() => {
-    if (!who || same(who, guest.name)) return undefined;
+    if (!typed || same(typed, saved)) return undefined;
     const ctl = new AbortController();
     const timer = window.setTimeout(() => {
-      checkName({ id: meetupId, code: meetupCode }, who, ctl.signal).then(
-        (state) => setChecked({ name: who.toLowerCase(), state }),
+      checkName({ id, code }, typed, ctl.signal).then(
+        (state) => setChecked({ name: typed.toLowerCase(), state }),
         () => undefined,
       );
     }, 400);
@@ -59,7 +60,23 @@ export default function GuestSurvey({ meetup, guest, mine, onDone }: { meetup: M
       window.clearTimeout(timer);
       ctl.abort();
     };
-  }, [who, guest.name, meetupId, meetupCode]);
+  }, [typed, saved, id, code]);
+  return Boolean(typed) && !same(typed, saved) && checked.name === typed.toLowerCase() && checked.state === "TAKEN";
+}
+
+/** The few short questions: when, where, how much, what to drink, what to avoid. One person, their own answers. */
+export default function GuestSurvey({ meetup, guest, mine, onDone }: { meetup: Meetup; guest: Guest; mine?: Response; onDone: () => void }) {
+  const days = useContent<string[]>("time.days");
+  const [name, setName] = useState(guest.name);
+  const [contact, setContact] = useState(guest.contact);
+  const [free, setFree] = useState<string[]>(mine?.free_slots ?? []);
+  const [area, setArea] = useState(mine?.area ?? "");
+  const [budget, setBudget] = useState(mine?.budget ?? "");
+  const [favourite, setFavourite] = useState(mine?.favourite ?? "");
+  const [dietary, setDietary] = useState(mine?.dietary ?? "");
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const who = name.trim();
+  const taken = useNameTaken(meetup, who, guest.name);
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -68,17 +85,14 @@ export default function GuestSurvey({ meetup, guest, mine, onDone }: { meetup: M
     try {
       await sendAnswer(meetup, who, { free_slots: free, area, budget, favourite: favourite.trim(), dietary: dietary.trim() }, Boolean(mine));
     } catch (err) {
-      const e2 = err instanceof GuestError ? err : new GuestError(0);
-      if (e2.detail === "SURVEY_CLOSED") {
+      const found = problemOf(err);
+      if (found === "closed") {
         // The time was locked while the form was open: show the plan under this name.
         saveGuest(meetup.code, { name: who, contact: contact.trim() });
         meetupMoved();
-        return;
+      } else {
+        setProblem(found);
       }
-      if (e2.status === 429) setProblem({ kind: "limited", field: "", code: "" });
-      else if (e2.status === 403 || e2.detail === "NAME_TAKEN") setProblem({ kind: "taken", field: "", code: "" });
-      else if (e2.status === 422) setProblem({ kind: "invalid", field: e2.field, code: e2.detail });
-      else setProblem({ kind: "failed", field: "", code: "" });
       return;
     }
     saveGuest(meetup.code, { name: who, contact: contact.trim() });
@@ -93,7 +107,7 @@ export default function GuestSurvey({ meetup, guest, mine, onDone }: { meetup: M
         <div>
           <label htmlFor="guest-name" className={fieldLabel}><T k="pages.join.form.name" /></label>
           <input id="guest-name" required maxLength={30} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} aria-invalid={taken || problem?.field === "name"} aria-describedby={taken ? "guest-name-taken" : undefined} className={field} />
-          {taken && <p id="guest-name-taken" role="alert" className="mt-2 text-sm text-danger">{takenText}</p>}
+          {taken && <T k="pages.join.form.taken" as="p" id="guest-name-taken" role="alert" className="mt-2 text-sm text-danger" />}
         </div>
         <div>
           <label htmlFor="guest-contact" className={fieldLabel}><T k="pages.join.form.contact" /></label>
@@ -132,15 +146,7 @@ export default function GuestSurvey({ meetup, guest, mine, onDone }: { meetup: M
           <input id="guest-dietary" maxLength={120} aria-invalid={problem?.field === "dietary"} value={dietary} onChange={(e) => setDietary(e.target.value)} className={field} />
         </div>
       </div>
-      {problem && (
-        <p role="alert" className="text-sm text-danger">
-          {problem.kind === "failed" && failedText}
-          {problem.kind === "limited" && limitedText}
-          {problem.kind === "taken" && takenText}
-          {problem.kind === "invalid" && invalidText}
-          {problem.kind === "invalid" && problem.code === "TOO_LONG" && labels[problem.field] && ` ${fill(tooLongText, { field: labels[problem.field] })}`}
-        </p>
-      )}
+      {problem && <ProblemLine problem={problem} />}
       <button type="submit" data-testid="submit-survey" disabled={taken} className={`${btnPrimary} self-start`}><T k="pages.join.form.submit" /></button>
     </form>
   );
