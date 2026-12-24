@@ -10,6 +10,6 @@ describe("the transfer code the server and the browser both build", () => {
 
   it("is the shared vector", () => {
     const text = vietQrPayload({ bin: "970436", account: "0123456789", amount: 213000, note: "Cà phê sáng thứ Bảy" });
-    expect(text).toBe("PLACEHOLDER");
+    expect(text).toBe("00020101021238540010A00000072701240006970436011001234567890208QRIBFTTA530370454062130005802VN62230819Ca phe sang thu Bay63040F17");
   });
 });
