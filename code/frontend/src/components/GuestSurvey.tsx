@@ -32,6 +32,11 @@ function problemOf(err: unknown): Problem | "closed" {
   return { kind: "failed", field: "", code: "" };
 }
 
+function TakenNote() {
+  const text = useContent<string>("pages.join.form.taken");
+  return <p id="guest-name-taken" role="alert" className="mt-2 text-sm text-danger">{text}</p>;
+}
+
 function ProblemLine({ problem }: { problem: Problem }) {
   const label = useContent<string>(`pages.join.form.${problem.field === "favourite" || problem.field === "dietary" ? problem.field : "name"}`);
   const tooLong = useContent<string>("pages.join.form.tooLong");
@@ -107,7 +112,7 @@ export default function GuestSurvey({ meetup, guest, mine, onDone }: { meetup: M
         <div>
           <label htmlFor="guest-name" className={fieldLabel}><T k="pages.join.form.name" /></label>
           <input id="guest-name" required maxLength={30} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} aria-invalid={taken || problem?.field === "name"} aria-describedby={taken ? "guest-name-taken" : undefined} className={field} />
-          {taken && <T k="pages.join.form.taken" as="p" id="guest-name-taken" role="alert" className="mt-2 text-sm text-danger" />}
+          {taken && <TakenNote />}
         </div>
         <div>
           <label htmlFor="guest-contact" className={fieldLabel}><T k="pages.join.form.contact" /></label>
