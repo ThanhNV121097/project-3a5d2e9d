@@ -53,6 +53,11 @@ const (
 		ORDER BY c.visits DESC, c.position, lower(c.name) COLLATE "C", c.name COLLATE "C", c.id LIMIT 1`
 )
 
+type bandCount struct {
+	key string
+	n   int
+}
+
 func stmt(n int, err error) error { return fmt.Errorf("suggestion statement %d: %w", n, err) }
 
 // readSuggestion works the suggestion out in one read-only snapshot, so the
@@ -87,10 +92,7 @@ func readSuggestion(ctx context.Context, pool *pgxpool.Pool, account string, per
 	}
 
 	out := &Suggestion{}
-	counts, err := rowsOf(ctx, tx, 2, qBudgets, []any{name}, func(r pgx.Rows) (c struct {
-		key string
-		n   int
-	}, err error) {
+	counts, err := rowsOf(ctx, tx, 2, qBudgets, []any{name}, func(r pgx.Rows) (c bandCount, err error) {
 		err = r.Scan(&c.key, &c.n)
 		return
 	})
@@ -111,8 +113,8 @@ func readSuggestion(ctx context.Context, pool *pgxpool.Pool, account string, per
 	err = tx.QueryRow(ctx, qCell, name, bizclock.Name()).Scan(&day, &part, &out.AnswersFree)
 	switch {
 	case err == nil:
-		out.Day, out.Part = &day, new(string)
-		*out.Part = partName(part)
+		partKey := partName(part)
+		out.Day, out.Part = &day, &partKey
 	case !errors.Is(err, pgx.ErrNoRows):
 		return nil, stmt(3, err)
 	}
