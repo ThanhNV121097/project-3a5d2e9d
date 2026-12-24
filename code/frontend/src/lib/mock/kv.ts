@@ -28,6 +28,17 @@ export function kvSet(key: string, value: unknown): void {
   listeners.forEach((l) => l());
 }
 
+/** The value under `key` now, for code that is not drawing it. `fallback` must be a constant. */
+export function kvGet<T>(key: string, fallback: T): T {
+  const text = raw(key);
+  if (!text) return fallback;
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    return fallback;
+  }
+}
+
 function subscribe(l: () => void) {
   listeners.add(l);
   return () => { listeners.delete(l); };
