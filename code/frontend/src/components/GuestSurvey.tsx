@@ -20,14 +20,15 @@ function Chips({ options, value, onPick }: { options: { value: string; label: st
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /** Why a send was refused, in the form's own words: which message, and the field the server named. */
-interface Problem { kind: "taken" | "limited" | "invalid" | "failed"; field: string; code: string }
+interface Problem { kind: "taken" | "denied" | "limited" | "invalid" | "failed"; field: string; code: string }
 
 /** A refusal as the form shows it; "closed" is the time having been locked meanwhile, which is not a message. */
 function problemOf(err: unknown): Problem | "closed" {
   const e = err instanceof GuestError ? err : new GuestError(0);
   if (e.detail === "SURVEY_CLOSED") return "closed";
   if (e.status === 429) return { kind: "limited", field: "", code: "" };
-  if (e.status === 403 || e.detail === "NAME_TAKEN") return { kind: "taken", field: "", code: "" };
+  if (e.status === 403) return { kind: "denied", field: "", code: "" };
+  if (e.detail === "NAME_TAKEN") return { kind: "taken", field: "", code: "" };
   if (e.status === 422) return { kind: "invalid", field: e.field, code: e.detail };
   return { kind: "failed", field: "", code: "" };
 }
@@ -48,7 +49,7 @@ function ProblemLine({ problem }: { problem: Problem }) {
   );
 }
 
-/** Whether another device holds the typed name, asked a moment after typing stops: a hint, the write's 409 is the authority. */
+/** Whether another device holds the typed name, asked a moment after typing stops: a hint only: Send stays enabled and the write's 409 or 403 is the authority. */
 function useNameTaken(meetup: Meetup, typed: string, saved: string): boolean {
   const [checked, setChecked] = useState({ name: "", state: "FREE" });
   const { id, code } = meetup;
@@ -85,7 +86,6 @@ export default function GuestSurvey({ meetup, guest, mine, onDone }: { meetup: M
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (taken) return;
     setProblem(null);
     try {
       await sendAnswer(meetup, who, { free_slots: free, area, budget, favourite: favourite.trim(), dietary: dietary.trim() }, Boolean(mine));
@@ -152,7 +152,7 @@ export default function GuestSurvey({ meetup, guest, mine, onDone }: { meetup: M
         </div>
       </div>
       {problem && <ProblemLine problem={problem} />}
-      <button type="submit" data-testid="submit-survey" disabled={taken} className={`${btnPrimary} self-start`}><T k="pages.join.form.submit" /></button>
+      <button type="submit" data-testid="submit-survey" className={`${btnPrimary} self-start`}><T k="pages.join.form.submit" /></button>
     </form>
   );
 }
