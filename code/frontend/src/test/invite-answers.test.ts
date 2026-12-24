@@ -17,7 +17,7 @@ const sent = (fn: ReturnType<typeof vi.fn>, i = 0) => {
   const [url, init] = fn.mock.calls[i] as [string, RequestInit];
   return { url, init, headers: init.headers as Record<string, string>, body: init.body ? JSON.parse(init.body as string) : undefined };
 };
-const failure = (p: Promise<unknown>) => p.catch((e: unknown) => e as GuestError);
+const failure = (p: Promise<unknown>): Promise<GuestError> => p.then(() => new GuestError(200), (e: unknown) => e as GuestError);
 
 afterEach(() => {
   vi.unstubAllGlobals();
