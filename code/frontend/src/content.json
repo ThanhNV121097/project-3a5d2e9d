@@ -610,7 +610,9 @@
       "forMeetup": "For {title}, paid by {payer}",
       "lede": "Enter the bill, choose how to split it, and tick people off as they pay.",
       "missing": "We could not find this meetup",
+      "saveFailed": "The bill was not saved. Check your connection and try again.",
       "tab": "Split and pay for {title}",
+      "tickFailed": "That tick was not saved. Try again.",
       "title": "Who owes what",
       "waiting": "{n} people still to pay",
       "waiting_one": "1 person still to pay"
@@ -921,6 +923,7 @@
     "add": "Add a bank account",
     "for": "Transfer from",
     "missing": "The organizer has not added a bank account yet. The code appears here once they do.",
+    "nothing": "Nothing to transfer for {name}.",
     "scan": "Open your banking app and scan. The amount and the note are filled in."
   },
   "site": {
