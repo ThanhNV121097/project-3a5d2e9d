@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { T, useContent } from "../editable";
-import { saveRecord, type Row } from "../data";
+import { setReminderChannel } from "../lib/meetup-results";
 import { reminderTimes } from "../lib/meetups";
 import { slotLabel } from "../lib/when";
 import { btnOutline, btnSmall, chip, chipOn, panel } from "../lib/ui";
@@ -15,7 +16,11 @@ export default function ReminderPanel({ meetup }: { meetup: Meetup }) {
   const channelWords = useContent<Record<(typeof CHANNELS)[number], string>>("pages.meetup.reminders.channels");
   const days = useContent<string[]>("time.days");
   const times = meetup.final_slot ? reminderTimes(meetup.final_slot) : null;
-  const set = (c: (typeof CHANNELS)[number]) => { void saveRecord("meetups", { ...(meetup as unknown as Row), reminder_channel: c }); };
+  const [failed, setFailed] = useState(false);
+  const set = (c: (typeof CHANNELS)[number]) => {
+    setFailed(false);
+    setReminderChannel(meetup, c).catch(() => setFailed(true));
+  };
   return (
     <div className={`${panel} p-6`}>
       <T k="pages.meetup.reminders.title" as="h2" className="text-xl font-semibold" />
@@ -33,6 +38,7 @@ export default function ReminderPanel({ meetup }: { meetup: Meetup }) {
             className={`${chip} ${meetup.reminder_channel === c ? chipOn : ""}`}>{c === "zalo" ? <SocialIcon network="zalo" size={14} /> : <Icon name="mail" size={14} />}{channelWords[c]}</button>
         ))}
       </div>
+      {failed && <p role="alert" className="mt-3 text-sm text-danger"><T k="pages.meetup.reminders.failed" /></p>}
       <AfterLaunch className="mt-6">
         <button type="button" className={`${btnOutline} ${btnSmall}`}><Icon name="notify" size={14} /><T k="pages.meetup.reminders.test" /></button>
       </AfterLaunch>

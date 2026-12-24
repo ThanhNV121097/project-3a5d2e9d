@@ -13,7 +13,7 @@ export default function CopyLink({ code }: { code: string }) {
     // The browser may refuse (the page is not focused, or it is not a secure page); the link is still there to select.
     navigator.clipboard?.writeText(url).catch(() => undefined);
     setCopied(true);
-    window.setTimeout(() => setCopied(false), 1800);
+    window.setTimeout(() => setCopied(false), 2000);
   };
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[2rem] border border-accent py-2 pl-5 pr-2">
