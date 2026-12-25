@@ -65,7 +65,7 @@ export default function CalendarEventBlock({ meetupId, initial }: { meetupId: st
   }
 
   return (
-    <div className="flex flex-col items-start gap-3 rounded-sm border border-line p-4 mt-6" data-testid="calendar-event">
+    <div className="flex flex-col items-start gap-3 mt-6 rounded-sm border border-line p-4" data-testid="calendar-event">
       <p className="font-semibold"><T k="pages.meetup.locked.gcalTitle" /></p>
       <T k="pages.meetup.locked.gcalText" as="p" className="text-sm text-ink-soft" />
       {status?.created ? (
@@ -89,8 +89,7 @@ export default function CalendarEventBlock({ meetupId, initial }: { meetupId: st
               disabled={working || status?.available === false}
               className={field}
             />
-            <T k="pages.meetup.locked.gcalEmailsHint" as="p" className="mt-2 text-xs text-ink-soft" />
-            <span id={hintId} hidden><T k="pages.meetup.locked.gcalEmailsHint" /></span>
+            <p id={hintId} className="mt-2 text-xs text-ink-soft"><T k="pages.meetup.locked.gcalEmailsHint" /></p>
           </div>
           <button type="button" className={`${btnPrimary} ${btnSmall}`} disabled={!status?.available || working} onClick={start}>
             <Icon name="date" size={14} />
