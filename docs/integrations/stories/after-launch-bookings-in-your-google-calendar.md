@@ -67,7 +67,7 @@ SC-15 [MTG-013 pt 1]: On `GET /v1/integrations/google/callback?code&state` with 
 SC-16 [MTG-013 pt 1]: The event's start is the meetup's `final_slot` and its end two hours later, both in `Asia/Ho_Chi_Minh`; its title is the meetup title; its location is the venue name and address; its description holds the meetup description and the `/join/<code>` link.
 SC-17 [MTG-013 pt 1]: Each typed email is an attendee and Google is asked to send the invite (`sendUpdates=all`); the organizer is the event owner.
 SC-18 [MTG-013 pt 1]: The Google access token is never stored, logged or sent to the browser; the client secret never leaves the server.
-SC-19 [MTG-013 pt 1]: A `state` that is unknown, expired or already used redirects to `/meetups?calendar=failed`... and creates nothing. When the state is valid but the session belongs to another account, nothing is created either.
+SC-19 [MTG-013 pt 1]: A `state` that is unknown, expired or already used redirects to `/meetups?calendar=failed` and creates nothing. When the state is valid but the session belongs to another account, nothing is created either.
 SC-20 [MTG-013 pt 1]: If the organizer presses "Cancel" or denies access on Google (`error=access_denied`), the redirect is `/meetups/{id}?calendar=denied`, nothing is created, and the pending state is deleted.
 SC-21 [MTG-013 pt 1]: If Google refuses (Calendar API not enabled, bad client, timeout after 10 seconds, non-2xx), the redirect is `/meetups/{id}?calendar=failed`, nothing is stored, and the log holds the reason without the code or token.
 SC-22 [MTG-013 pt 1]: Two callbacks racing for one meetup create one event only: the second finds `google_event_id` set (row locked `FOR UPDATE`) and redirects with `calendar=created` without calling Google again.
