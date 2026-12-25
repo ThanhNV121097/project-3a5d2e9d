@@ -45,9 +45,11 @@ Stories add Go packages as `internal/<module>/` (`auth`, `admin`, `meetups`, `or
 | QR transfer: the **server** builds the VietQR payload string; the browser only draws it (`qrcode`) | BILL-005: the account number never reaches a guest as a field. | Sending bank fields to the client: leaks the account. |
 | Pictures: `upload.FromEnv().FromRequest` only; served at `STORAGE_URL` or `/api/v1/files/` | Type sniffed from bytes, 5 MB cap, WebP. | Trusting the file name or content-type. |
 
-## AFTER LAUNCH (not built, not connected)
+## AFTER LAUNCH (what is still not connected)
 
-Google Calendar event + email invites, and sending reminders by email or Zalo: the design draws them inside `<AfterLaunch>` as "Coming soon". No endpoint, table, job or secret exists for them. Only the *choice* is stored (`meetups.reminder_channel`, the organizer's reminder defaults). "Add to my calendar" is a client-side `.ics`/Google link built from the locked slot (`src/lib/calendar.ts`); it needs no key. Payment is bank transfer only; nothing shows as paid until the organizer ticks it.
+**Built after launch:** the Google Calendar event and its email invites (`internal/integrations`, story "After launch: Bookings in your Google Calendar"). The organizer's own Google account is asked through OAuth, the event is created once per meetup, and no Google token is stored; only the event id, its link and the number of guests invited are kept. It needs `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `APP_PUBLIC_URL`; with a key empty the block says it is not available yet. Design: `docs/architecture/services/after-launch-bookings-in-your-google-calendar.md`.
+
+Sending reminders by email or Zalo: the design draws it inside `<AfterLaunch>` as "Coming soon". No endpoint, table, job or secret exists for it. Only the *choice* is stored (`meetups.reminder_channel`, the organizer's reminder defaults). "Add to my calendar" is a client-side `.ics`/Google link built from the locked slot (`src/lib/calendar.ts`); it needs no key. Payment is bank transfer only; nothing shows as paid until the organizer ticks it.
 
 ## Conventions
 
