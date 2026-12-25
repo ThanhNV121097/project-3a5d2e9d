@@ -329,6 +329,179 @@
         }
       ],
       "story": "Suggest time and venue for the next meetup"
+    },
+    {
+      "name": "Organizer signs in and sees the Google Calendar block on a locked meetup",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/sign-in"
+        },
+        {
+          "action": "type",
+          "selector": "input[type=email]",
+          "value": "{{secret:ORGANIZER_EMAIL}}"
+        },
+        {
+          "action": "type",
+          "selector": "input[type=password]",
+          "value": "{{secret:ORGANIZER_PASSWORD}}"
+        },
+        {
+          "action": "click",
+          "selector": "button[type=submit]"
+        },
+        {
+          "action": "wait",
+          "ms": 1500
+        },
+        {
+          "action": "open",
+          "path": "/meetups/d1de4188-3bf2-4bc2-9276-d78aaf4d3beb"
+        },
+        {
+          "action": "wait",
+          "ms": 3000
+        },
+        {
+          "action": "expect",
+          "text": "Create event and invite"
+        }
+      ],
+      "story": "After launch: Bookings in your Google Calendar"
+    },
+    {
+      "name": "Guest email typed wrongly is refused in the Google block",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/sign-in"
+        },
+        {
+          "action": "type",
+          "selector": "input[type=email]",
+          "value": "{{secret:ORGANIZER_EMAIL}}"
+        },
+        {
+          "action": "type",
+          "selector": "input[type=password]",
+          "value": "{{secret:ORGANIZER_PASSWORD}}"
+        },
+        {
+          "action": "click",
+          "selector": "button[type=submit]"
+        },
+        {
+          "action": "wait",
+          "ms": 1500
+        },
+        {
+          "action": "open",
+          "path": "/meetups/d1de4188-3bf2-4bc2-9276-d78aaf4d3beb"
+        },
+        {
+          "action": "wait",
+          "ms": 3000
+        },
+        {
+          "action": "type",
+          "selector": "#calendar-event input",
+          "value": "not-an-email"
+        },
+        {
+          "action": "click",
+          "selector": "#calendar-event button"
+        },
+        {
+          "action": "wait",
+          "ms": 1200
+        },
+        {
+          "action": "expect",
+          "text": "Check the guest emails: each must be valid, none repeated, and no more than 20."
+        }
+      ],
+      "story": "After launch: Bookings in your Google Calendar"
+    },
+    {
+      "name": "A denied Google return explains that nothing was created",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/sign-in"
+        },
+        {
+          "action": "type",
+          "selector": "input[type=email]",
+          "value": "{{secret:ORGANIZER_EMAIL}}"
+        },
+        {
+          "action": "type",
+          "selector": "input[type=password]",
+          "value": "{{secret:ORGANIZER_PASSWORD}}"
+        },
+        {
+          "action": "click",
+          "selector": "button[type=submit]"
+        },
+        {
+          "action": "wait",
+          "ms": 1500
+        },
+        {
+          "action": "open",
+          "path": "/meetups/d1de4188-3bf2-4bc2-9276-d78aaf4d3beb?calendar=denied"
+        },
+        {
+          "action": "wait",
+          "ms": 3000
+        },
+        {
+          "action": "expect",
+          "text": "Google Calendar was not connected. Nothing was created."
+        }
+      ],
+      "story": "After launch: Bookings in your Google Calendar"
+    },
+    {
+      "name": "A failed Google return shows the error message",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/sign-in"
+        },
+        {
+          "action": "type",
+          "selector": "input[type=email]",
+          "value": "{{secret:ORGANIZER_EMAIL}}"
+        },
+        {
+          "action": "type",
+          "selector": "input[type=password]",
+          "value": "{{secret:ORGANIZER_PASSWORD}}"
+        },
+        {
+          "action": "click",
+          "selector": "button[type=submit]"
+        },
+        {
+          "action": "wait",
+          "ms": 1500
+        },
+        {
+          "action": "open",
+          "path": "/meetups/d1de4188-3bf2-4bc2-9276-d78aaf4d3beb?calendar=failed"
+        },
+        {
+          "action": "wait",
+          "ms": 3000
+        },
+        {
+          "action": "expect",
+          "text": "We could not create the event. Try again in a moment."
+        }
+      ],
+      "story": "After launch: Bookings in your Google Calendar"
     }
   ]
 }
