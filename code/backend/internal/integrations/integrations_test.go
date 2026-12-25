@@ -61,11 +61,13 @@ type stub struct {
 
 func newStub(t *testing.T) *stub {
 	t.Helper()
-	s := &stub{
-		tokenStatus: 200, tokenBody: `{"access_token":"` + okToken + `","token_type":"Bearer"}`,
-		eventStatus: 200, eventBody: `{"id":"evt-1","status":"confirmed","htmlLink":"` + okLink + `"}`,
-		readStatus: 200, readBody: `{"id":"evt-1","status":"confirmed","htmlLink":"` + okLink + `"}`,
-	}
+	s := &stub{}
+	s.tokenStatus = 200
+	s.tokenBody = `{"access_token":"` + okToken + `","token_type":"Bearer"}`
+	s.eventStatus = 200
+	s.eventBody = `{"id":"evt-1","status":"confirmed","htmlLink":"` + okLink + `"}`
+	s.readStatus = 200
+	s.readBody = s.eventBody
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		raw, _ := io.ReadAll(r.Body)
@@ -368,12 +370,11 @@ func TestStatusUnavailableWhenAKeyIsEmpty(t *testing.T) {
 func TestStartRefusals(t *testing.T) {
 	f := newFx(t)
 	cookie, acct := f.account("Lan")
-	other, otherAcct := f.account("Mai")
+	other, _ := f.account("Mai")
 	f.meetup("poll", acct, false)
 	f.meetup("m1", acct, true)
 	f.meetup("done", acct, true)
 	f.exec(`UPDATE meetups SET google_event_id = 'evt-1', google_event_url = $1, google_invited = 1 WHERE id = 'done'`, okLink)
-	_ = otherAcct
 
 	cases := []struct {
 		name   string
@@ -485,14 +486,15 @@ func TestStartAddressAndPendingRow(t *testing.T) {
 	if len(q) != 6 {
 		t.Fatalf("query holds %d parameters: %v", len(q), q)
 	}
-	want := map[string]string{
-		"client_id": "test-client-id", "response_type": "code", "access_type": "online",
-		"scope":        "https://www.googleapis.com/auth/calendar.events",
-		"redirect_uri": "https://chot.test/api/v1/integrations/google/callback",
-	}
-	for k, v := range want {
-		if q.Get(k) != v {
-			t.Errorf("%s = %q, want %q", k, q.Get(k), v)
+	for _, kv := range [][2]string{
+		{"client_id", "test-client-id"},
+		{"response_type", "code"},
+		{"access_type", "online"},
+		{"scope", "https://www.googleapis.com/auth/calendar.events"},
+		{"redirect_uri", "https://chot.test/api/v1/integrations/google/callback"},
+	} {
+		if q.Get(kv[0]) != kv[1] {
+			t.Errorf("%s = %q, want %q", kv[0], q.Get(kv[0]), kv[1])
 		}
 	}
 	state := stateOf(u)
@@ -568,10 +570,15 @@ func TestCallbackCreatesTheEvent(t *testing.T) {
 		t.Fatalf("Google was called %d times", f.stub.count())
 	}
 	tok := f.stub.call(0)
-	for k, v := range map[string]string{"code": "ok-code", "client_id": "test-client-id", "client_secret": "test-client-secret",
-		"redirect_uri": "https://chot.test/api/v1/integrations/google/callback", "grant_type": "authorization_code"} {
-		if tok.form.Get(k) != v {
-			t.Errorf("token request %s = %q", k, tok.form.Get(k))
+	for _, kv := range [][2]string{
+		{"code", "ok-code"},
+		{"client_id", "test-client-id"},
+		{"client_secret", "test-client-secret"},
+		{"redirect_uri", "https://chot.test/api/v1/integrations/google/callback"},
+		{"grant_type", "authorization_code"},
+	} {
+		if tok.form.Get(kv[0]) != kv[1] {
+			t.Errorf("token request %s = %q", kv[0], tok.form.Get(kv[0]))
 		}
 	}
 	ins := f.stub.call(1)
@@ -655,7 +662,7 @@ func TestCallbackWithoutGuestsSendsNoAttendees(t *testing.T) {
 func TestCallbackRefusals(t *testing.T) {
 	type setup struct {
 		name  string
-		make  func(f *fx, state string, mine, other *http.Cookie) (query string, cookie *http.Cookie)
+		build func(f *fx, state string, mine, other *http.Cookie) (query string, cookie *http.Cookie)
 		want  string
 		calls int
 		rows  string // pending rows left
@@ -704,7 +711,7 @@ func TestCallbackRefusals(t *testing.T) {
 			other, _ := f.account("Mai")
 			f.meetup("m1", acct, true)
 			state := stateOf(f.begin("m1", `{"emails":["ann@example.com"]}`, mine))
-			q, cookie := c.make(f, state, mine, other)
+			q, cookie := c.build(f, state, mine, other)
 			loc := f.returnFromGoogle(q, cookie).Header().Get("Location")
 			if loc != c.want || f.stub.count() != c.calls || f.pendingRows() != c.rows {
 				t.Fatalf("location %q, %d Google calls, %s pending rows", loc, f.stub.count(), f.pendingRows())
