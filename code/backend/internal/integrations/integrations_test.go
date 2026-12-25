@@ -70,7 +70,10 @@ func newStub(t *testing.T) *stub {
 	s.readBody = s.eventBody
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		raw, _ := io.ReadAll(r.Body)
+		var raw []byte
+		if r.Body != nil {
+			raw, _ = io.ReadAll(r.Body)
+		}
 		c := googleCall{method: r.Method, path: r.URL.Path, query: r.URL.Query(), header: r.Header.Clone(), body: raw}
 		if r.URL.Path == "/token" {
 			c.form, _ = url.ParseQuery(string(raw))
