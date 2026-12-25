@@ -61,6 +61,9 @@ const (
 	CodeUnavailable = "UNAVAILABLE"
 )
 
+// CodeNotConfigured is a 503 that is not retryable: only the owner's keys change it.
+const CodeNotConfigured = "NOT_CONFIGURED"
+
 // Detail is one field's problem inside an error.
 type Detail struct {
 	Field   string `json:"field,omitempty"`

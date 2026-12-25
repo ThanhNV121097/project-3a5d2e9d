@@ -64,7 +64,7 @@ Check: interact_page
 **Scenario**: The availability read answers `available` true, `created` false and no event link before the event exists
 **Given**: Keys set; Organizer owns M2 (locked), no Google event on it
 **When**: Organizer sends `GET /v1/meetups/<M2 id>/calendar-event`
-**Then**: `200`, body with `available` = `true`, `created` = `false`, `event_url` = `null`.
+**Then**: `200`, body with `available` = `true`, `created` = `false`, `event_url` = `""` (an empty string, never `null`: services/after-launch-bookings-in-your-google-calendar.md §2).
 Traces: SC-5 (MTG-013 pt 2)
 Check: fetch_url
 
@@ -285,7 +285,7 @@ Check: fetch_url
 **Scenario**: Google refusing the Calendar insert redirects to "failed" and stores nothing
 **Given**: Keys set; a valid state S for M2; the stub answers the Calendar insert with `403` (Calendar API not enabled)
 **When**: `GET /v1/integrations/google/callback?code=ok-code&state=<S>` is requested as Organizer
-**Then**: The redirect is `/meetups/<M2 id>?calendar=failed`; `GET /v1/meetups/<M2 id>/calendar-event` answers `created` = `false` and `event_url` = `null`.
+**Then**: The redirect is `/meetups/<M2 id>?calendar=failed`; `GET /v1/meetups/<M2 id>/calendar-event` answers `created` = `false` and `event_url` = `""` (an empty string, never `null`).
 Traces: SC-21 (MTG-013 pt 1)
 Check: fetch_url
 
