@@ -16,6 +16,7 @@ import (
 	"github.com/ThanhNV121097/project-3a5d2e9d/backend/internal/billing"
 	"github.com/ThanhNV121097/project-3a5d2e9d/backend/internal/data"
 	"github.com/ThanhNV121097/project-3a5d2e9d/backend/internal/habits"
+	"github.com/ThanhNV121097/project-3a5d2e9d/backend/internal/integrations"
 	"github.com/ThanhNV121097/project-3a5d2e9d/backend/internal/meetups"
 	"github.com/ThanhNV121097/project-3a5d2e9d/backend/internal/orders"
 	"github.com/ThanhNV121097/project-3a5d2e9d/backend/internal/ratelimit"
@@ -67,6 +68,8 @@ func Handler(ping func(context.Context) error, pool *pgxpool.Pool) http.Handler 
 		orders.Register(mux, cart)
 		billing.Register(mux, billing.Deps{Pool: pool, Sessions: creds, Admin: creds})
 		habits.Register(mux, habits.Deps{Pool: pool, Sessions: organizers})
+		// Organizer session only: the admin cookie alone opens nothing of the Google Calendar routes.
+		integrations.Register(mux, integrations.Deps{Pool: pool, Sessions: organizers, Config: integrations.ConfigFromEnv()})
 	}
 	// ServeMux's own 404 is plain text; the contract's is the error envelope.
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
