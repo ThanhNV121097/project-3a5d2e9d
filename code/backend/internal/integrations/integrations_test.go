@@ -179,6 +179,7 @@ func newFx(t *testing.T, opts ...func(*Deps)) *fx {
 	f := &fx{t: t, pool: pool, handler: apikit.RequestID(apikit.PathGuard(mux)), stub: st}
 	// The migrations seed sample meetups; every row here is one the test made.
 	f.exec(`DELETE FROM meetups`)
+	f.exec(`DELETE FROM menu_items`)
 	f.exec(`DELETE FROM venues`)
 	return f
 }
