@@ -59,9 +59,10 @@ const (
 	CodeRateLimited = "RATE_LIMITED"
 	CodeInternal    = "INTERNAL"
 	CodeUnavailable = "UNAVAILABLE"
-	// CodeNotConfigured is a 503 that is not retryable: only the owner's keys change it.
-	CodeNotConfigured = "NOT_CONFIGURED"
 )
+
+// CodeNotConfigured is a 503 that is not retryable: only the owner's keys change it.
+const CodeNotConfigured = "NOT_CONFIGURED"
 
 // Detail is one field's problem inside an error.
 type Detail struct {
