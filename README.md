@@ -22,7 +22,7 @@ The owner's description, as they wrote it:
 
 ## Status
 
-The design is approved and the foundation is written. Being built: 12 of 13 stories done.
+Finished — 13 of 13 stories done — and live at http://proj-3a5d2e9de0714705.localhost.
 
 ## What it must do
 
@@ -101,7 +101,7 @@ Each story is built, reviewed, tested and merged on its own.
 | 10 | Habits: basic personal statistics | habits | P1 | done |
 | 11 | Suggest time and venue for the next meetup | habits | P3 | done |
 | 12 | Organizer drink totals and Lock orders | orders | P1 | done |
-| 13 | After launch: Bookings in your Google Calendar | integrations | P1 | planned |
+| 13 | After launch: Bookings in your Google Calendar | integrations | P1 | done |
 
 ## Built with
 
@@ -146,6 +146,7 @@ Each story is built, reviewed, tested and merged on its own.
 - [`docs/billing/test-cases/`](docs/billing/test-cases) — 1 test case file(s)
 - [`docs/data/test-cases/`](docs/data/test-cases) — 1 test case file(s)
 - [`docs/habits/test-cases/`](docs/habits/test-cases) — 2 test case file(s)
+- [`docs/integrations/test-cases/`](docs/integrations/test-cases) — 1 test case file(s)
 - [`docs/meetups/test-cases/`](docs/meetups/test-cases) — 3 test case file(s)
 - [`docs/orders/test-cases/`](docs/orders/test-cases) — 2 test case file(s)
 - [`docs/admin/stories/admin-sign-in-and-overview-figures-dashboard.md`](docs/admin/stories/admin-sign-in-and-overview-figures-dashboard.md)
@@ -154,6 +155,7 @@ Each story is built, reviewed, tested and merged on its own.
 - [`docs/data/stories/site-data-from-the-database.md`](docs/data/stories/site-data-from-the-database.md)
 - [`docs/habits/stories/habits-basic-personal-statistics.md`](docs/habits/stories/habits-basic-personal-statistics.md)
 - [`docs/habits/stories/suggest-time-and-venue-for-the-next-meetup.md`](docs/habits/stories/suggest-time-and-venue-for-the-next-meetup.md)
+- [`docs/integrations/stories/after-launch-bookings-in-your-google-calendar.md`](docs/integrations/stories/after-launch-bookings-in-your-google-calendar.md)
 - [`docs/meetups/stories/create-a-meetup-and-invite-link-meetups.md`](docs/meetups/stories/create-a-meetup-and-invite-link-meetups.md)
 - [`docs/meetups/stories/invite-page-survey-answers-rsvp-add-to-calendar-re.md`](docs/meetups/stories/invite-page-survey-answers-rsvp-add-to-calendar-re.md)
 - [`docs/meetups/stories/survey-results-by-time-slot-and-lock-time-and-venu.md`](docs/meetups/stories/survey-results-by-time-slot-and-lock-time-and-venu.md)
