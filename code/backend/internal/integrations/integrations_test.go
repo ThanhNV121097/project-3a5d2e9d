@@ -831,7 +831,13 @@ func TestTwoCallbacksMakeOneEvent(t *testing.T) {
 		defer wg.Done()
 		locs[0] = f.callback(first, "ok-code", cookie)
 	}()
-	<-entered // the first callback is inside Google's insert, holding the meetup's lock
+	select { // the first callback is inside Google's insert, holding the meetup's lock
+	case <-entered:
+	case <-time.After(10 * time.Second):
+		close(gate)
+		wg.Wait()
+		t.Fatalf("the first callback never reached Google (%q)", locs[0])
+	}
 	// A second press while the first is in flight stores a new pending row; its callback must wait for the lock.
 	second := stateOf(f.begin("m1", `{}`, cookie))
 	wg.Add(1)
