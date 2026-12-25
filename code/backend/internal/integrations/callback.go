@@ -34,10 +34,15 @@ type pending struct {
 
 // meetupRow is what the event is built from.
 type meetupRow struct {
-	code, title, description, status, account string
-	venue, area                               string
-	final                                     *time.Time
-	eventID                                   *string
+	code        string
+	title       string
+	description string
+	status      string
+	account     string
+	venue       string
+	area        string
+	final       *time.Time
+	eventID     *string
 }
 
 // callback is GET /v1/integrations/google/callback. It is a browser navigation, so every outcome is a 303 to a
