@@ -85,13 +85,15 @@ func (c Config) withDefaults() Config {
 func (c Config) allowHTTPLink() bool { return c.APIURL != googleAPIURL }
 
 // Deps is what Register needs. Starts defaults to 10 a hour per account; Timeout is Google's budget for the
-// whole callback (token, insert and a possible read-back), 10 s when zero.
+// whole callback (token, insert and a possible read-back), 10 s when zero. Transport is the network the calls
+// to Google go over, the default one when nil; a test puts a stand-in for Google there.
 type Deps struct {
-	Pool     *pgxpool.Pool
-	Sessions Sessions
-	Config   Config
-	Starts   *ratelimit.Limiter
-	Timeout  time.Duration
+	Pool      *pgxpool.Pool
+	Sessions  Sessions
+	Config    Config
+	Starts    *ratelimit.Limiter
+	Timeout   time.Duration
+	Transport http.RoundTripper
 }
 
 type handler struct {
@@ -114,7 +116,10 @@ func Register(mux *http.ServeMux, d Deps) {
 		h.timeout = googleBudget
 	}
 	// Google's answers are never followed to another address.
-	h.client = &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	h.client = &http.Client{
+		Transport:     d.Transport,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
 	mux.HandleFunc("GET /v1/meetups/{id}/calendar-event", h.status)
 	mux.HandleFunc("POST /v1/meetups/{id}/calendar-event", h.start)
 	mux.HandleFunc("GET /v1/integrations/google/callback", h.callback)
