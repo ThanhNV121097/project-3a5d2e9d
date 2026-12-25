@@ -8,7 +8,7 @@ import {
   splitEmails,
   startCalendarEvent,
   type CalendarEventStatus,
-} from "../lib/mock/after-launch-bookings-in-your-google-calendar";
+} from "../lib/after-launch-bookings-in-your-google-calendar";
 import Icon from "./Icon";
 
 type Notice = "denied" | "failed" | "emails" | undefined;
@@ -57,7 +57,12 @@ export default function CalendarEventBlock({ meetupId, initial }: { meetupId: st
         window.location.assign(res.url);
         return;
       }
-      setNotice(res.reason);
+      if (res.reason === "created" || res.reason === "unavailable") {
+        // The page was out of date: the server's own answer decides what the block shows.
+        setStatus(await readCalendarEvent(meetupId));
+      } else {
+        setNotice(res.reason);
+      }
     } catch {
       setNotice("failed");
     }
@@ -65,7 +70,7 @@ export default function CalendarEventBlock({ meetupId, initial }: { meetupId: st
   }
 
   return (
-    <div className="flex flex-col items-start gap-3 mt-6 rounded-sm border border-line p-4" data-testid="calendar-event">
+    <div className="flex flex-col items-start gap-3 mt-6 rounded-sm border border-line p-4" id="calendar-event" data-testid="calendar-event">
       <p className="font-semibold"><T k="pages.meetup.locked.gcalTitle" /></p>
       <T k="pages.meetup.locked.gcalText" as="p" className="text-sm text-ink-soft" />
       {status?.created ? (
