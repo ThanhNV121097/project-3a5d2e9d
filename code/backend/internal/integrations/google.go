@@ -68,6 +68,7 @@ func (h *handler) do(req *http.Request, step string) (int, []byte, *stepError) {
 		} else if errors.Is(err, context.Canceled) {
 			reason = "canceled"
 		}
+		slog.Warn("debug transport", "err", err)
 		return 0, nil, &stepError{step: step, reason: reason}
 	}
 	defer func() { _ = res.Body.Close() }()
