@@ -22,7 +22,7 @@ The owner's description, as they wrote it:
 
 ## Status
 
-Finished — 12 of 12 stories done — and live at http://proj-3a5d2e9de0714705.localhost.
+The design is approved and the foundation is written. Being built: 12 of 13 stories done.
 
 ## What it must do
 
@@ -101,6 +101,7 @@ Each story is built, reviewed, tested and merged on its own.
 | 10 | Habits: basic personal statistics | habits | P1 | done |
 | 11 | Suggest time and venue for the next meetup | habits | P3 | done |
 | 12 | Organizer drink totals and Lock orders | orders | P1 | done |
+| 13 | After launch: Bookings in your Google Calendar | integrations | P1 | planned |
 
 ## Built with
 
