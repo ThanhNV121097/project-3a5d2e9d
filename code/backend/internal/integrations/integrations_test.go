@@ -44,7 +44,7 @@ type googleCall struct {
 
 // stub stands in for Google's token and calendar endpoints and records every request it receives.
 type stub struct {
-	srv *httptest.Server
+	h http.Handler
 
 	mu          sync.Mutex
 	calls       []googleCall
@@ -102,9 +102,19 @@ func newStub(t *testing.T) *stub {
 		w.WriteHeader(status)
 		_, _ = io.WriteString(w, body)
 	})
-	s.srv = httptest.NewServer(mux)
-	t.Cleanup(s.srv.Close)
+	s.h = mux
 	return s
+}
+
+// RoundTrip carries a request to the stub inside the process, so no test depends on a socket. A request whose
+// context ended while the stub held it fails as a real connection would.
+func (s *stub) RoundTrip(req *http.Request) (*http.Response, error) {
+	rec := httptest.NewRecorder()
+	s.h.ServeHTTP(rec, req)
+	if err := req.Context().Err(); err != nil {
+		return nil, err
+	}
+	return rec.Result(), nil
 }
 
 func (s *stub) count() int {
@@ -169,8 +179,8 @@ func newFx(t *testing.T, opts ...func(*Deps)) *fx {
 	st := newStub(t)
 	d := Deps{Pool: pool, Sessions: auth.Sessions{Pool: pool}, Config: Config{
 		ClientID: "test-client-id", ClientSecret: "test-client-secret", PublicURL: "https://chot.test",
-		AuthURL: "https://accounts.example.test/auth", TokenURL: st.srv.URL + "/token", APIURL: st.srv.URL + "/calendar/v3",
-	}}
+		AuthURL: "https://accounts.example.test/auth", TokenURL: "http://google.stub/token", APIURL: "http://google.stub/calendar/v3",
+	}, Transport: st}
 	for _, o := range opts {
 		o(&d)
 	}
